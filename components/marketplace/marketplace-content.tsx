@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useCart } from '@/lib/cart-context';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,10 @@ import {
   RefreshCw,
   AlertTriangle,
   PackageSearch,
+  LayoutGrid,
+  List,
+  MapPin,
+  Building2,
 } from 'lucide-react';
 import {
   Select,
@@ -41,11 +46,15 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
 
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || 'all');
+  const [sellerFilter, setSellerFilter] = useState(searchParams.get('sellerId') || 'all');
+  const [locationFilter, setLocationFilter] = useState(searchParams.get('location') || 'all');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, DEFAULT_MAX_PRICE]);
   const userTouchedPriceRef = useRef(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [sortBy, setSortBy] = useState('relevance');
+  const [verifiedOnly, setVerifiedOnly] = useState(searchParams.get('verified') === 'true');
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [sortBy, setSortBy] = useState(searchParams.get('sort') || 'relevance');
   const [moqFilter, setMoqFilter] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
   const [products, setProducts] = useState<any[]>(initialProducts);
@@ -53,10 +62,12 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
-    const categoryFromUrl = searchParams.get('category');
-    if (categoryFromUrl) setCategoryFilter(categoryFromUrl);
-    else setCategoryFilter('all');
-
+    setCategoryFilter(searchParams.get('category') || 'all');
+    setSellerFilter(searchParams.get('sellerId') || 'all');
+    setLocationFilter(searchParams.get('location') || 'all');
+    setVerifiedOnly(searchParams.get('verified') === 'true');
+    const sortFromUrl = searchParams.get('sort');
+    if (sortFromUrl) setSortBy(sortFromUrl);
     const searchFromUrl = searchParams.get('search');
     if (searchFromUrl !== null) {
       setSearchQuery(decodeURIComponent(searchFromUrl));
@@ -111,6 +122,43 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
     ];
   }, [products]);
 
+  // Real unique locations extracted strictly from active product sellers
+  const availableLocations = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      const loc = String(p.seller?.location || '').trim();
+      if (loc) counts.set(loc, (counts.get(loc) || 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ name, count }));
+  }, [products]);
+
+  // Real unique wholesalers extracted strictly from active products
+  const availableSellers = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; count: number; gstVerified: boolean }>();
+    for (const p of products) {
+      const id = String(p.seller_id || p.seller?.id || '').trim();
+      if (!id) continue;
+      const name = p.seller?.business_name || p.seller?.name || 'Verified Supplier';
+      if (!map.has(id)) {
+        map.set(id, { id, name, count: 0, gstVerified: Boolean(p.seller?.gst_verified) });
+      }
+      map.get(id)!.count += 1;
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [products]);
+
+  const hasStockFieldData = useMemo(
+    () => products.some((p) => typeof p.stock_quantity === 'number' && Number.isFinite(p.stock_quantity)),
+    [products]
+  );
+
+  const activeSellerObj = useMemo(
+    () => (sellerFilter !== 'all' ? availableSellers.find((s) => s.id === sellerFilter) || null : null),
+    [sellerFilter, availableSellers]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     const terms = q ? q.split(/\s+/).filter(Boolean) : [];
@@ -136,10 +184,26 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
           return false;
         }
 
+        if (sellerFilter !== 'all' && String(p.seller_id || p.seller?.id || '') !== sellerFilter) {
+          return false;
+        }
+
+        if (
+          locationFilter !== 'all' &&
+          String(p.seller?.location || '').trim().toLowerCase() !== locationFilter.toLowerCase()
+        ) {
+          return false;
+        }
+
         const price = Number(p.base_price || 0);
         if (price < priceRange[0] || price > priceRange[1]) return false;
 
         if (verifiedOnly && !p.seller?.gst_verified) return false;
+
+        if (inStockOnly) {
+          if (p.is_active === false) return false;
+          if (typeof p.stock_quantity === 'number' && p.stock_quantity <= 0) return false;
+        }
 
         const moq = Number(p.min_order_quantity || 1);
         if (moqFilter === 'low' && moq >= 50) return false;
@@ -151,17 +215,34 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
       .sort((a, b) => {
         if (sortBy === 'price-low') return Number(a.base_price || 0) - Number(b.base_price || 0);
         if (sortBy === 'price-high') return Number(b.base_price || 0) - Number(a.base_price || 0);
-        if (sortBy === 'newest') return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-        if (sortBy === 'moq-low') return Number(a.min_order_quantity || 1) - Number(b.min_order_quantity || 1);
-        if (sortBy === 'fulfilled') return Number(b.seller?.successful_orders || 0) - Number(a.seller?.successful_orders || 0);
+        if (sortBy === 'newest')
+          return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        if (sortBy === 'moq-low')
+          return Number(a.min_order_quantity || 1) - Number(b.min_order_quantity || 1);
+        if (sortBy === 'fulfilled')
+          return Number(b.seller?.successful_orders || 0) - Number(a.seller?.successful_orders || 0);
         return Number(b.demand_score || 0) - Number(a.demand_score || 0);
       });
-  }, [products, searchQuery, categoryFilter, priceRange, verifiedOnly, moqFilter, sortBy]);
+  }, [
+    products,
+    searchQuery,
+    categoryFilter,
+    sellerFilter,
+    locationFilter,
+    priceRange,
+    verifiedOnly,
+    inStockOnly,
+    moqFilter,
+    sortBy,
+  ]);
 
   const activeFilterCount =
     (searchQuery.trim() ? 1 : 0) +
     (categoryFilter !== 'all' ? 1 : 0) +
+    (sellerFilter !== 'all' ? 1 : 0) +
+    (locationFilter !== 'all' ? 1 : 0) +
     (verifiedOnly ? 1 : 0) +
+    (inStockOnly ? 1 : 0) +
     (moqFilter ? 1 : 0) +
     (priceRange[0] > 0 || priceRange[1] < maxCatalogPrice ? 1 : 0);
 
@@ -170,6 +251,9 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set('search', searchQuery.trim());
     if (categoryFilter !== 'all') params.set('category', categoryFilter);
+    if (sellerFilter !== 'all') params.set('sellerId', sellerFilter);
+    if (locationFilter !== 'all') params.set('location', locationFilter);
+    if (verifiedOnly) params.set('verified', 'true');
     const qs = params.toString();
     router.replace(qs ? `/marketplace?${qs}` : '/marketplace', { scroll: false });
   };
@@ -177,10 +261,13 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
   const resetFilters = () => {
     userTouchedPriceRef.current = false;
     setCategoryFilter('all');
+    setSellerFilter('all');
+    setLocationFilter('all');
     setSearchQuery('');
     setPriceRange([0, maxCatalogPrice]);
     setMoqFilter(null);
     setVerifiedOnly(false);
+    setInStockOnly(false);
     setSortBy('relevance');
     router.replace('/marketplace', { scroll: false });
   };
@@ -191,9 +278,12 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
 
   const FilterControls = () => (
     <div className="space-y-6 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
+      {/* Category */}
       <div>
-        <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-2.5">Categories</h3>
-        <div className="flex flex-col gap-1 text-sm">
+        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2.5">
+          Categories
+        </h3>
+        <div className="flex flex-col gap-0.5 text-sm">
           {categoriesWithCounts.map((cat) => (
             <button
               key={cat.name}
@@ -204,19 +294,22 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               }}
               className={`flex items-center justify-between text-left py-1.5 px-2.5 rounded-lg transition-colors ${
                 categoryFilter.toLowerCase() === cat.name.toLowerCase()
-                  ? 'bg-[#0F172A]/5 dark:bg-white/10 font-semibold text-[#1E3A8A] dark:text-[#E5C158]'
+                  ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A] font-semibold'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
               <span className="truncate">{cat.name === 'all' ? 'All Categories' : cat.name}</span>
-              <span className="text-xs opacity-70 tabular-nums ml-2 shrink-0">{cat.count}</span>
+              <span className="text-xs opacity-75 tabular-nums ml-2 shrink-0">{cat.count}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div>
-        <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-2">Price Range (₹)</h3>
+      {/* Price Range */}
+      <div className="pt-4 border-t border-slate-100 dark:border-zinc-800">
+        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+          Unit Price Range (₹)
+        </h3>
         <Slider
           min={0}
           max={maxCatalogPrice}
@@ -234,8 +327,11 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
         </div>
       </div>
 
-      <div>
-        <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-2.5">Minimum Order Qty</h3>
+      {/* MOQ */}
+      <div className="pt-4 border-t border-slate-100 dark:border-zinc-800">
+        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2.5">
+          Minimum Order Qty
+        </h3>
         <div className="flex flex-col gap-2">
           {[
             { id: 'low', label: 'Under 50 units' },
@@ -253,8 +349,55 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
         </div>
       </div>
 
-      <div>
-        <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-2.5">Supplier Verification</h3>
+      {/* Location — rendered strictly when real seller locations exist */}
+      {availableLocations.length > 0 && (
+        <div className="pt-4 border-t border-slate-100 dark:border-zinc-800">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2.5 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5" /> Location
+          </h3>
+          <select
+            value={locationFilter}
+            onChange={(e) => setLocationFilter(e.target.value)}
+            aria-label="Filter by supplier location"
+            className="w-full h-9 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+          >
+            <option value="all">All Locations ({availableLocations.length})</option>
+            {availableLocations.map((loc) => (
+              <option key={loc.name} value={loc.name}>
+                {loc.name} ({loc.count})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Wholesaler — rendered strictly when real sellers exist */}
+      {availableSellers.length > 1 && (
+        <div className="pt-4 border-t border-slate-100 dark:border-zinc-800">
+          <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2.5 flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5" /> Wholesaler
+          </h3>
+          <select
+            value={sellerFilter}
+            onChange={(e) => setSellerFilter(e.target.value)}
+            aria-label="Filter by wholesaler"
+            className="w-full h-9 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 text-xs font-medium text-slate-700 dark:text-zinc-200"
+          >
+            <option value="all">All Wholesalers ({availableSellers.length})</option>
+            {availableSellers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({s.count})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* Availability & Verification */}
+      <div className="pt-4 border-t border-slate-100 dark:border-zinc-800 space-y-2.5">
+        <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          Availability &amp; Verification
+        </h3>
         <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-zinc-300 cursor-pointer">
           <Checkbox
             checked={verifiedOnly}
@@ -265,6 +408,15 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </span>
         </label>
+        {hasStockFieldData && (
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-zinc-300 cursor-pointer">
+            <Checkbox
+              checked={inStockOnly}
+              onCheckedChange={(c) => setInStockOnly(Boolean(c))}
+            />
+            <span>In Stock Only</span>
+          </label>
+        )}
       </div>
 
       <Button type="button" variant="outline" onClick={resetFilters} className="w-full text-xs">
@@ -274,21 +426,21 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
   );
 
   return (
-    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden">
-      {/* Prominent Marketplace Search & Filter Bar */}
+    <div className="min-h-screen pb-24 md:pb-14 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden">
+      {/* Compact Storefront Search & Category Header */}
       <div className="bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 sm:py-4 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
             <form
               onSubmit={handleSearchSubmit}
-              className="flex-1 flex items-center h-11 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 overflow-hidden"
+              className="flex-1 flex items-center h-11 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 focus-within:border-[#1E3A8A] focus-within:ring-2 focus-within:ring-[#1E3A8A]/15 overflow-hidden"
             >
               <Search className="w-4 h-4 text-slate-400 ml-3.5 shrink-0" />
               <Input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by product name, category, supplier, or city..."
+                placeholder="Search products, categories, suppliers, or city..."
                 className="border-0 bg-transparent shadow-none focus-visible:ring-0 h-full text-sm"
               />
               {searchQuery && (
@@ -314,19 +466,19 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                 type="button"
                 variant="outline"
                 onClick={() => setIsMobileFilterOpen(true)}
-                className="md:hidden h-10 gap-1.5 text-xs font-semibold"
+                className="md:hidden h-10 gap-1.5 text-xs font-semibold rounded-xl"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 Filters
                 {activeFilterCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold">
+                  <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#1E3A8A] text-white text-[10px] font-bold">
                     {activeFilterCount}
                   </span>
                 )}
               </Button>
 
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[185px] h-10 text-xs sm:text-sm bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700">
+                <SelectTrigger className="w-[180px] sm:w-[195px] h-10 text-xs sm:text-sm bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700 rounded-xl">
                   <SelectValue placeholder="Sort by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -338,10 +490,38 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                   <SelectItem value="newest">Newest Listings</SelectItem>
                 </SelectContent>
               </Select>
+
+              {/* Desktop Grid/List Switcher */}
+              <div className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  aria-label="Grid view"
+                  className={`p-2 rounded-lg transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  aria-label="List view"
+                  className={`p-2 rounded-lg transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Quick Category Strip with Counts */}
+          {/* Quick Category Strip */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             {categoriesWithCounts.map((cat) => {
               const active = categoryFilter.toLowerCase() === cat.name.toLowerCase();
@@ -374,7 +554,34 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
         </aside>
 
         <div className="flex-1 min-w-0 space-y-4">
-          {/* Amazon-Style Results Summary & Active Filter Chips */}
+          {/* Active Wholesaler Storefront Banner when filtered by sellerId */}
+          {activeSellerObj && (
+            <div className="rounded-xl bg-[#0F172A] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Building2 className="w-4 h-4 text-[#E5C158] shrink-0" />
+                <span className="text-xs sm:text-sm font-semibold truncate">
+                  Viewing catalog from {activeSellerObj.name}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 shrink-0 text-xs">
+                <Link
+                  href={`/wholesaler/${encodeURIComponent(activeSellerObj.id)}`}
+                  className="font-bold text-[#E5C158] hover:underline"
+                >
+                  View Business Profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSellerFilter('all')}
+                  className="text-slate-300 hover:text-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Results Summary & Active Chips */}
           {!loadingProducts && !fetchError && (
             <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl px-4 py-2.5">
               <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300">
@@ -382,7 +589,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                 of <span className="font-semibold tabular-nums">{products.length}</span> wholesale listings
                 {categoryFilter !== 'all' && (
                   <>
-                    {' '}in <span className="font-semibold text-blue-600 dark:text-blue-400">{categoryFilter}</span>
+                    {' '}in <span className="font-semibold text-[#1E3A8A] dark:text-[#E5C158]">{categoryFilter}</span>
                   </>
                 )}
               </p>
@@ -393,9 +600,18 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200 hover:bg-slate-200"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200"
                     >
                       &ldquo;{searchQuery.trim()}&rdquo; <X className="w-3 h-3" />
+                    </button>
+                  )}
+                  {locationFilter !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setLocationFilter('all')}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-[11px] font-medium text-slate-700 dark:text-zinc-200"
+                    >
+                      {locationFilter} <X className="w-3 h-3" />
                     </button>
                   )}
                   {verifiedOnly && (
@@ -407,11 +623,20 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                       GST Verified <X className="w-3 h-3" />
                     </button>
                   )}
+                  {inStockOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setInStockOnly(false)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/15 text-[11px] font-medium text-emerald-700 dark:text-emerald-300"
+                    >
+                      In Stock <X className="w-3 h-3" />
+                    </button>
+                  )}
                   {moqFilter && (
                     <button
                       type="button"
                       onClick={() => setMoqFilter(null)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-[11px] font-medium text-blue-700 dark:text-blue-300"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/15 text-[11px] font-medium text-[#1E3A8A] dark:text-blue-300"
                     >
                       MOQ: {moqFilter} <X className="w-3 h-3" />
                     </button>
@@ -419,7 +644,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1"
+                    className="text-xs font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline ml-1"
                   >
                     Clear all
                   </button>
@@ -437,7 +662,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                 Could not load marketplace catalog
               </h3>
               <p className="text-sm text-slate-500 dark:text-zinc-400 mb-5">{fetchError}</p>
-              <Button onClick={fetchProducts} className="bg-blue-600 hover:bg-blue-700 text-white gap-2">
+              <Button onClick={fetchProducts} className="bg-[#1E3A8A] hover:bg-[#132245] text-white gap-2">
                 <RefreshCw className="w-4 h-4" /> Retry Loading
               </Button>
             </div>
@@ -466,16 +691,22 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               <p className="text-sm text-slate-500 dark:text-zinc-400 max-w-md mx-auto mb-5">
                 {searchQuery
                   ? `No listings matched "${searchQuery}". Try broadening your keywords or clearing active filters.`
-                  : 'No active listings matched the selected price or category filters.'}
+                  : 'No active listings matched the selected filters.'}
               </p>
               <Button variant="outline" onClick={resetFilters}>
                 Clear Search &amp; Filters
               </Button>
             </div>
+          ) : viewMode === 'list' ? (
+            <div className="space-y-4">
+              {filteredProducts.map((product) => (
+                <ProductCard key={product.id} product={product} addToCart={addToCart} layout="list" />
+              ))}
+            </div>
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} addToCart={addToCart} />
+                <ProductCard key={product.id} product={product} addToCart={addToCart} layout="grid" />
               ))}
             </div>
           )}
@@ -489,7 +720,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
             onClick={() => setIsMobileFilterOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 w-[85%] max-w-[330px] bg-white dark:bg-zinc-950 border-l border-slate-200 dark:border-zinc-800 p-5 flex flex-col overflow-y-auto shadow-2xl pt-safe pb-safe">
+          <div className="fixed inset-y-0 right-0 w-[86%] max-w-[340px] bg-white dark:bg-zinc-950 border-l border-slate-200 dark:border-zinc-800 p-5 flex flex-col overflow-y-auto shadow-2xl pt-safe pb-safe">
             <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-zinc-800 mb-4">
               <span className="font-bold text-base">Filter Catalog</span>
               <button type="button" onClick={() => setIsMobileFilterOpen(false)} className="p-1.5 rounded-lg">
@@ -502,7 +733,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
             <Button
               type="button"
               onClick={() => setIsMobileFilterOpen(false)}
-              className="w-full mt-4 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold"
+              className="w-full mt-4 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold shrink-0"
             >
               Show {filteredProducts.length} Results
             </Button>

@@ -95,7 +95,7 @@ export default function RootLayout({
                     <Navbar />
                   </Suspense>
                   <ThemePersistence />
-                  <div className="min-h-[calc(100vh-4rem)] pb-20 md:pb-0">
+                  <div className="min-h-[calc(100vh-4rem)]">
                     {children}
                   </div>
                 </RoleThemeProvider>

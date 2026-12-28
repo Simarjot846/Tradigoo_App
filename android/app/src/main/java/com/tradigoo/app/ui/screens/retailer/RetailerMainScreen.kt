@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
 import com.tradigoo.app.ui.components.TradigooTopBar
@@ -31,6 +32,8 @@ fun RetailerMainScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableStateOf<RetailerTab>(RetailerTab.Home) }
+    var selectedProduct by remember { mutableStateOf<Product?>(null) }
+    var selectedWholesalerId by remember { mutableStateOf<String?>(null) }
     var showAiAssistant by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
 
@@ -128,8 +131,12 @@ fun RetailerMainScreen(
                     )
 
                     NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Home,
-                        onClick = { selectedTab = RetailerTab.Home },
+                        selected = selectedTab == RetailerTab.Home && selectedProduct == null && selectedWholesalerId == null,
+                        onClick = {
+                            selectedProduct = null
+                            selectedWholesalerId = null
+                            selectedTab = RetailerTab.Home
+                        },
                         icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
                         label = {
                             Text("Home", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
@@ -138,8 +145,12 @@ fun RetailerMainScreen(
                     )
 
                     NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Discover,
-                        onClick = { selectedTab = RetailerTab.Discover },
+                        selected = selectedTab == RetailerTab.Discover && selectedProduct == null && selectedWholesalerId == null,
+                        onClick = {
+                            selectedProduct = null
+                            selectedWholesalerId = null
+                            selectedTab = RetailerTab.Discover
+                        },
                         icon = { Icon(Icons.Default.Storefront, contentDescription = "Market") },
                         label = {
                             Text("Market", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
@@ -148,8 +159,12 @@ fun RetailerMainScreen(
                     )
 
                     NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Orders,
-                        onClick = { selectedTab = RetailerTab.Orders },
+                        selected = selectedTab == RetailerTab.Orders && selectedProduct == null && selectedWholesalerId == null,
+                        onClick = {
+                            selectedProduct = null
+                            selectedWholesalerId = null
+                            selectedTab = RetailerTab.Orders
+                        },
                         icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "Orders") },
                         label = {
                             Text("Orders", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
@@ -158,8 +173,12 @@ fun RetailerMainScreen(
                     )
 
                     NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Cart,
-                        onClick = { selectedTab = RetailerTab.Cart },
+                        selected = selectedTab == RetailerTab.Cart && selectedProduct == null && selectedWholesalerId == null,
+                        onClick = {
+                            selectedProduct = null
+                            selectedWholesalerId = null
+                            selectedTab = RetailerTab.Cart
+                        },
                         icon = {
                             BadgedBox(
                                 badge = {
@@ -183,8 +202,12 @@ fun RetailerMainScreen(
                     )
 
                     NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Profile,
-                        onClick = { selectedTab = RetailerTab.Profile },
+                        selected = selectedTab == RetailerTab.Profile && selectedProduct == null && selectedWholesalerId == null,
+                        onClick = {
+                            selectedProduct = null
+                            selectedWholesalerId = null
+                            selectedTab = RetailerTab.Profile
+                        },
                         icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
                         label = {
                             Text("Profile", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
@@ -201,7 +224,52 @@ fun RetailerMainScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when (selectedTab) {
+            if (selectedWholesalerId != null) {
+                val sellerId = selectedWholesalerId!!
+                LaunchedEffect(sellerId) {
+                    viewModel.loadWholesalerTrustScore(sellerId)
+                }
+                RetailerWholesalerProfileScreen(
+                    sellerId = sellerId,
+                    allProducts = uiState.products,
+                    trustScore = uiState.viewedWholesalerTrustScore,
+                    isLoadingTrust = uiState.isWholesalerTrustLoading,
+                    onBack = { selectedWholesalerId = null },
+                    onSelectProduct = { prod ->
+                        selectedWholesalerId = null
+                        selectedProduct = prod
+                        prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                    },
+                    onQuickAddToCart = { prod ->
+                        viewModel.addToCart(prod, prod.minOrderQuantity.coerceAtLeast(1))
+                    }
+                )
+            } else if (selectedProduct != null) {
+                val prod = selectedProduct!!
+                LaunchedEffect(prod.sellerId) {
+                    prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                }
+                RetailerProductDetailScreen(
+                    product = prod,
+                    allProducts = uiState.products,
+                    wholesalerTrustScore = uiState.viewedWholesalerTrustScore,
+                    onBack = { selectedProduct = null },
+                    onAddToCart = { p, qty -> viewModel.addToCart(p, qty) },
+                    onBuyNow = { p, qty ->
+                        viewModel.addToCart(p, qty) {
+                            selectedProduct = null
+                            selectedTab = RetailerTab.Cart
+                        }
+                    },
+                    onOpenWholesaler = { sid ->
+                        selectedWholesalerId = sid
+                    },
+                    onSelectProduct = { nextProd ->
+                        selectedProduct = nextProd
+                        nextProd.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                    }
+                )
+            } else when (selectedTab) {
                 RetailerTab.Home -> {
                     RetailerHomeScreen(
                         user = uiState.user,
@@ -216,6 +284,13 @@ fun RetailerMainScreen(
                         },
                         onNavigateToDiscover = { selectedTab = RetailerTab.Discover },
                         onNavigateToOrders = { selectedTab = RetailerTab.Orders },
+                        onProductClick = { prod ->
+                            selectedProduct = prod
+                            prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                        },
+                        onWholesalerClick = { sid ->
+                            selectedWholesalerId = sid
+                        },
                         onAddToCart = { product ->
                             viewModel.addToCart(product) {
                                 selectedTab = RetailerTab.Cart
@@ -236,6 +311,13 @@ fun RetailerMainScreen(
                         onSearchChanged = { viewModel.searchProducts(it) },
                         onSortChanged = { viewModel.setSortOption(it) },
                         onVerifiedOnlyChanged = { viewModel.toggleVerifiedOnly(it) },
+                        onProductClick = { prod ->
+                            selectedProduct = prod
+                            prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                        },
+                        onWholesalerClick = { sid ->
+                            selectedWholesalerId = sid
+                        },
                         onAddToCart = { product, quantity ->
                             viewModel.addToCart(product, quantity)
                         }

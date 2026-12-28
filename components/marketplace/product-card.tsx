@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ui/product-image';
 import { calculateItemPricing } from '@/lib/tax';
@@ -8,13 +9,13 @@ import { useAuth } from '@/lib/auth-context';
 import {
   ShoppingCart,
   ShieldCheck,
-  Truck,
   Building2,
   MapPin,
-  Zap,
   Check,
   Film,
   Images,
+  Eye,
+  Zap,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -22,15 +23,20 @@ import { toast } from 'sonner';
 interface ProductCardProps {
   product: any;
   addToCart: (id: string, qty: number) => Promise<boolean> | void;
+  layout?: 'grid' | 'list';
 }
 
-const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
+const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardProps) => {
   const router = useRouter();
   const { user } = useAuth();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
 
-  const sellerName = product.seller?.business_name || product.seller?.name || 'Verified Supplier';
+  const productHref = `/product/${encodeURIComponent(product.id)}`;
+  const sellerId = product.seller_id || product.seller?.id;
+  const sellerHref = sellerId ? `/wholesaler/${encodeURIComponent(sellerId)}` : null;
+
+  const sellerName = product.seller?.business_name || product.seller?.name || 'Verified Wholesaler';
   const sellerLocation = product.seller?.location;
   const gstVerified = Boolean(product.seller?.gst_verified);
   const moq = Math.max(1, Number(product.min_order_quantity || 1));
@@ -49,12 +55,12 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
   const isOutOfStock = stockQty === 0 || product.is_active === false;
 
   const handleAddToCartClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
     if (adding || isOutOfStock) return;
     setAdding(true);
     try {
       const ok = await addToCart(product.id, moq);
-      // Only show "Added" state when backend explicitly confirmed success
       if (ok === true) {
         setAdded(true);
         setTimeout(() => setAdded(false), 1600);
@@ -65,6 +71,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
   };
 
   const handleBuyNowClick = (e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
     if (isOutOfStock) {
       toast.error('This product is currently out of stock.');
@@ -80,24 +87,25 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
     }
 
     const expectedMarginPct = Number(product.expected_margin || 18);
-    const pendingOrder = {
-      product_id: product.id,
-      product_name: product.name,
-      category: product.category,
-      seller_id: product.seller_id,
-      quantity: moq,
-      unit_price: unitPrice,
-      unit: product.unit || 'unit',
-      image_url: product.image_url || null,
-      subtotal: pricing.taxableAmount,
-      gst_rate: pricing.gstRate,
-      gst_amount: pricing.gstAmount,
-      total_amount: pricing.totalAmount,
-      expected_profit: Math.round(pricing.taxableAmount * (expectedMarginPct / 100)),
-    };
-
     try {
-      sessionStorage.setItem('pendingOrder', JSON.stringify(pendingOrder));
+      sessionStorage.setItem(
+        'pendingOrder',
+        JSON.stringify({
+          product_id: product.id,
+          product_name: product.name,
+          category: product.category,
+          seller_id: product.seller_id,
+          quantity: moq,
+          unit_price: unitPrice,
+          unit: product.unit || 'unit',
+          image_url: product.image_url || null,
+          subtotal: pricing.taxableAmount,
+          gst_rate: pricing.gstRate,
+          gst_amount: pricing.gstAmount,
+          total_amount: pricing.totalAmount,
+          expected_profit: Math.round(pricing.taxableAmount * (expectedMarginPct / 100)),
+        })
+      );
     } catch {}
 
     if (!user) {
@@ -105,17 +113,150 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
       router.push('/auth/login?redirect=/order/confirm');
       return;
     }
-
     router.push('/order/confirm');
   };
 
-  return (
-    <div
-      onClick={() => router.push(`/product/${product.id}`)}
-      className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-[#1E3A8A]/60 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between h-full"
+  const stockLabel = isOutOfStock ? (
+    <span className="font-semibold text-rose-600 dark:text-rose-400">Out of stock</span>
+  ) : stockQty !== null ? (
+    <span
+      className={
+        stockQty <= 10
+          ? 'font-semibold text-amber-700 dark:text-amber-400'
+          : 'font-medium text-emerald-700 dark:text-emerald-400'
+      }
     >
-      {/* Image Header */}
-      <div className="relative border-b border-slate-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950">
+      {stockQty <= 10 ? `Low stock: ${stockQty}` : `In stock: ${stockQty}`}
+    </span>
+  ) : (
+    <span className="text-emerald-700 dark:text-emerald-400 font-medium">Available</span>
+  );
+
+  if (layout === 'list') {
+    return (
+      <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/60 rounded-2xl overflow-hidden flex flex-col sm:flex-row transition-colors">
+        <Link
+          href={productHref}
+          className="relative sm:w-52 md:w-60 shrink-0 bg-slate-50 dark:bg-zinc-950 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-zinc-800 block"
+        >
+          <ProductImage
+            src={product.image_url}
+            alt={product.name}
+            category={product.category}
+            aspect="4/3"
+            className="h-full"
+            imgClassName="group-hover:scale-105 transition-transform duration-300"
+          />
+          {gstVerified && (
+            <span className="absolute top-2 left-2 inline-flex items-center gap-1 bg-white/95 dark:bg-zinc-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-md">
+              <ShieldCheck className="w-3 h-3" /> GST
+            </span>
+          )}
+          {(hasVideo || mediaCount > 1) && (
+            <span className="absolute top-2 right-2 inline-flex items-center gap-1 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-md">
+              {hasVideo ? <Film className="w-3 h-3 text-[#E5C158]" /> : <Images className="w-3 h-3" />}
+              {mediaCount}
+            </span>
+          )}
+        </Link>
+
+        <div className="flex-1 p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-[#E5C158]">
+              {product.category || 'Wholesale'}
+            </p>
+            <Link href={productHref} className="block">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] transition-colors line-clamp-2">
+                {product.name}
+              </h3>
+            </Link>
+            {product.description && (
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                {product.description}
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-slate-600 dark:text-zinc-300">
+              {sellerHref ? (
+                <Link
+                  href={sellerHref}
+                  className="inline-flex items-center gap-1 font-medium text-slate-800 dark:text-zinc-200 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] hover:underline"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>{sellerName}</span>
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-medium">
+                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  {sellerName}
+                </span>
+              )}
+              {sellerLocation && (
+                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  {sellerLocation}
+                </span>
+              )}
+              <span className="text-slate-300 dark:text-zinc-700">·</span>
+              <span className="tabular-nums">{stockLabel}</span>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
+                  ₹{unitPrice.toLocaleString('en-IN')}
+                </span>
+                <span className="text-xs text-slate-500 font-mono">/ {product.unit || 'unit'}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                MOQ {moq} {product.unit || 'unit'} · {pricing.gstRate}% GST · Min lot ₹
+                {pricing.taxableAmount.toLocaleString('en-IN')}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button asChild size="sm" variant="outline" className="h-9 px-3 rounded-lg text-xs font-semibold">
+                <Link href={productHref}>
+                  <Eye className="w-3.5 h-3.5 mr-1.5" />
+                  View Details
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={adding || isOutOfStock}
+                onClick={handleAddToCartClick}
+                className="h-9 px-3.5 bg-[#1E3A8A] hover:bg-[#132245] text-white rounded-lg text-xs font-semibold gap-1.5"
+              >
+                {added ? <Check className="w-3.5 h-3.5 text-[#E5C158]" /> : <ShoppingCart className="w-3.5 h-3.5 text-[#E5C158]" />}
+                {added ? 'Added' : adding ? 'Adding...' : 'Add to Cart'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isOutOfStock}
+                onClick={handleBuyNowClick}
+                className="h-9 px-3 bg-[#C9A227] hover:bg-[#E5C158] text-slate-950 rounded-lg text-xs font-bold gap-1 hidden md:inline-flex"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                Buy Now
+              </Button>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-[#1E3A8A]/60 hover:shadow-md transition-all flex flex-col h-full">
+      {/* Media Frame — Links directly to dedicated /product/[id] */}
+      <Link
+        href={productHref}
+        className="relative block border-b border-slate-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 overflow-hidden"
+      >
         <ProductImage
           src={product.image_url}
           alt={product.name}
@@ -126,7 +267,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
 
         <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">
           {gstVerified ? (
-            <span className="inline-flex items-center gap-1 bg-white/95 dark:bg-zinc-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">
+            <span className="inline-flex items-center gap-1 bg-white/95 dark:bg-zinc-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-semibold px-1.5 py-0.5 rounded-md">
               <ShieldCheck className="w-3 h-3 shrink-0" />
               <span>GST</span>
             </span>
@@ -135,7 +276,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
           )}
 
           {(hasVideo || mediaCount > 1) && (
-            <span className="inline-flex items-center gap-1 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-md shadow-2xs">
+            <span className="inline-flex items-center gap-1 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-md">
               {hasVideo ? <Film className="w-3 h-3 text-[#E5C158]" /> : <Images className="w-3 h-3" />}
               <span>{mediaCount}</span>
             </span>
@@ -144,27 +285,40 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
 
         <div className="absolute bottom-2 left-2 z-10 pointer-events-none">
           <span className="bg-[#0F172A]/85 text-white text-[10px] font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
-            MOQ {moq} {product.unit || 'unit'}
+            MOQ {moq} {product.unit || 'u'}
           </span>
         </div>
-      </div>
+      </Link>
 
-      {/* Details */}
+      {/* Content */}
       <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5">
-        <div>
-          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400 truncate">
+        <div className="space-y-1.5">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-[#E5C158] truncate">
             {product.category || 'Wholesale'}
           </p>
 
-          <h3 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 mt-1 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-400 transition-colors min-h-[2.4rem]">
-            {product.name}
-          </h3>
+          <Link href={productHref} className="block">
+            <h3 className="text-[13px] sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] transition-colors min-h-[2.3rem]">
+              {product.name}
+            </h3>
+          </Link>
 
-          <div className="mt-2 space-y-1">
-            <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-zinc-300">
-              <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-              <span className="truncate font-medium">{sellerName}</span>
-            </div>
+          <div className="space-y-1 pt-0.5">
+            {sellerHref ? (
+              <Link
+                href={sellerHref}
+                onClick={(e) => e.stopPropagation()}
+                className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] transition-colors"
+              >
+                <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                <span className="truncate font-medium hover:underline">{sellerName}</span>
+              </Link>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300">
+                <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                <span className="truncate font-medium">{sellerName}</span>
+              </div>
+            )}
 
             {sellerLocation && (
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
@@ -174,83 +328,62 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
             )}
 
             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
-              {isOutOfStock ? (
-                <span className="font-semibold text-rose-600 dark:text-rose-400">Out of stock</span>
-              ) : stockQty !== null ? (
-                <span
-                  className={
-                    stockQty <= 10
-                      ? 'font-semibold text-amber-700 dark:text-amber-400'
-                      : 'text-emerald-700 dark:text-emerald-400 font-medium'
-                  }
-                >
-                  {stockQty <= 10 ? `Low stock: ${stockQty}` : `In stock: ${stockQty}`}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                  <Truck className="w-3 h-3 shrink-0" />
-                  <span>Escrow ready</span>
-                </span>
-              )}
+              {stockLabel}
               <span className="text-slate-300 dark:text-zinc-700">·</span>
               <span>{pricing.gstRate}% GST</span>
             </div>
           </div>
         </div>
 
-        {/* Pricing + Actions */}
-        <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 mt-auto">
-          <div className="flex items-baseline justify-between gap-1 mb-0.5">
+        {/* Pricing + Clear View Details / Add to Cart Actions */}
+        <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 mt-auto space-y-2.5">
+          <div>
             <div className="flex items-baseline gap-1">
               <span className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tabular-nums">
                 ₹{unitPrice.toLocaleString('en-IN')}
               </span>
-              <span className="text-xs text-slate-500 dark:text-zinc-400 font-mono">
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono">
                 / {product.unit || 'unit'}
               </span>
             </div>
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums truncate">
+              Min lot ₹{pricing.taxableAmount.toLocaleString('en-IN')} + GST
+            </p>
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mb-2.5 tabular-nums truncate">
-            Min lot ({moq}): ₹{pricing.taxableAmount.toLocaleString('en-IN')} + GST
-          </p>
 
           <div className="flex flex-col sm:grid sm:grid-cols-2 gap-1.5">
             <Button
-              type="button"
+              asChild
               size="sm"
               variant="outline"
+              className="h-8 sm:h-9 px-2 border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 rounded-lg text-[11px] sm:text-xs font-semibold w-full"
+            >
+              <Link href={productHref}>View Details</Link>
+            </Button>
+
+            <Button
+              type="button"
+              size="sm"
               disabled={adding || isOutOfStock}
               onClick={handleAddToCartClick}
-              className="h-8 sm:h-9 px-2.5 border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 rounded-lg text-xs font-semibold gap-1.5 w-full"
-              aria-label="Add to Cart"
+              className="h-8 sm:h-9 px-2 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold text-[11px] sm:text-xs rounded-lg gap-1 w-full"
             >
               {added ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <Check className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
                   <span>Added</span>
                 </>
               ) : (
                 <>
-                  <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                  <ShoppingCart className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
                   <span>{adding ? 'Adding...' : 'Add to Cart'}</span>
                 </>
               )}
             </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              disabled={isOutOfStock}
-              onClick={handleBuyNowClick}
-              className="h-8 sm:h-9 px-2.5 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold text-xs rounded-lg gap-1.5 w-full"
-            >
-              <Zap className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
-              <span>Buy Now</span>
-            </Button>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 });
 

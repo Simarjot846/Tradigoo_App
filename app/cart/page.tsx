@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Building2,
   AlertTriangle,
+  ChevronRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -181,7 +182,7 @@ function CartContent() {
   );
 
   return (
-    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 overflow-x-hidden">
+    <div className="min-h-screen pb-44 lg:pb-12 bg-slate-50 dark:bg-zinc-950 overflow-x-hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="mb-6">
           <Button
@@ -231,20 +232,42 @@ function CartContent() {
                   key={sellerId}
                   className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs"
                 >
-                  <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-zinc-950/60 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Building2 className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400 shrink-0" />
-                      <span className="font-semibold text-sm text-slate-900 dark:text-white truncate">
-                        {group.sellerName}
+                  {sellerId !== 'unknown' ? (
+                    <Link
+                      href={`/wholesaler/${encodeURIComponent(sellerId)}`}
+                      className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-zinc-950/60 hover:bg-slate-100/90 dark:hover:bg-zinc-800/70 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Building2 className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158] shrink-0" />
+                        <span className="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] truncate transition-colors">
+                          {group.sellerName}
+                        </span>
+                        {group.gstVerified && (
+                          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-label="GST Verified" />
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-zinc-400 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] shrink-0 transition-colors">
+                        <span className="hidden sm:inline">{group.location} ·</span>
+                        <span className="font-medium">View profile</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </span>
-                      {group.gstVerified && (
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-label="GST Verified" />
-                      )}
+                    </Link>
+                  ) : (
+                    <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-zinc-950/60 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Building2 className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158] shrink-0" />
+                        <span className="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                          {group.sellerName}
+                        </span>
+                        {group.gstVerified && (
+                          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-label="GST Verified" />
+                        )}
+                      </div>
+                      <span className="text-xs text-slate-500 dark:text-zinc-400 shrink-0">
+                        {group.location}
+                      </span>
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-zinc-400 shrink-0">
-                      {group.location}
-                    </span>
-                  </div>
+                  )}
 
                   <div className="divide-y divide-slate-100 dark:divide-zinc-800">
                     {group.items.map((item) => {
@@ -398,6 +421,31 @@ function CartContent() {
           </div>
         )}
       </div>
+
+      {/* Sticky mobile checkout bar positioned cleanly above bottom nav */}
+      {!loading && cartItems.length > 0 && (
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-30 border-t border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md px-4 py-3 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Escrow Total ({cartItems.length} {cartItems.length === 1 ? 'item' : 'items'})
+              </p>
+              <p className="text-lg font-extrabold text-[#0F172A] dark:text-white tabular-nums leading-tight">
+                ₹{pricingSummary.grandTotal.toLocaleString('en-IN')}
+              </p>
+            </div>
+            <Button
+              type="button"
+              onClick={handleCheckout}
+              disabled={checkoutLoading || hasUnavailableItems}
+              className="h-11 px-5 rounded-xl bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold shrink-0"
+            >
+              {checkoutLoading ? 'Processing...' : 'Place Order'}
+              {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-1.5 text-[#E5C158] dark:text-[#0F172A]" />}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

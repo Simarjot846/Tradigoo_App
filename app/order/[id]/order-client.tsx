@@ -22,6 +22,8 @@ import {
   AlertTriangle,
   FileText,
   Loader2,
+  Building2,
+  ChevronRight,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -135,7 +137,7 @@ export default function OrderTrackingClient() {
         <p className="text-slate-500 dark:text-zinc-400 text-sm">
           We could not locate the details for this order.
         </p>
-        <Button onClick={() => router.push('/my-orders')} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
+        <Button onClick={() => router.push('/my-orders')} className="bg-[#1E3A8A] hover:bg-[#132245] text-white">
           View My Orders
         </Button>
       </div>
@@ -289,7 +291,7 @@ export default function OrderTrackingClient() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-20">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-12">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         <div className="mb-6">
           <Button
@@ -399,7 +401,7 @@ export default function OrderTrackingClient() {
                       <Button
                         onClick={handleReadyForPickup}
                         disabled={updatingShipped}
-                        className="bg-[#1E3A8A] hover:bg-blue-800 text-white"
+                        className="bg-[#1E3A8A] hover:bg-[#132245] text-white"
                       >
                         {updatingShipped && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                         Mark Ready for Pickup
@@ -424,7 +426,7 @@ export default function OrderTrackingClient() {
                       Your wholesale shipment is moving through logistics. Once it arrives, verify your delivery OTP to begin the 24-hour inspection window.
                     </p>
                     {isBuyer && (
-                      <Button onClick={() => setShowOtpDialog(true)} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
+                      <Button onClick={() => setShowOtpDialog(true)} className="bg-[#1E3A8A] hover:bg-[#132245] text-white">
                         Enter Delivery OTP
                       </Button>
                     )}
@@ -528,24 +530,68 @@ export default function OrderTrackingClient() {
 
           <div className="lg:col-span-1">
             <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
-                  <ProductImage
-                    src={orderData.product?.image_url}
-                    alt={orderData.product_name}
-                    category={orderData.product?.category}
-                    aspect="square"
-                  />
+              {orderData.product_id ? (
+                <Link
+                  href={`/product/${encodeURIComponent(orderData.product_id)}`}
+                  className="flex items-center gap-3 group rounded-xl p-1 -m-1 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors"
+                >
+                  <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
+                    <ProductImage
+                      src={orderData.product?.image_url}
+                      alt={orderData.product_name}
+                      category={orderData.product?.category}
+                      aspect="square"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] truncate transition-colors">
+                      {orderData.product_name}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      Qty: {orderData.quantity} {orderData.product?.unit || 'units'}
+                    </p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </Link>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
+                    <ProductImage
+                      src={orderData.product?.image_url}
+                      alt={orderData.product_name}
+                      category={orderData.product?.category}
+                      aspect="square"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                      {orderData.product_name}
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400">
+                      Qty: {orderData.quantity} {orderData.product?.unit || 'units'}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="font-bold text-sm text-slate-900 dark:text-white truncate">
-                    {orderData.product_name}
-                  </h2>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
-                    Qty: {orderData.quantity} {orderData.product?.unit || 'units'}
-                  </p>
-                </div>
-              </div>
+              )}
+
+              {isBuyer && orderData.seller_id && (
+                <Link
+                  href={`/wholesaler/${encodeURIComponent(orderData.seller_id)}`}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#1E3A8A]/40 px-3 py-2.5 text-xs transition-colors group"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Building2 className="w-3.5 h-3.5 text-[#1E3A8A] dark:text-[#E5C158] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400">Wholesaler</p>
+                      <p className="font-semibold text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] truncate">
+                        {orderData.seller?.business_name || orderData.seller?.name || 'View Wholesaler Profile'}
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </Link>
+              )}
+
               <div className="space-y-2.5 text-sm border-t border-slate-100 dark:border-zinc-800 pt-3">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Total Amount</span>
@@ -609,7 +655,7 @@ export default function OrderTrackingClient() {
             <Button
               onClick={handleVerifyOtp}
               disabled={verifyingOtp}
-              className="w-full bg-[#1E3A8A] hover:bg-blue-800 text-white"
+              className="w-full bg-[#1E3A8A] hover:bg-[#132245] text-white"
             >
               {verifyingOtp && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {verifyingOtp ? 'Verifying...' : 'Verify & Start Inspection'}

@@ -43,6 +43,8 @@ fun RetailerHomeScreen(
     onCategorySelected: (String) -> Unit,
     onNavigateToDiscover: () -> Unit,
     onNavigateToOrders: () -> Unit,
+    onProductClick: (Product) -> Unit,
+    onWholesalerClick: (String) -> Unit,
     onAddToCart: (Product) -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -356,7 +358,7 @@ fun RetailerHomeScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onNavigateToDiscover() },
+                            .clickable { onProductClick(product) },
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = TradigooSurface),
                         border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
@@ -429,6 +431,77 @@ fun RetailerHomeScreen(
                             ) {
                                 Text(text = "Source", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Verified Wholesaler Discovery (derived strictly from live active listings)
+        val liveSuppliers = products
+            .filter { !it.sellerId.isNullOrBlank() && !it.sellerBusinessName.isNullOrBlank() }
+            .groupBy { it.sellerId!! }
+            .entries
+            .take(8)
+        if (liveSuppliers.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "Discover Wholesalers",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = TradigooTextPrimary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(liveSuppliers.toList(), key = { it.key }) { (sellerId, sellerItems) ->
+                    val first = sellerItems.first()
+                    Card(
+                        modifier = Modifier
+                            .width(190.dp)
+                            .clickable { onWholesalerClick(sellerId) },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = first.sellerBusinessName ?: "Wholesaler",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TradigooTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (first.sellerGstVerified) {
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.VerifiedUser,
+                                        contentDescription = "GST Verified",
+                                        tint = TradigooEmerald,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                            if (!first.sellerLocation.isNullOrBlank()) {
+                                Text(
+                                    text = first.sellerLocation,
+                                    fontSize = 11.5.sp,
+                                    color = TradigooTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = "${sellerItems.size} listing${if (sellerItems.size == 1) "" else "s"} · View Profile →",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TradigooNavy
+                            )
                         }
                     }
                 }

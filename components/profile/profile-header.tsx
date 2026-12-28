@@ -15,9 +15,11 @@ import {
   Mail,
   Phone,
   Package,
-  ArrowRight,
   CheckCircle2,
   Clock,
+  Store,
+  ShoppingCart,
+  Bell,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase-client';
 import { authFetch, refreshAccessToken } from '@/lib/auth-fetch';
@@ -269,19 +271,19 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
             />
           </div>
         ) : isRetailer ? (
-          <div className="pt-4 border-t border-slate-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="pt-4 border-t border-slate-100 dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex-1 max-w-md space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700 dark:text-zinc-200">
                   Profile Completion
                 </span>
-                <span className="font-bold text-[#1E3A8A] dark:text-blue-400 tabular-nums">
+                <span className="font-bold text-[#1E3A8A] dark:text-[#E5C158] tabular-nums">
                   {completionPct}%
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#1E3A8A] to-amber-500 transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#1E3A8A] to-[#C9A227] transition-all duration-300"
                   style={{ width: `${completionPct}%` }}
                 />
               </div>
@@ -290,12 +292,29 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+              <Button asChild size="sm" className="rounded-xl text-xs h-9 bg-[#0F172A] hover:bg-[#132245] text-white">
+                <Link href="/marketplace">
+                  <Store className="w-3.5 h-3.5 mr-1.5 text-[#E5C158]" />
+                  Marketplace
+                </Link>
+              </Button>
               <Button asChild size="sm" variant="outline" className="rounded-xl text-xs h-9">
                 <Link href="/my-orders">
                   <Package className="w-3.5 h-3.5 mr-1.5" />
                   My Orders
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="rounded-xl text-xs h-9">
+                <Link href="/cart">
+                  <ShoppingCart className="w-3.5 h-3.5 mr-1.5" />
+                  Cart
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline" className="rounded-xl text-xs h-9">
+                <Link href="/notifications">
+                  <Bell className="w-3.5 h-3.5 mr-1.5" />
+                  Alerts
                 </Link>
               </Button>
             </div>

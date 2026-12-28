@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { ProductImage } from '@/components/ui/product-image';
-import { Package, ArrowRight, RefreshCw } from 'lucide-react';
+import { Package, ArrowRight, RefreshCw, Search, X, Building2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/auth-fetch';
@@ -31,6 +33,10 @@ function MyOrdersContent() {
   const [orders, setOrders] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<
+    'all' | 'active' | 'shipped' | 'delivered' | 'completed' | 'disputed'
+  >('all');
 
   const fetchOrders = useCallback(async () => {
     if (!user) return;
@@ -123,18 +129,132 @@ function MyOrdersContent() {
     return -1;
   };
 
+  const classifyOrder = useCallback((status?: string) => {
+    const s = String(status || '').trim().toLowerCase();
+    if (s === 'disputed') return 'disputed';
+    if (s === 'completed' || s === 'payment_released') return 'completed';
+    if (['delivered', 'inspection', 'inspection_pending', 'otp_confirmed'].includes(s)) return 'delivered';
+    if (s === 'shipped' || s === 'courier_verified') return 'shipped';
+    return 'active';
+  }, []);
+
+  const tabCounts = useMemo(() => {
+    const counts = {
+      all: orders.length,
+      active: 0,
+      shipped: 0,
+      delivered: 0,
+      completed: 0,
+      disputed: 0,
+    };
+    for (const o of orders) {
+      counts[classifyOrder(o.status)] += 1;
+    }
+    return counts;
+  }, [orders, classifyOrder]);
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter !== 'all' && classifyOrder(o.status) !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const idMatch = String(o.id || '').toLowerCase().includes(q);
+      const productMatch = String(o.product?.name || '').toLowerCase().includes(q);
+      const sellerMatch = String(o.seller?.business_name || o.seller?.name || '')
+        .toLowerCase()
+        .includes(q);
+      return idMatch || productMatch || sellerMatch;
+    });
+  }, [orders, statusFilter, searchQuery, classifyOrder]);
+
+  const filterTabs: {
+    key: 'all' | 'active' | 'shipped' | 'delivered' | 'completed' | 'disputed';
+    label: string;
+  }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'active', label: 'Active' },
+    { key: 'shipped', label: 'Shipped' },
+    { key: 'delivered', label: 'Inspection' },
+    { key: 'completed', label: 'Completed' },
+    { key: 'disputed', label: 'Disputed' },
+  ];
+
   return (
     <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <Package className="w-7 h-7 text-[#1E3A8A] dark:text-[#E5C158]" />
-            My Orders
-          </h1>
-          <Button variant="outline" size="sm" onClick={fetchOrders} className="gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Package className="w-7 h-7 text-[#1E3A8A] dark:text-[#E5C158]" />
+              My Orders
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
+              Track escrow shipments, verify delivery OTPs, and confirm quality.
+            </p>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchOrders} className="gap-1.5 rounded-xl">
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </Button>
         </div>
+
+        {/* Search & status filter bar */}
+        {!isLoading && !errorMsg && orders.length > 0 && (
+          <div className="space-y-3 mb-5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by order ID, product, or wholesaler..."
+                aria-label="Search orders"
+                className="pl-10 pr-9 h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 rounded-xl text-sm"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {filterTabs.map((tab) => {
+                const active = statusFilter === tab.key;
+                const count = tabCounts[tab.key];
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      active
+                        ? 'bg-[#0F172A] text-white border-[#0F172A] dark:bg-[#C9A227] dark:text-[#0F172A] dark:border-[#C9A227]'
+                        : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/40'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                        active
+                          ? 'bg-white/15 text-[#E5C158] dark:bg-[#0F172A]/15 dark:text-[#0F172A]'
+                          : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {errorMsg ? (
           <div className="rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-white dark:bg-zinc-900 p-8 text-center">
@@ -160,11 +280,32 @@ function MyOrdersContent() {
               Browse Marketplace
             </Button>
           </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="text-center py-14 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 p-6">
+            <p className="text-base font-bold text-slate-900 dark:text-white mb-1">
+              No matching orders
+            </p>
+            <p className="text-sm text-slate-500 dark:text-zinc-400 mb-4">
+              Try a different search query or status filter.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setStatusFilter('all');
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
         ) : (
           <div className="space-y-4">
-            {orders.map((order) => {
+            {filteredOrders.map((order) => {
               const step = getTimelineStep(order.status);
               const steps = ['Ordered', 'Escrow', 'Shipped', 'Delivered', 'Completed'];
+              const sellerName =
+                order.seller?.business_name || order.seller?.name || 'Verified Supplier';
               return (
                 <Card
                   key={order.id}
@@ -190,12 +331,23 @@ function MyOrdersContent() {
                       <h3 className="font-bold text-slate-900 dark:text-white text-base group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] transition-colors truncate">
                         {order.product?.name || 'Wholesale Product'}
                       </h3>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400 truncate mt-0.5">
-                        Supplier:{' '}
-                        <span className="font-medium text-slate-700 dark:text-zinc-300">
-                          {order.seller?.business_name || order.seller?.name || 'Verified Supplier'}
-                        </span>
-                      </p>
+                      <div className="text-xs text-slate-500 dark:text-zinc-400 truncate mt-0.5 flex items-center gap-1">
+                        <Building2 className="w-3 h-3 shrink-0" />
+                        <span>Supplier:</span>
+                        {order.seller_id ? (
+                          <Link
+                            href={`/wholesaler/${encodeURIComponent(order.seller_id)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline truncate"
+                          >
+                            {sellerName}
+                          </Link>
+                        ) : (
+                          <span className="font-medium text-slate-700 dark:text-zinc-300 truncate">
+                            {sellerName}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex flex-col items-start md:items-end gap-2 w-full md:w-auto shrink-0">

@@ -36,7 +36,9 @@ data class RetailerUiState(
     val verifiedOnly: Boolean = false,
     val error: String? = null,
     val actionMessage: String? = null,
-    val orderPlacedSuccess: Boolean = false
+    val orderPlacedSuccess: Boolean = false,
+    val viewedWholesalerTrustScore: ApiTrustScoreResponse? = null,
+    val isWholesalerTrustLoading: Boolean = false
 )
 
 class RetailerViewModel(application: Application) : AndroidViewModel(application) {
@@ -411,6 +413,28 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
                 }
                 else -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
+                }
+            }
+        }
+    }
+
+    fun loadWholesalerTrustScore(sellerId: String) {
+        if (sellerId.isBlank()) return
+        if (_uiState.value.viewedWholesalerTrustScore?.userId == sellerId) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isWholesalerTrustLoading = true,
+                viewedWholesalerTrustScore = null
+            )
+            when (val res = adminRepository.getTrustScore(sellerId)) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        viewedWholesalerTrustScore = res.data,
+                        isWholesalerTrustLoading = false
+                    )
+                }
+                else -> {
+                    _uiState.value = _uiState.value.copy(isWholesalerTrustLoading = false)
                 }
             }
         }

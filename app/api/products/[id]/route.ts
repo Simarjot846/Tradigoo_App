@@ -41,7 +41,7 @@ export async function GET(
       .select(`
         *,
         seller:profiles!seller_id (
-          id, name, business_name, location, trust_score, gst_verified,
+          id, name, business_name, business_type, location, trust_score, gst_verified,
           is_low_trust, total_orders, successful_orders, disputed_orders,
           years_in_business, profile_image_url, business_description
         ),
@@ -59,7 +59,7 @@ export async function GET(
         .select(`
           *,
           seller:profiles!seller_id (
-            id, name, business_name, location, trust_score, gst_verified,
+            id, name, business_name, business_type, location, trust_score, gst_verified,
             is_low_trust, total_orders, successful_orders, disputed_orders,
             years_in_business, profile_image_url, business_description
           )
