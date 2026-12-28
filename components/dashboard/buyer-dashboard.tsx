@@ -76,6 +76,7 @@ export function BuyerDashboard() {
 
   const [wholesalers, setWholesalers] = useState<WholesalerCardItem[]>([]);
   const [wholesalersLoading, setWholesalersLoading] = useState(true);
+  const [wholesalersError, setWholesalersError] = useState<string | null>(null);
 
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
@@ -106,9 +107,14 @@ export function BuyerDashboard() {
       if (res.ok) {
         const data = await res.json();
         setWholesalers(Array.isArray(data) ? data : []);
+        setWholesalersError(null);
+      } else {
+        setWholesalers([]);
+        setWholesalersError('Could not load trusted wholesalers. Please retry.');
       }
     } catch {
       setWholesalers([]);
+      setWholesalersError('Could not load trusted wholesalers. Please retry.');
     } finally {
       setWholesalersLoading(false);
     }
@@ -139,7 +145,6 @@ export function BuyerDashboard() {
       }
     } catch {}
   }, [loadCatalog, loadWholesalers, loadRecentOrders]);
-
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchTerm.trim();

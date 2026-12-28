@@ -60,6 +60,9 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [loadingProducts, setLoadingProducts] = useState(initialProducts.length === 0);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const PAGE_SIZE = 100;
 
   useEffect(() => {
     setCategoryFilter(searchParams.get('category') || 'all');
@@ -78,12 +81,14 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
     setLoadingProducts(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/products?limit=100', { cache: 'no-store' });
+      const res = await fetch(`/api/products?limit=${PAGE_SIZE}&offset=0`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.error || 'Failed to load marketplace catalog.');
       }
-      setProducts(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setProducts(list);
+      setHasMore(list.length >= PAGE_SIZE);
     } catch (err: any) {
       console.error('Marketplace fetch error:', err);
       setFetchError(err?.message || 'Unable to load products right now. Please retry.');
@@ -91,6 +96,29 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
       setLoadingProducts(false);
     }
   }, []);
+
+  const loadMoreProducts = useCallback(async () => {
+    if (loadingMore || loadingProducts) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/products?limit=${PAGE_SIZE}&offset=${products.length}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || 'Failed to load more products.');
+      }
+      const list = Array.isArray(data) ? data : [];
+      const existingIds = new Set(products.map((p) => p.id));
+      setProducts((prev) => [...prev, ...list.filter((p: any) => !existingIds.has(p.id))]);
+      setHasMore(list.length >= PAGE_SIZE);
+    } catch (err: any) {
+      console.error('Marketplace load-more error:', err);
+      setFetchError(err?.message || 'Could not load more products. Please retry.');
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, loadingProducts, products.length, products]);
 
   useEffect(() => {
     fetchProducts();
@@ -708,6 +736,26 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} addToCart={addToCart} layout="grid" />
               ))}
+            </div>
+          )}
+
+          {hasMore && !loadingProducts && !fetchError && filteredProducts.length > 0 && (
+            <div className="flex justify-center pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={loadMoreProducts}
+                disabled={loadingMore}
+                className="h-11 px-6 rounded-xl border-slate-300 dark:border-zinc-700 text-sm font-semibold gap-2"
+              >
+                {loadingMore ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" /> Loading...
+                  </>
+                ) : (
+                  <>Load More Products</>
+                )}
+              </Button>
             </div>
           )}
         </div>
