@@ -704,7 +704,7 @@ export function Navbar() {
                 key={tab.path}
                 type="button"
                 onClick={() => router.push(tab.path)}
-                className={`relative flex flex-col items-center justify-center h-full gap-0.5 text-[10px] font-medium transition-colors px-1 active:scale-95 ${
+                className={`relative flex flex-col items-center justify-center h-full gap-0.5 text-[9.5px] sm:text-[10px] tracking-tight font-medium transition-colors px-0.5 active:scale-95 ${
                   active
                     ? 'text-[#1E3A8A] dark:text-[#E5C158] font-semibold'
                     : 'text-slate-500 dark:text-zinc-400'
@@ -725,7 +725,7 @@ export function Navbar() {
                     </span>
                   )}
                 </div>
-                <span className="truncate max-w-full leading-tight">{tab.label}</span>
+                <span className="whitespace-nowrap leading-tight">{tab.label}</span>
               </button>
             );
           })}

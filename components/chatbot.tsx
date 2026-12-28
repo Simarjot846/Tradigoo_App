@@ -40,7 +40,10 @@ const QUICK_PROMPTS = [
 export function Chatbot() {
   const pathname = usePathname();
   const isTransactionalPage =
-    pathname === '/cart' || pathname === '/order/confirm' || pathname.startsWith('/order');
+    pathname === '/cart' ||
+    pathname === '/order/confirm' ||
+    pathname.startsWith('/order') ||
+    pathname.startsWith('/product/');
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState('');
@@ -190,8 +193,8 @@ export function Chatbot() {
             pathname === '/'
               ? 'bottom-5 right-4 sm:bottom-6 sm:right-6'
               : isTransactionalPage
-              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6'
-              : 'bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6'
+              ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-6'
+              : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-6'
           } z-40 flex items-center gap-2.5`}
         >
           <Button
@@ -200,10 +203,10 @@ export function Chatbot() {
               setIsOpen(true);
               setIsMinimized(false);
             }}
-            className="h-12 px-4 rounded-full bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#2563EB] hover:opacity-95 text-white shadow-lg border border-white/15 flex items-center gap-2 transition-transform hover:scale-[1.02]"
+            className="h-10 w-10 p-0 sm:h-11 sm:w-auto sm:px-4 rounded-full bg-[#0F172A] hover:bg-[#1E3A8A] text-white shadow-lg border border-[#C9A227]/40 flex items-center justify-center gap-2 transition-transform hover:scale-[1.02]"
             aria-label="Open Tradigoo Trade Assistant"
           >
-            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+            <Sparkles className="w-4 h-4 text-[#E5C158] shrink-0" />
             <span className="text-xs font-semibold hidden sm:inline">Trade Assistant</span>
           </Button>
         </div>
