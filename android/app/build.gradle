@@ -1,6 +1,13 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
+// Release signing credentials live in android/keystore.properties, which is never committed.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.tradigoo.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,8 +15,9 @@ android {
         applicationId "com.tradigoo.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Bump versionCode for every Play Store upload (or pass -PVERSION_CODE=2 when building).
+        versionCode((project.findProperty('VERSION_CODE') ?: '1').toString().toInteger())
+        versionName((project.findProperty('VERSION_NAME') ?: '1.0.0').toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary true
@@ -17,8 +25,22 @@ android {
         def apiBaseUrl = project.hasProperty('TRADIGOO_API_BASE_URL') ? project.property('TRADIGOO_API_BASE_URL') : 'https://tradigoo.vercel.app/'
         buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
     }
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
