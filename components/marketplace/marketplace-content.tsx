@@ -153,7 +153,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
         if (sortBy === 'price-high') return Number(b.base_price || 0) - Number(a.base_price || 0);
         if (sortBy === 'newest') return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         if (sortBy === 'moq-low') return Number(a.min_order_quantity || 1) - Number(b.min_order_quantity || 1);
-        if (sortBy === 'trust') return Number(b.seller?.trust_score || 500) - Number(a.seller?.trust_score || 500);
+        if (sortBy === 'fulfilled') return Number(b.seller?.successful_orders || 0) - Number(a.seller?.successful_orders || 0);
         return Number(b.demand_score || 0) - Number(a.demand_score || 0);
       });
   }, [products, searchQuery, categoryFilter, priceRange, verifiedOnly, moqFilter, sortBy]);
@@ -204,7 +204,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               }}
               className={`flex items-center justify-between text-left py-1.5 px-2.5 rounded-lg transition-colors ${
                 categoryFilter.toLowerCase() === cat.name.toLowerCase()
-                  ? 'bg-blue-50 dark:bg-blue-500/10 font-semibold text-blue-700 dark:text-blue-400'
+                  ? 'bg-[#0F172A]/5 dark:bg-white/10 font-semibold text-[#1E3A8A] dark:text-[#E5C158]'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
@@ -303,7 +303,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               )}
               <Button
                 type="submit"
-                className="h-full rounded-none px-5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold"
+                className="h-full rounded-none px-5 bg-[#1E3A8A] hover:bg-[#132245] text-white text-xs sm:text-sm font-semibold"
               >
                 Search
               </Button>
@@ -331,7 +331,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="relevance">Featured &amp; Demand</SelectItem>
-                  <SelectItem value="trust">Supplier Trust: High to Low</SelectItem>
+                  <SelectItem value="fulfilled">Most Fulfilled Suppliers</SelectItem>
                   <SelectItem value="price-low">Price: Low to High</SelectItem>
                   <SelectItem value="price-high">Price: High to Low</SelectItem>
                   <SelectItem value="moq-low">Lowest MOQ</SelectItem>
@@ -352,12 +352,12 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
                   onClick={() => setCategoryFilter(cat.name)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors border flex items-center gap-1.5 ${
                     active
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-blue-400'
+                      ? 'bg-[#0F172A] dark:bg-white text-white dark:text-slate-900 border-[#0F172A] dark:border-white'
+                      : 'bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/40'
                   }`}
                 >
                   <span>{cat.name === 'all' ? 'All Categories' : cat.name}</span>
-                  <span className={`text-[10px] tabular-nums ${active ? 'text-blue-100' : 'text-slate-400'}`}>
+                  <span className={`text-[10px] tabular-nums ${active ? 'text-[#E5C158] dark:text-slate-600' : 'text-slate-400'}`}>
                     ({cat.count})
                   </span>
                 </button>
@@ -502,7 +502,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
             <Button
               type="button"
               onClick={() => setIsMobileFilterOpen(false)}
-              className="w-full mt-4 h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+              className="w-full mt-4 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold"
             >
               Show {filteredProducts.length} Results
             </Button>

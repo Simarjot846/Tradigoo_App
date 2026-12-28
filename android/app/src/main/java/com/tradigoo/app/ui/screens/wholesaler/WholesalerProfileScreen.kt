@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.User
 import com.tradigoo.app.ui.components.TradigooOutlineButton
-import com.tradigoo.app.ui.components.WholesalerCredibilityRow
+import com.tradigoo.app.ui.components.TradigooTrustScore
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -122,10 +122,11 @@ fun WholesalerProfileScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        WholesalerCredibilityRow(
-            completedOrders = trustScore?.completedOrders ?: user?.successfulOrders ?: 0,
+        TradigooTrustScore(
+            trustScore = trustScore,
             activeListings = activeListingsCount,
-            gstVerified = user?.gstVerified == true
+            gstVerifiedFallback = user?.gstVerified == true,
+            completedOrdersFallback = user?.successfulOrders ?: 0
         )
 
         Spacer(modifier = Modifier.height(18.dp))

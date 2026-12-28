@@ -10,7 +10,7 @@ import { authFetch } from '@/lib/auth-fetch';
 import { createClient } from '@/lib/supabase-client';
 import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ui/product-image';
-import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
+import { TradigooTrustScore } from '@/components/ui/tradigoo-trust-score';
 import { ProductFormDialog } from '@/components/inventory/product-form-dialog';
 import {
   Table,
@@ -32,6 +32,9 @@ import {
   QrCode,
   RefreshCw,
   AlertCircle,
+  MapPin,
+  CheckCircle2,
+  Building2,
 } from 'lucide-react';
 
 export function SellerDashboard() {
@@ -117,17 +120,37 @@ export function SellerDashboard() {
 
   const stats = useMemo(() => {
     const activeSkus = inventory.filter((p) => p.is_active !== false).length;
+    const lowStockSkus = inventory.filter(
+      (p) => typeof p.stock_quantity === 'number' && p.stock_quantity <= 10
+    ).length;
     const pendingEscrow = orders.filter((o) =>
-      ['payment_in_escrow', 'PAYMENT_HELD', 'ORDER_CREATED'].includes(o.status)
+      ['payment_in_escrow', 'payment_held', 'order_created', 'payment_pending'].includes(
+        String(o.status || '').toLowerCase()
+      )
     );
+    const completedCount = orders.filter((o) =>
+      ['completed', 'payment_released'].includes(String(o.status || '').toLowerCase())
+    ).length;
+    const dispatchedCount = orders.filter((o) =>
+      ['shipped', 'courier_verified', 'delivered', 'inspection', 'inspection_pending', 'otp_confirmed'].includes(
+        String(o.status || '').toLowerCase()
+      )
+    ).length;
+    const disputedCount = orders.filter(
+      (o) => String(o.status || '').toLowerCase() === 'disputed'
+    ).length;
     const totalRevenue = orders
-      .filter((o) => !['cancelled', 'CANCELLED', 'refunded', 'REFUNDED'].includes(o.status))
+      .filter((o) => !['cancelled', 'refunded'].includes(String(o.status || '').toLowerCase()))
       .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
 
     return {
       activeSkus,
+      lowStockSkus,
       totalSkus: inventory.length,
       pendingCount: pendingEscrow.length,
+      completedCount,
+      dispatchedCount,
+      disputedCount,
       totalOrders: orders.length,
       totalRevenue,
       pendingOrders: pendingEscrow.slice(0, 6),
@@ -215,36 +238,71 @@ export function SellerDashboard() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xs">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">
-              Wholesaler Portal
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-              {user?.business_name || user?.name || 'Supplier Dashboard'}
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-              Manage wholesale catalog listings, product imagery, and escrow order dispatch.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button
-              variant="outline"
-              onClick={loadData}
-              disabled={loading}
-              className="h-10 text-xs font-semibold whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </Button>
-            <ProductFormDialog onSuccess={loadData}>
-              <Button className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm rounded-xl whitespace-nowrap">
-                <Plus className="w-4 h-4 mr-1.5" /> Add Product
+        {/* Premium Supplier Header Banner */}
+        <section className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#132245] to-[#1E3A8A] text-white p-5 sm:p-7">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div className="space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-blue-100/90">
+                <span className="font-semibold text-[#E5C158]">Wholesaler Portal</span>
+                {user?.location && (
+                  <>
+                    <span aria-hidden="true" className="text-white/30">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
+                      {user.location}
+                    </span>
+                  </>
+                )}
+                <span aria-hidden="true" className="text-white/30">·</span>
+                <span className="inline-flex items-center gap-1">
+                  {user?.gst_verified ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>GST Verified</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                      <span>GST Pending</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-balance">
+                {user?.business_name || user?.name || 'Supplier Dashboard'}
+              </h1>
+              <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
+                Manage wholesale inventory, product media, and escrow-protected order dispatch from one desk.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Button
+                variant="outline"
+                onClick={loadData}
+                disabled={loading}
+                className="h-10 text-xs font-semibold whitespace-nowrap bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
               </Button>
-            </ProductFormDialog>
+              <Button
+                variant="outline"
+                onClick={() => router.push('/profile?tab=business')}
+                className="h-10 text-xs font-semibold whitespace-nowrap bg-white/10 hover:bg-white/20 text-white border-white/20 rounded-xl"
+              >
+                <Building2 className="w-3.5 h-3.5 mr-1.5" />
+                Business Profile
+              </Button>
+              <ProductFormDialog onSuccess={loadData}>
+                <Button className="h-10 px-4 bg-[#C9A227] hover:bg-[#E5C158] text-[#0F172A] font-bold text-xs sm:text-sm rounded-xl whitespace-nowrap">
+                  <Plus className="w-4 h-4 mr-1.5" /> Add SKU
+                </Button>
+              </ProductFormDialog>
+            </div>
           </div>
-        </div>
+        </section>
 
         {error && (
           <div className="rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 p-4 flex items-center justify-between gap-3">
@@ -258,68 +316,83 @@ export function SellerDashboard() {
           </div>
         )}
 
-        {/* Real DB KPIs */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5">
+        {/* Real DB KPIs — single hairline-bordered strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
                 Order Volume
               </span>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                <IndianRupee className="w-4 h-4" />
-              </div>
+              <IndianRupee className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400 shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
               ₹{stats.totalRevenue.toLocaleString('en-IN')}
             </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
-              Across {stats.totalOrders} total wholesale orders
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+              {stats.totalOrders} total orders
             </p>
           </div>
 
-          <div
-            onClick={() => router.push('/inventory')}
-            className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 hover:border-blue-500/40 transition-colors cursor-pointer"
+          <button
+            type="button"
+            onClick={() => router.push('/orders-received')}
+            className="text-left rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#C9A227]/60 transition-colors"
           >
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Catalog Listings
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Ready for Dispatch
               </span>
-              <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                <Package className="w-4 h-4" />
-              </div>
+              <Truck className="w-4 h-4 text-[#C9A227] shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+              {stats.pendingCount}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+              {stats.dispatchedCount} in transit / delivered
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => router.push('/orders-received')}
+            className="text-left rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-emerald-500/50 transition-colors"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Completed Orders
+              </span>
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            </div>
+            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+              {stats.completedCount}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+              {stats.disputedCount > 0 ? `${stats.disputedCount} disputed` : '0 disputed'}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => router.push('/inventory')}
+            className="text-left rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#1E3A8A]/50 transition-colors"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+                Active Inventory
+              </span>
+              <Package className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400 shrink-0" />
+            </div>
+            <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
               {stats.activeSkus}
               <span className="text-sm font-normal text-slate-400 dark:text-zinc-500">
                 {' '}
-                / {stats.totalSkus} SKUs
+                / {stats.totalSkus}
               </span>
             </p>
-            <p className="text-xs text-blue-600 dark:text-blue-400 font-medium mt-1">
-              Manage prices, photos &amp; MOQ →
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 tabular-nums">
+              {stats.lowStockSkus > 0 ? `${stats.lowStockSkus} low stock` : 'Manage catalog →'}
             </p>
-          </div>
-
-          <div
-            onClick={() => router.push('/orders-received')}
-            className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 hover:border-blue-500/40 transition-colors cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                Ready for Dispatch
-              </span>
-              <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <Truck className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
-              {stats.pendingCount}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-              Escrow-funded orders awaiting handover
-            </p>
-          </div>
+          </button>
         </div>
 
         {/* Main Split Grid */}
@@ -481,30 +554,14 @@ export function SellerDashboard() {
             </div>
           </div>
 
-          {/* Right Sidebar: Business Credibility + Quick Links */}
+          {/* Right Sidebar: Dedicated Tradigoo Trust Score + Quick Links */}
           <div className="space-y-5">
-            <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Business Credibility
-                </h3>
-                <Link
-                  href="/profile?tab=trust"
-                  className="text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:underline"
-                >
-                  Details →
-                </Link>
-              </div>
-              <WholesalerCredibilityRow
-                completedOrders={Math.max(
-                  orders.filter((o) => String(o?.status || '').toLowerCase() === 'completed').length,
-                  Number(user?.successful_orders || 0)
-                )}
-                activeListings={stats.activeSkus}
-                gstVerified={user?.gst_verified}
-                compact
-              />
-            </div>
+            <TradigooTrustScore
+              userId={user?.id}
+              activeListings={stats.activeSkus}
+              variant="compact"
+              detailsHref="/profile?tab=trust"
+            />
 
             {!user?.gst_verified && (
               <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white p-5 space-y-3">

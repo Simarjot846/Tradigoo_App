@@ -128,7 +128,7 @@ fun TradigooAiAssistantDialog(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val screenHeight = configuration.screenHeightDp.dp
-    val targetSheetHeight = (screenHeight * if (isExpanded) 0.92f else 0.75f).coerceAtLeast(360.dp)
+    val targetSheetHeight = (screenHeight * if (isExpanded) 0.85f else 0.58f).coerceAtLeast(320.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

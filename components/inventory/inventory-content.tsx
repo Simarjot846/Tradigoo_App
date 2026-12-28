@@ -202,8 +202,8 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
               }}
               onSuccess={fetchProducts}
             >
-              <Button className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-xs sm:text-sm">
-                <Plus className="w-4 h-4 mr-1.5" />
+              <Button className="h-10 px-5 bg-[#1E3A8A] hover:bg-[#132245] text-white rounded-xl font-semibold text-xs sm:text-sm">
+                <Plus className="w-4 h-4 mr-1.5 text-[#E5C158]" />
                 Add SKU
               </Button>
             </ProductFormDialog>
@@ -251,10 +251,10 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`h-10 px-3 rounded-xl text-xs font-semibold capitalize whitespace-nowrap ${
+                className={`h-10 px-3.5 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-colors ${
                   statusFilter === st
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'
+                    ? 'bg-[#0F172A] dark:bg-white text-white dark:text-slate-900'
+                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-slate-300'
                 }`}
               >
                 {st}
@@ -263,13 +263,145 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
           </div>
         </div>
 
-        {/* Inventory Table */}
-        <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-x-auto shadow-2xs">
-          <Table className="min-w-[660px]">
+        {/* Mobile Card Layout */}
+        <div className="md:hidden space-y-3">
+          {loading && products.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center text-sm text-slate-500">
+              Loading inventory...
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center space-y-2">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {products.length === 0
+                  ? 'No products listed yet'
+                  : 'No products match your search or filters'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                {products.length === 0
+                  ? 'Tap "Add SKU" to upload photos and publish your first wholesale listing.'
+                  : 'Try clearing your search query or switching filters.'}
+              </p>
+            </div>
+          ) : (
+            filteredProducts.map((product) => {
+              const isActive = product.is_active !== false;
+              const stockQty =
+                typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity)
+                  ? Math.max(0, Math.floor(product.stock_quantity))
+                  : null;
+              const isLowStock = stockQty !== null && stockQty > 0 && stockQty <= 10;
+              return (
+                <div
+                  key={product.id}
+                  className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    <ProductImage
+                      src={product.image_url}
+                      alt={product.name}
+                      category={product.category}
+                      aspect="square"
+                      className="w-16 h-16 rounded-xl border border-slate-200 dark:border-zinc-800 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold text-sm text-slate-900 dark:text-white leading-snug line-clamp-2">
+                          {product.name}
+                        </p>
+                        <span
+                          className={`text-[11px] font-semibold shrink-0 ${
+                            isActive
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-slate-500 dark:text-zinc-400'
+                          }`}
+                        >
+                          {isActive ? 'Active' : 'Paused'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
+                        {product.category || 'General'}
+                        {product.batch_number ? ` · Batch ${product.batch_number}` : ''}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          ₹{Number(product.base_price || 0).toLocaleString('en-IN')}
+                          <span className="font-normal text-slate-500"> / {product.unit || 'unit'}</span>
+                        </span>
+                        <span className="text-slate-300 dark:text-zinc-700">·</span>
+                        <span className="text-slate-600 dark:text-zinc-300">
+                          MOQ {product.min_order_quantity}
+                        </span>
+                        {stockQty !== null && (
+                          <>
+                            <span className="text-slate-300 dark:text-zinc-700">·</span>
+                            <span
+                              className={
+                                stockQty === 0
+                                  ? 'font-semibold text-rose-600 dark:text-rose-400'
+                                  : isLowStock
+                                  ? 'font-semibold text-amber-700 dark:text-amber-400'
+                                  : 'font-medium text-emerald-700 dark:text-emerald-400'
+                              }
+                            >
+                              {stockQty === 0 ? 'Out of stock' : `${stockQty} in stock`}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-zinc-800">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingProduct(product);
+                        setEditDialogOpen(true);
+                      }}
+                      className="flex-1 h-9 text-xs font-semibold rounded-lg"
+                    >
+                      <Pencil className="w-3.5 h-3.5 mr-1.5" /> Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleToggleActive(product)}
+                      className="h-9 px-3 text-xs font-semibold rounded-lg"
+                    >
+                      {isActive ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5 mr-1" /> Pause
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5 mr-1" /> Activate
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Delete product"
+                      onClick={() => setDeleteTarget(product)}
+                      className="h-9 w-9 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Inventory Table */}
+        <div className="hidden md:block rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-x-auto">
+          <Table className="min-w-[740px]">
             <TableHeader className="bg-slate-50 dark:bg-zinc-950/60">
               <TableRow className="hover:bg-transparent border-slate-200 dark:border-zinc-800">
                 <TableHead className="text-xs font-semibold pl-5">Product</TableHead>
                 <TableHead className="text-xs font-semibold">Category</TableHead>
+                <TableHead className="text-xs font-semibold">Stock</TableHead>
                 <TableHead className="text-xs font-semibold">Visibility</TableHead>
                 <TableHead className="text-xs font-semibold">Wholesale Price</TableHead>
                 <TableHead className="text-xs font-semibold text-right pr-5">Actions</TableHead>
@@ -278,13 +410,13 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
             <TableBody>
               {loading && products.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-12 text-sm text-slate-500">
+                  <TableCell colSpan={6} className="text-center py-12 text-sm text-slate-500">
                     Loading inventory...
                   </TableCell>
                 </TableRow>
               ) : filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-14">
+                  <TableCell colSpan={6} className="text-center py-14">
                     <div className="space-y-2">
                       <p className="text-sm font-semibold text-slate-900 dark:text-white">
                         {products.length === 0
@@ -293,7 +425,7 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                       </p>
                       <p className="text-xs text-slate-500 dark:text-zinc-400">
                         {products.length === 0
-                          ? 'Click "Add Product" to upload photos and publish your first wholesale SKU.'
+                          ? 'Click "Add SKU" to upload photos and publish your first wholesale listing.'
                           : 'Try clearing your search query or switching filters.'}
                       </p>
                     </div>
@@ -302,6 +434,11 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
               ) : (
                 filteredProducts.map((product) => {
                   const isActive = product.is_active !== false;
+                  const stockQty =
+                    typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity)
+                      ? Math.max(0, Math.floor(product.stock_quantity))
+                      : null;
+                  const isLowStock = stockQty !== null && stockQty > 0 && stockQty <= 10;
                   return (
                     <TableRow
                       key={product.id}
@@ -330,12 +467,27 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                       <TableCell className="text-xs font-medium text-slate-600 dark:text-zinc-300">
                         {product.category || 'General'}
                       </TableCell>
+                      <TableCell className="text-xs tabular-nums">
+                        {stockQty === null ? (
+                          <span className="text-slate-400 dark:text-zinc-500">—</span>
+                        ) : stockQty === 0 ? (
+                          <span className="font-semibold text-rose-600 dark:text-rose-400">Out of stock</span>
+                        ) : isLowStock ? (
+                          <span className="font-semibold text-amber-700 dark:text-amber-400">
+                            {stockQty} left
+                          </span>
+                        ) : (
+                          <span className="font-medium text-slate-800 dark:text-zinc-200">
+                            {stockQty.toLocaleString('en-IN')} {product.unit || 'units'}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold ${
+                          className={`text-xs font-semibold ${
                             isActive
-                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-slate-500 dark:text-zinc-400'
                           }`}
                         >
                           {isActive ? 'Active' : 'Paused'}

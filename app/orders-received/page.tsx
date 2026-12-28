@@ -33,13 +33,23 @@ import {
 } from 'lucide-react';
 
 const STATUS_TABS = [
-  { id: 'ALL', label: 'All Orders' },
+  { id: 'ALL', label: 'All' },
+  { id: 'pending', label: 'Pending' },
   { id: 'payment_in_escrow', label: 'In Escrow' },
   { id: 'shipped', label: 'Shipped' },
   { id: 'delivered', label: 'Delivered' },
   { id: 'completed', label: 'Completed' },
   { id: 'disputed', label: 'Disputed' },
 ];
+
+function normalizeOrderStatus(raw: unknown): string {
+  const s = String(raw || '').toLowerCase();
+  if (s === 'payment_pending' || s === 'order_created') return 'pending';
+  if (s === 'payment_held') return 'payment_in_escrow';
+  if (s === 'courier_verified') return 'shipped';
+  if (s === 'payment_released') return 'completed';
+  return s;
+}
 
 function OrdersReceivedContent() {
   const { user } = useAuth();
@@ -79,10 +89,19 @@ function OrdersReceivedContent() {
     loadOrders();
   }, [loadOrders]);
 
+  const tabCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: orders.length };
+    for (const o of orders) {
+      const normalized = normalizeOrderStatus(o.status);
+      counts[normalized] = (counts[normalized] || 0) + 1;
+    }
+    return counts;
+  }, [orders]);
+
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((o) => {
-      const normalizedStatus = String(o.status || '').toLowerCase();
+      const normalizedStatus = normalizeOrderStatus(o.status);
       if (filter !== 'ALL' && normalizedStatus !== filter.toLowerCase()) {
         return false;
       }
@@ -150,21 +169,32 @@ function OrdersReceivedContent() {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilter(tab.id)}
-                className={`px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  filter === tab.id
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            {STATUS_TABS.map((tab) => {
+              const count = tabCounts[tab.id] || 0;
+              const isActive = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    isActive
+                      ? 'bg-[#0F172A] dark:bg-white text-white dark:text-slate-900'
+                      : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-slate-300'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`tabular-nums text-[11px] ${
+                      isActive ? 'text-[#E5C158] dark:text-slate-600' : 'text-slate-400 dark:text-zinc-500'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -352,7 +382,7 @@ function ManageOrderDialog({ order, onUpdate }: { order: any; onUpdate: () => vo
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" className="h-9 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+        <Button size="sm" className="h-9 bg-[#1E3A8A] hover:bg-[#132245] text-white text-xs font-semibold">
           Manage
         </Button>
       </DialogTrigger>
@@ -450,7 +480,7 @@ function ManageOrderDialog({ order, onUpdate }: { order: any; onUpdate: () => vo
                   Back
                 </Button>
                 <Button
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+                  className="flex-1 bg-[#1E3A8A] hover:bg-[#132245] text-white"
                   onClick={handleDownloadLabel}
                 >
                   <Download className="w-4 h-4 mr-1.5" /> Download QR

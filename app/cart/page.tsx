@@ -181,8 +181,8 @@ function CartContent() {
   );
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-zinc-950">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 overflow-x-hidden">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="mb-6">
           <Button
             variant="ghost"
@@ -219,7 +219,7 @@ function CartContent() {
             <p className="text-slate-500 dark:text-zinc-400 text-sm mb-6">
               Browse verified suppliers in the Marketplace to start an escrow-protected order.
             </p>
-            <Button onClick={() => router.push('/marketplace')} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
+            <Button onClick={() => router.push('/marketplace')} className="bg-[#1E3A8A] hover:bg-[#132245] text-white">
               Browse Marketplace
             </Button>
           </div>
@@ -277,7 +277,7 @@ function CartContent() {
                             </Link>
 
                             <div className="flex-1 min-w-0">
-                              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1E3A8A] dark:text-[#E5C158]">
                                 {item.product?.category || 'Wholesale'} · GST {itemPricing.gstRate}%
                               </p>
                               <Link
@@ -383,10 +383,10 @@ function CartContent() {
                   type="button"
                   onClick={handleCheckout}
                   disabled={checkoutLoading || cartItems.length === 0 || hasUnavailableItems}
-                  className="w-full mt-5 h-11 bg-[#1E3A8A] hover:bg-blue-800 text-white font-semibold"
+                  className="w-full mt-5 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold"
                 >
                   {checkoutLoading ? 'Processing...' : 'Place Escrow Order'}
-                  {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2" />}
+                  {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2 text-[#E5C158]" />}
                 </Button>
 
                 <p className="text-xs text-slate-500 dark:text-zinc-400 text-center mt-3 flex items-center justify-center gap-1.5">

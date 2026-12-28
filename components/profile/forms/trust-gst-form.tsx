@@ -5,9 +5,9 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
+import { TradigooTrustScore } from '@/components/ui/tradigoo-trust-score';
 import { authFetch } from '@/lib/auth-fetch';
-import { Building2, Landmark, CheckCircle2, Clock, ShieldCheck, Loader2, Award } from 'lucide-react';
+import { Building2, Landmark, CheckCircle2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface TrustGstFormProps {
@@ -92,24 +92,10 @@ export function TrustGstForm({ profile, activeListings, onUpdate }: TrustGstForm
   return (
     <form onSubmit={handleSave} className="space-y-6">
       {isWholesaler && (
-        <Card className="p-5 sm:p-6 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 shadow-2xs space-y-4">
-          <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-zinc-800">
-            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-            <div>
-              <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                Supplier Credibility Summary
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                Real marketplace record calculated from completed orders and GST verification
-              </p>
-            </div>
-          </div>
-          <WholesalerCredibilityRow
-            completedOrders={profile?.successful_orders ?? 0}
-            activeListings={activeListings}
-            gstVerified={profile?.gst_verified}
-          />
-        </Card>
+        <TradigooTrustScore
+          userId={profile?.id}
+          activeListings={activeListings}
+        />
       )}
 
       {/* GSTIN & Tax Registration */}

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
+import { TradigooTrustScore } from '@/components/ui/tradigoo-trust-score';
 import {
   Camera,
   ShieldCheck,
@@ -256,16 +256,16 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
 
         {/* Role-specific Summary Row */}
         {isWholesaler ? (
-          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-zinc-800">
+          <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-zinc-800">
             {profile.business_description && (
               <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
                 {profile.business_description}
               </p>
             )}
-            <WholesalerCredibilityRow
-              completedOrders={profile.successful_orders ?? 0}
+            <TradigooTrustScore
+              userId={profile.id}
               activeListings={activeListings}
-              gstVerified={profile.gst_verified}
+              detailsHref="/profile?tab=trust"
             />
           </div>
         ) : isRetailer ? (

@@ -128,7 +128,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
           {gstVerified ? (
             <span className="inline-flex items-center gap-1 bg-white/95 dark:bg-zinc-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">
               <ShieldCheck className="w-3 h-3 shrink-0" />
-              <span>GST Verified</span>
+              <span>GST</span>
             </span>
           ) : (
             <span />
@@ -136,25 +136,16 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
 
           {(hasVideo || mediaCount > 1) && (
             <span className="inline-flex items-center gap-1 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-md shadow-2xs">
-              {hasVideo ? <Film className="w-3 h-3 text-amber-300" /> : <Images className="w-3 h-3" />}
+              {hasVideo ? <Film className="w-3 h-3 text-[#E5C158]" /> : <Images className="w-3 h-3" />}
               <span>{mediaCount}</span>
             </span>
           )}
         </div>
 
-        <div className="absolute bottom-2 left-2 right-2 z-10 flex items-center justify-between gap-1 pointer-events-none">
-          <span className="bg-slate-900/85 text-white text-[10px] font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
-            MOQ: {moq} {product.unit || 'unit'}
+        <div className="absolute bottom-2 left-2 z-10 pointer-events-none">
+          <span className="bg-[#0F172A]/85 text-white text-[10px] font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
+            MOQ {moq} {product.unit || 'unit'}
           </span>
-          {isOutOfStock ? (
-            <span className="bg-rose-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
-              Out of Stock
-            </span>
-          ) : (
-            <span className="bg-white/90 dark:bg-zinc-900/90 text-slate-700 dark:text-zinc-300 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-200/80 dark:border-zinc-700">
-              {pricing.gstRate}% GST
-            </span>
-          )}
         </div>
       </div>
 
@@ -182,9 +173,27 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
               </div>
             )}
 
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400">
-              <Truck className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Escrow · 24h inspection</span>
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+              {isOutOfStock ? (
+                <span className="font-semibold text-rose-600 dark:text-rose-400">Out of stock</span>
+              ) : stockQty !== null ? (
+                <span
+                  className={
+                    stockQty <= 10
+                      ? 'font-semibold text-amber-700 dark:text-amber-400'
+                      : 'text-emerald-700 dark:text-emerald-400 font-medium'
+                  }
+                >
+                  {stockQty <= 10 ? `Low stock: ${stockQty}` : `In stock: ${stockQty}`}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                  <Truck className="w-3 h-3 shrink-0" />
+                  <span>Escrow ready</span>
+                </span>
+              )}
+              <span className="text-slate-300 dark:text-zinc-700">·</span>
+              <span>{pricing.gstRate}% GST</span>
             </div>
           </div>
         </div>
@@ -233,9 +242,9 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
               size="sm"
               disabled={isOutOfStock}
               onClick={handleBuyNowClick}
-              className="h-8 sm:h-9 px-2.5 bg-[#1E3A8A] hover:bg-blue-800 text-white font-semibold text-xs rounded-lg gap-1.5 w-full"
+              className="h-8 sm:h-9 px-2.5 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold text-xs rounded-lg gap-1.5 w-full"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              <Zap className="w-3.5 h-3.5 text-[#E5C158] shrink-0" />
               <span>Buy Now</span>
             </Button>
           </div>

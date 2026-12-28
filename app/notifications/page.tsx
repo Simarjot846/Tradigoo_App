@@ -169,7 +169,7 @@ function NotificationsContent() {
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Notifications</h1>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-xs font-bold tabular-nums">
+                  <span className="px-2 py-0.5 rounded-md bg-[#C9A227] text-slate-950 text-xs font-bold tabular-nums">
                     {unreadCount} new
                   </span>
                 )}
@@ -201,7 +201,7 @@ function NotificationsContent() {
               onClick={() => setFilter('all')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 filter === 'all'
-                  ? 'bg-[#0F172A] text-white dark:bg-blue-600'
+                  ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
@@ -212,7 +212,7 @@ function NotificationsContent() {
               onClick={() => setFilter('unread')}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 filter === 'unread'
-                  ? 'bg-[#0F172A] text-white dark:bg-blue-600'
+                  ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
                   : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800'
               }`}
             >
@@ -315,11 +315,13 @@ function NotificationsContent() {
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2">
-                        {!item.is_read && (
-                          <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-label="Unread" />
-                        )}
+                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2 min-w-0">
                         <span className="truncate">{item.title}</span>
+                        {!item.is_read && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#A68214] dark:text-[#E5C158] shrink-0">
+                            New
+                          </span>
+                        )}
                       </p>
                       <span className="text-[11px] text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">
                         {formatRelativeTime(item.created_at)}

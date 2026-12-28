@@ -41,6 +41,7 @@ export function BuyerDashboard() {
 
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
+  const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
 
   const loadCatalog = useCallback(async () => {
     setProductsLoading(true);
@@ -87,6 +88,13 @@ export function BuyerDashboard() {
   useEffect(() => {
     loadCatalog();
     loadRecentOrders();
+    try {
+      const raw = localStorage.getItem('tradigoo_recently_viewed');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        setRecentlyViewed(parsed.filter((item) => item && item.id && item.name).slice(0, 6));
+      }
+    } catch {}
   }, [loadCatalog, loadRecentOrders]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -146,7 +154,7 @@ export function BuyerDashboard() {
               </div>
               <Button
                 type="submit"
-                className="h-11 px-6 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shrink-0"
+                className="h-11 px-6 bg-[#C9A227] hover:bg-[#E5C158] text-slate-950 font-bold rounded-xl shrink-0"
               >
                 Search Catalog
               </Button>
@@ -398,6 +406,57 @@ export function BuyerDashboard() {
             </div>
           )}
         </section>
+
+        {/* Recently Viewed (genuine local viewing history only) */}
+        {recentlyViewed.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                Recently Viewed
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.removeItem('tradigoo_recently_viewed');
+                  } catch {}
+                  setRecentlyViewed([]);
+                }}
+                className="text-xs font-medium text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                Clear
+              </button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+              {recentlyViewed.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/product/${item.id}`}
+                  className="w-40 sm:w-44 shrink-0 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden hover:border-[#1E3A8A]/40 transition-colors"
+                >
+                  <ProductImage
+                    src={item.image_url}
+                    alt={item.name}
+                    category={item.category}
+                    aspect="4/3"
+                  />
+                  <div className="p-2.5 space-y-1">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-xs font-bold text-[#1E3A8A] dark:text-[#E5C158] tabular-nums">
+                      ₹{Number(item.base_price || 0).toLocaleString('en-IN')}
+                      <span className="font-normal text-slate-500 dark:text-zinc-400">
+                        {' '}
+                        / {item.unit || 'unit'}
+                      </span>
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Market Intelligence Row */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">

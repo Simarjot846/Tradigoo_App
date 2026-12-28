@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ProductImage } from '@/components/ui/product-image';
 import { QuantitySelector } from '@/components/ui/quantity-selector';
-import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
 import ProductCard from '@/components/marketplace/product-card';
 import {
   ArrowLeft,
@@ -71,6 +70,28 @@ export default function ProductDetailClient() {
         }
         setProduct(data);
         setQuantity(Math.max(1, Number(data.min_order_quantity || 1)));
+
+        // Track genuine recently viewed listings locally for Retailer Home
+        try {
+          const storageKey = 'tradigoo_recently_viewed';
+          const raw = localStorage.getItem(storageKey);
+          const existing = raw ? JSON.parse(raw) : [];
+          const snapshot = {
+            id: data.id,
+            name: data.name,
+            category: data.category,
+            base_price: data.base_price,
+            min_order_quantity: data.min_order_quantity,
+            unit: data.unit,
+            image_url: data.image_url,
+            seller_name: data.seller?.business_name || data.seller?.name || null,
+            viewed_at: new Date().toISOString(),
+          };
+          const filtered = Array.isArray(existing)
+            ? existing.filter((item: any) => item && item.id && item.id !== data.id)
+            : [];
+          localStorage.setItem(storageKey, JSON.stringify([snapshot, ...filtered].slice(0, 6)));
+        } catch {}
 
         if (Array.isArray(data.variants) && data.variants.length > 0) {
           setSelectedVariant(String(data.variants[0]?.name || data.variants[0] || ''));
@@ -344,16 +365,29 @@ export default function ProductDetailClient() {
                   )}
                 </div>
 
-                <WholesalerCredibilityRow
-                  compact
-                  completedOrders={seller.successful_orders}
-                  gstVerified={seller.gst_verified}
-                  credibilityPoints={
-                    typeof seller.successful_orders === 'number'
-                      ? seller.successful_orders * 50
-                      : undefined
-                  }
-                />
+                <div className="pt-3 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-zinc-300">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <ShieldCheck
+                      className={`w-4 h-4 shrink-0 ${
+                        seller.gst_verified
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-400'
+                      }`}
+                    />
+                    {seller.gst_verified ? 'GST Verified Supplier' : 'Standard Business Profile'}
+                  </span>
+                  {typeof seller.successful_orders === 'number' && seller.successful_orders > 0 && (
+                    <>
+                      <span className="text-slate-300 dark:text-zinc-700">·</span>
+                      <span className="tabular-nums">
+                        <strong className="text-slate-900 dark:text-white">
+                          {seller.successful_orders}
+                        </strong>{' '}
+                        fulfilled orders
+                      </span>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 

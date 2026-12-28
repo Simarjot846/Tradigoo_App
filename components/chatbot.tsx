@@ -180,7 +180,7 @@ export function Chatbot() {
     }
   };
 
-  const mobileSheetMaxHeight = viewportHeight ? `${Math.round(viewportHeight * 0.78)}px` : '76dvh';
+  const mobileSheetMaxHeight = viewportHeight ? `${Math.round(viewportHeight * 0.64)}px` : '60dvh';
 
   return (
     <>
@@ -227,7 +227,7 @@ export function Chatbot() {
             className={`fixed z-[60] bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden
               inset-x-0 bottom-0 rounded-t-3xl pb-safe
               md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] md:rounded-2xl md:pb-0
-              ${isMinimized ? 'h-auto' : 'h-[76dvh] max-h-[82dvh] md:h-[min(560px,calc(100dvh-4rem))]'}
+              ${isMinimized ? 'h-auto' : 'h-[60dvh] max-h-[68dvh] md:h-[min(540px,calc(100dvh-4rem))]'}
             `}
           >
             {/* Mobile Drag Handle */}
@@ -298,7 +298,7 @@ export function Chatbot() {
                       <div
                         className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed ${
                           m.role === 'user'
-                            ? 'bg-blue-600 text-white rounded-br-sm'
+                            ? 'bg-[#1E3A8A] text-white rounded-br-sm'
                             : m.isError
                             ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-500/30 rounded-bl-sm'
                             : 'bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 border border-slate-200 dark:border-zinc-800 rounded-bl-sm shadow-2xs'
@@ -404,10 +404,10 @@ export function Chatbot() {
                       type="submit"
                       size="icon"
                       disabled={loading || !input.trim()}
-                      className="h-10 w-10 shrink-0 bg-blue-600 hover:bg-blue-700 text-white"
+                      className="h-10 w-10 shrink-0 bg-[#1E3A8A] hover:bg-[#132245] text-white"
                       aria-label="Send message"
                     >
-                      <Send className="w-4 h-4" />
+                      <Send className="w-4 h-4 text-[#E5C158]" />
                     </Button>
                   </form>
                 </div>

@@ -211,7 +211,7 @@ export function Navbar() {
   return (
     <>
       {/* Branded Single-Row Sticky Header */}
-      <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-slate-200 dark:border-zinc-800 pt-safe">
+      <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-slate-200 dark:border-zinc-800 pt-safe overflow-x-clip">
         <div className="max-w-7xl mx-auto px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left: Hamburger (mobile) + Single Brand Logo + Role Tag */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -266,7 +266,7 @@ export function Navbar() {
               )}
               <button
                 type="submit"
-                className="h-full px-3.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                className="h-full px-3.5 bg-[#1E3A8A] hover:bg-[#132245] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
               >
                 Search
               </button>
@@ -286,13 +286,13 @@ export function Navbar() {
                     onClick={() => router.push(link.path)}
                     className={`relative px-2.5 py-1.5 rounded-lg text-xs xl:text-sm font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
                       active
-                        ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold'
+                        ? 'bg-[#0F172A]/5 dark:bg-white/10 text-[#1E3A8A] dark:text-[#E5C158] font-semibold'
                         : 'text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800'
                     }`}
                   >
                     <span>{link.label}</span>
                     {typeof badgeCount === 'number' && badgeCount > 0 && (
-                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                      <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#1E3A8A] text-white text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
                         {badgeCount}
                       </span>
                     )}
@@ -312,7 +312,7 @@ export function Navbar() {
               >
                 <Bell className="w-5 h-5" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C9A227] text-slate-950 text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {unreadNotifications > 99 ? '99+' : unreadNotifications}
                   </span>
                 )}
@@ -354,7 +354,7 @@ export function Navbar() {
               >
                 <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#1E3A8A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {cartCount}
                   </span>
                 )}
@@ -463,7 +463,7 @@ export function Navbar() {
                 <Button variant="ghost" size="sm" onClick={() => router.push('/auth/login')}>
                   Sign In
                 </Button>
-                <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => router.push('/auth/signup')}>
+                <Button size="sm" className="bg-[#1E3A8A] hover:bg-[#132245] text-white" onClick={() => router.push('/auth/signup')}>
                   Register
                 </Button>
               </div>
@@ -492,7 +492,7 @@ export function Navbar() {
                   <X className="w-4 h-4" />
                 </button>
               )}
-              <button type="submit" className="h-full px-3.5 bg-blue-600 text-white text-xs font-semibold">
+              <button type="submit" className="h-full px-3.5 bg-[#1E3A8A] text-white text-xs font-semibold">
                 Go
               </button>
             </form>
@@ -665,14 +665,14 @@ export function Navbar() {
                 onClick={() => router.push(tab.path)}
                 className={`relative flex flex-col items-center justify-center h-full gap-0.5 text-[10px] font-medium transition-colors px-1 ${
                   active
-                    ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                    ? 'text-[#1E3A8A] dark:text-[#E5C158] font-semibold'
                     : 'text-slate-500 dark:text-zinc-400'
                 }`}
               >
                 <div className="relative">
                   <Icon className="w-5 h-5" />
                   {typeof (tab as any).badge === 'number' && (tab as any).badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#1E3A8A] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
                       {(tab as any).badge}
                     </span>
                   )}
