@@ -67,7 +67,7 @@ function LoginPageContent() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#C9A227] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-slate-500 font-medium">
             {user
               ? 'Redirecting to dashboard...'
@@ -181,7 +181,7 @@ function LoginPageContent() {
               <Label htmlFor="password" className="text-slate-700 dark:text-zinc-200 text-xs font-semibold uppercase tracking-wider">
                 Password
               </Label>
-              <Link href="/auth/forgot-password" className="text-xs text-blue-600 hover:underline font-medium">
+              <Link href="/auth/forgot-password" className="text-xs text-[#1E3A8A] dark:text-[#E5C158] hover:underline font-semibold">
                 Forgot password?
               </Link>
             </div>
@@ -209,7 +209,7 @@ function LoginPageContent() {
 
           <Button
             type="submit"
-            className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm"
+            className="w-full h-11 bg-[#0F172A] hover:bg-[#1E3A8A] dark:bg-[#C9A227] dark:hover:bg-[#E5C158] text-white dark:text-[#0F172A] font-semibold shadow-sm transition-colors"
             disabled={submitting}
           >
             {submitting ? 'Signing in...' : 'Sign in to Dashboard'}
@@ -218,7 +218,7 @@ function LoginPageContent() {
 
         <p className="text-center text-sm text-slate-600 dark:text-zinc-400 pt-2">
           Don&apos;t have an account?{' '}
-          <Link href="/auth/signup" className="text-blue-600 font-semibold hover:underline">
+          <Link href="/auth/signup" className="text-[#1E3A8A] dark:text-[#E5C158] font-semibold hover:underline">
             Sign up for free
           </Link>
         </p>
@@ -232,7 +232,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#C9A227] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

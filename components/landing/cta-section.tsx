@@ -1,51 +1,54 @@
-"use client";
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FadeUp } from '@/components/ui/motion-primitives';
 
 export function CTASection() {
-    return (
-        <section className="py-16 sm:py-24 md:py-32 px-3 sm:px-6">
-            <div className="container mx-auto max-w-6xl">
-                <div
-                    className="relative rounded-2xl sm:rounded-[3rem] overflow-hidden bg-zinc-900 dark:bg-black border border-zinc-800 dark:border-white/10 p-6 sm:p-12 md:p-24 text-center group shadow-2xl transition-all duration-500"
+  return (
+    <section className="py-16 sm:py-24 px-4 sm:px-6 bg-[#F8FAFC] dark:bg-[#0B1220]">
+      <div className="container mx-auto max-w-6xl">
+        <FadeUp>
+          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0B1220] via-[#0F172A] to-[#132245] border border-[#C9A227]/35 px-6 py-14 sm:px-12 sm:py-20 text-center shadow-2xl">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#E5C158]/70 to-transparent" />
+            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[300px] rounded-full bg-[radial-gradient(ellipse,rgba(201,162,39,0.20)_0%,rgba(201,162,39,0)_70%)]" />
+
+            <div className="relative z-10 max-w-2xl mx-auto">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E5C158] mb-3">
+                Ready to Trade Securely
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold mb-4 tracking-tight text-white leading-[1.1]">
+                Upgrade your wholesale supply chain
+              </h2>
+              <p className="text-sm sm:text-base md:text-lg text-slate-300 mb-9 leading-relaxed">
+                Source directly from GST-verified wholesalers or expand your retail distribution across India with escrow-protected settlements.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 px-8 rounded-xl text-base font-bold bg-[#C9A227] hover:bg-[#E5C158] text-[#0F172A] w-full sm:w-auto shadow-md transition-colors border-0"
                 >
-                    {/* Animated Elements */}
-                    <div className="absolute top-0 left-0 w-full h-full bg-[url('/grid.svg')] opacity-20 mask-image-gradient-to-b" />
-
-                    {/* Animated Blobs */}
-                    <div
-                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[600px] h-[300px] sm:h-[600px] bg-blue-500/30 blur-[120px] rounded-full pointer-events-none"
-                    />
-                    <div
-                        className="absolute top-1/4 left-1/4 w-[200px] sm:w-[400px] h-[200px] sm:h-[400px] bg-purple-500/20 blur-[100px] rounded-full pointer-events-none"
-                    />
-
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-purple-500/10 opacity-50" />
-
-                    <div className="relative z-10">
-                        <h2 className="text-2xl sm:text-4xl md:text-6xl font-bold mb-4 sm:mb-8 tracking-tighter text-white drop-shadow-xl">
-                            Ready to revolutionize <br /> your supply chain?
-                        </h2>
-                        <p className="text-sm sm:text-base md:text-xl text-zinc-300 mb-6 sm:mb-12 max-w-2xl mx-auto font-light leading-relaxed">
-                            Join thousands of businesses using Tradigoo to source faster, safer, and smarter.
-                        </p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
-                            <Button asChild size="lg" className="h-12 sm:h-16 px-6 sm:px-12 rounded-full text-base sm:text-lg font-bold bg-white text-black hover:bg-blue-50 w-full sm:w-auto shadow-[0_0_40px_-5px_rgba(255,255,255,0.4)] hover:shadow-[0_0_60px_-10px_rgba(255,255,255,0.6)] transition-all hover:scale-105 border-0">
-                                <Link href="/auth/signup">
-                                    Get Started Free
-                                </Link>
-                            </Button>
-                            <Button asChild size="lg" variant="outline" className="h-12 sm:h-16 px-6 sm:px-12 rounded-full text-base sm:text-lg border-white/20 bg-white/5 hover:bg-white/10 text-white w-full sm:w-auto transition-all hover:scale-105 hover:border-white/40 shadow-lg">
-                                <Link href="mailto:contact@tradigoo.com">
-                                    Talk to Sales
-                                </Link>
-                            </Button>
-                        </div>
-                    </div>
-                </div>
+                  <Link href="/auth/signup">
+                    Get Started Free
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="h-12 px-8 rounded-xl text-base font-semibold border-white/25 bg-white/5 hover:bg-white/10 text-white hover:text-white w-full sm:w-auto transition-colors"
+                >
+                  <Link href="mailto:contact@tradigoo.com">Talk to Sales</Link>
+                </Button>
+              </div>
             </div>
-        </section>
-    );
+          </div>
+        </FadeUp>
+      </div>
+    </section>
+  );
 }

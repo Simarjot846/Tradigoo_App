@@ -45,7 +45,7 @@ function SignupPageContent() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#C9A227] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm text-slate-500 font-medium">
             {user ? 'Redirecting to dashboard...' : 'Loading Tradigoo...'}
           </p>
@@ -74,40 +74,40 @@ function SignupPageContent() {
     <AuthLayout
       heroContent={
         <>
-          <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E5C158] mb-4">
             Direct Wholesale Marketplace
           </p>
-          <h1 className="text-4xl lg:text-5xl font-extrabold text-white mb-4 tracking-tight leading-tight">
+          <h1 className="font-display text-4xl lg:text-5xl font-extrabold text-white mb-4 tracking-tight leading-[1.08]">
             Grow your <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-sky-300 to-violet-400">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E5C158] via-[#F3D98B] to-[#C9A227]">
               Trade Business
             </span>{' '}
             today.
           </h1>
-          <p className="text-zinc-400 text-base leading-relaxed mb-8">
+          <p className="text-slate-300 text-base leading-relaxed mb-8">
             Join Tradigoo to source wholesale inventory directly from GST-verified suppliers with transparent MOQ pricing and automated escrow protection.
           </p>
 
           <div className="space-y-3.5">
-            <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white/[0.04] border border-white/10">
-              <div className="w-9 h-9 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
+            <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#C9A227]/40 transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-[#C9A227]/15 border border-[#C9A227]/35 flex items-center justify-center text-[#E5C158] shrink-0">
                 <Handshake className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-white text-sm font-semibold">Direct Wholesale Sourcing</div>
-                <div className="text-zinc-400 text-xs mt-0.5">
+                <div className="text-slate-300 text-xs mt-0.5 leading-relaxed">
                   Buy directly from verified suppliers and manufacturers across India.
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-white/[0.04] border border-white/10">
-              <div className="w-9 h-9 rounded-lg bg-violet-500/20 flex items-center justify-center text-violet-400 shrink-0">
+            <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/[0.04] border border-white/10 hover:border-[#C9A227]/40 transition-colors">
+              <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-white text-sm font-semibold">Protected Escrow Settlement</div>
-                <div className="text-zinc-400 text-xs mt-0.5">
+                <div className="text-slate-300 text-xs mt-0.5 leading-relaxed">
                   Funds are safeguarded until delivery OTP and 24-hour inspection complete.
                 </div>
               </div>
@@ -147,7 +147,7 @@ function SignupPageContent() {
                 <div className="mt-2">
                   <Link
                     href="/auth/login"
-                    className="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
+                    className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E3A8A] transition-colors"
                   >
                     Go to Login Page →
                   </Link>
@@ -164,13 +164,13 @@ function SignupPageContent() {
               onClick={() => setFormData({ ...formData, role: 'retailer' })}
               className={`p-3.5 border rounded-xl text-left transition-all ${
                 formData.role === 'retailer'
-                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-2 ring-blue-600'
+                  ? 'border-[#C9A227] bg-[#C9A227]/10 dark:bg-[#C9A227]/15 ring-2 ring-[#C9A227]/60'
                   : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-zinc-900'
               }`}
             >
               <div className="font-bold text-slate-900 dark:text-white text-sm mb-0.5 flex items-center justify-between">
                 Retailer
-                {formData.role === 'retailer' && <span className="text-blue-600 text-xs font-bold">✓</span>}
+                {formData.role === 'retailer' && <span className="text-[#A68214] dark:text-[#E5C158] text-xs font-bold">✓</span>}
               </div>
               <div className="text-xs text-slate-500 dark:text-zinc-400">Source wholesale stock</div>
             </button>
@@ -180,13 +180,13 @@ function SignupPageContent() {
               onClick={() => setFormData({ ...formData, role: 'wholesaler' })}
               className={`p-3.5 border rounded-xl text-left transition-all ${
                 formData.role === 'wholesaler'
-                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 ring-2 ring-blue-600'
+                  ? 'border-[#C9A227] bg-[#C9A227]/10 dark:bg-[#C9A227]/15 ring-2 ring-[#C9A227]/60'
                   : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 bg-white dark:bg-zinc-900'
               }`}
             >
               <div className="font-bold text-slate-900 dark:text-white text-sm mb-0.5 flex items-center justify-between">
                 Wholesaler
-                {formData.role === 'wholesaler' && <span className="text-blue-600 text-xs font-bold">✓</span>}
+                {formData.role === 'wholesaler' && <span className="text-[#A68214] dark:text-[#E5C158] text-xs font-bold">✓</span>}
               </div>
               <div className="text-xs text-slate-500 dark:text-zinc-400">List &amp; sell bulk goods</div>
             </button>
@@ -282,7 +282,7 @@ function SignupPageContent() {
 
           <Button
             type="submit"
-            className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+            className="w-full h-11 bg-[#0F172A] hover:bg-[#1E3A8A] dark:bg-[#C9A227] dark:hover:bg-[#E5C158] text-white dark:text-[#0F172A] font-semibold transition-colors"
             disabled={submitting}
           >
             {submitting ? 'Creating Account...' : 'Create Account'}
@@ -315,7 +315,7 @@ function SignupPageContent() {
 
         <p className="text-center text-sm text-slate-600 dark:text-zinc-400 pt-2">
           Already have an account?{' '}
-          <Link href="/auth/login" className="text-blue-600 font-semibold hover:underline">
+          <Link href="/auth/login" className="text-[#1E3A8A] dark:text-[#E5C158] font-semibold hover:underline">
             Log in
           </Link>
         </p>
@@ -329,7 +329,7 @@ export default function SignupPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-zinc-950">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#C9A227] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >
