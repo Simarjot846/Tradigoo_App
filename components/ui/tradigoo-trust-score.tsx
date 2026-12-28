@@ -270,19 +270,19 @@ export function TradigooTrustScore({
       )}
     >
       {/* Top Navy & Gold Header Band */}
-      <div className="bg-gradient-to-br from-[#0F172A] via-[#132245] to-[#1E3A8A] px-5 py-4 text-white">
+      <div className="bg-gradient-to-br from-[#0F172A] via-[#132245] to-[#1E3A8A] px-5 py-4 text-white border-b-2 border-[#C9A227]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Award className="w-5 h-5 text-[#E5C158] shrink-0" />
+            <div className="w-8 h-8 rounded-lg bg-[#C9A227]/20 flex items-center justify-center shrink-0">
+              <Award className="w-4 h-4 text-[#E5C158] shrink-0" />
+            </div>
             <div className="min-w-0">
               <h3 className="font-display text-sm sm:text-base font-bold tracking-tight truncate">
                 Tradigoo Trust Score
               </h3>
-              {backendLabel && (
-                <p className="text-[11px] text-amber-200/90 font-medium truncate">
-                  {backendLabel}
-                </p>
-              )}
+              <p className={cn('text-[11px] font-semibold truncate mt-0.5', tierColor)}>
+                {tier} Supplier
+              </p>
             </div>
           </div>
 

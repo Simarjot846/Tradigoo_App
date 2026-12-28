@@ -24,10 +24,10 @@ export function ProfileTabs({ profile, activeListings, onUpdate }: ProfileTabsPr
 
   return (
     <Tabs key={activeTab} defaultValue={activeTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-white dark:bg-zinc-900 p-1 rounded-2xl border border-slate-200 dark:border-zinc-800 h-auto gap-1 mb-6">
+      <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-slate-200 dark:border-zinc-800 h-auto gap-1 mb-6 shadow-xs">
         <TabsTrigger
           value="personal"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800 data-[state=active]:shadow-sm"
         >
           <User className="w-4 h-4 shrink-0" />
           Personal

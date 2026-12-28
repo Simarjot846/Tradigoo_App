@@ -365,3 +365,190 @@
 /* ─── Line clamp utilities ─── */
 .line-clamp-2 { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .line-clamp-3 { -webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TRADIGOO PREMIUM ENHANCEMENT — additional design tokens & utilities
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Input & form field focus ring */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.25);
+}
+
+/* Universal smooth transitions for interactive elements */
+a, button {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Premium card — white bg, subtle shadow, rounded */
+.premium-card {
+  @apply bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl;
+}
+.premium-card-hover {
+  @apply premium-card transition-all hover:border-[#1E3A8A]/40 dark:hover:border-blue-600/30 hover:shadow-sm;
+}
+
+/* Category icon tile */
+.category-tile {
+  @apply rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900
+         p-3 flex flex-col items-center text-center gap-2 transition-all
+         hover:border-[#1E3A8A] hover:shadow-sm cursor-pointer;
+}
+.category-tile-icon {
+  @apply w-10 h-10 rounded-xl flex items-center justify-center transition-all;
+}
+
+/* Wholesaler supplier card */
+.supplier-card {
+  @apply group rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900
+         p-4 transition-all hover:border-[#1E3A8A]/60 hover:shadow-sm cursor-pointer;
+}
+
+/* Price display */
+.price-primary {
+  @apply text-lg sm:text-xl font-bold text-slate-900 dark:text-white tabular-nums;
+}
+.price-unit {
+  @apply text-[11px] text-slate-500 dark:text-zinc-400 font-mono;
+}
+.price-moq {
+  @apply text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums;
+}
+
+/* Form section divider */
+.form-section {
+  @apply rounded-xl border border-slate-100 dark:border-zinc-800 p-4 space-y-3;
+}
+.form-section-title {
+  @apply text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3
+         flex items-center gap-2;
+}
+
+/* Stats row */
+.kpi-row {
+  @apply grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4;
+}
+
+/* Active order banner */
+.order-banner {
+  @apply flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-zinc-900
+         border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/50 
+         px-4 py-3 transition-colors cursor-pointer;
+}
+
+/* Section header pattern */
+.section-header {
+  @apply flex items-center justify-between gap-3 mb-4;
+}
+.section-title {
+  @apply font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white;
+}
+.section-link {
+  @apply inline-flex items-center gap-1 text-xs sm:text-sm font-semibold 
+         text-[#1E3A8A] dark:text-[#E5C158] hover:underline whitespace-nowrap shrink-0;
+}
+
+/* Premium button pattern */
+.btn-brand-primary {
+  @apply bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold rounded-xl transition-colors;
+}
+.btn-brand-gold {
+  @apply bg-[#C9A227] hover:bg-[#E5C158] text-slate-950 font-bold rounded-xl transition-colors;
+}
+
+/* Trust tier colours */
+.tier-new    { color: #94a3b8; }
+.tier-growing { color: #3b82f6; }
+.tier-trusted { color: #d97706; }
+.tier-elite   { color: #16a34a; }
+
+/* Shimmer skeleton animation */
+@keyframes shimmerMove {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+.shimmer-effect {
+  position: relative;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+.dark .shimmer-effect {
+  background: #27272a;
+}
+.shimmer-effect::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+  animation: shimmerMove 1.4s ease-in-out infinite;
+}
+
+/* Premium image overlay fade */
+.img-fade-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(15,23,42,0.4) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Form input enhancement */
+.form-input {
+  @apply h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700
+         text-slate-900 dark:text-white rounded-lg text-sm
+         focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]
+         placeholder:text-slate-400 dark:placeholder:text-zinc-500;
+}
+
+/* Badge variants */
+.badge-verified {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md
+         bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30
+         text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold;
+}
+.badge-pending {
+  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md
+         bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30
+         text-amber-700 dark:text-amber-400 text-[11px] font-semibold;
+}
+.badge-category {
+  @apply text-[10px] sm:text-[11px] font-bold uppercase tracking-wider
+         text-[#1E3A8A] dark:text-[#E5C158] truncate;
+}
+
+/* Smooth image transitions */
+.product-image-wrap {
+  @apply overflow-hidden relative bg-slate-50 dark:bg-zinc-950;
+}
+.product-image-wrap img {
+  transition: transform 0.32s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.product-image-wrap:hover img {
+  transform: scale(1.05);
+}
+
+/* Notification dot */
+.notif-dot {
+  @apply absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#C9A227];
+}
+
+/* Premium empty state */
+.empty-state-icon {
+  @apply w-16 h-16 rounded-2xl bg-slate-100 dark:bg-zinc-800
+         flex items-center justify-center text-slate-400 dark:text-zinc-500 mx-auto mb-4;
+}
+
+/* Responsive table wrapper */
+.table-scroll {
+  @apply overflow-x-auto rounded-2xl border border-slate-200 dark:border-zinc-800;
+}
+
+/* Safe area helper */
+.pb-nav-safe {
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+}

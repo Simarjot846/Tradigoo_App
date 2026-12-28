@@ -77,7 +77,7 @@ export function ProductImage({
       {cleanSrc && !hasError ? (
         <>
           {!loaded && (
-            <div className="absolute inset-0 animate-pulse bg-slate-200/70 dark:bg-zinc-800/70" />
+            <div className="absolute inset-0 skeleton-shimmer" />
           )}
           <img
             src={cleanSrc}

@@ -258,10 +258,7 @@ function NotificationsContent() {
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="h-20 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 animate-pulse"
-              />
+              <div key={i} className="h-20 rounded-2xl skeleton-shimmer" />
             ))}
           </div>
         ) : error ? (
@@ -303,25 +300,25 @@ function NotificationsContent() {
                   key={item.id}
                   type="button"
                   onClick={() => handleMarkRead(item, clickable)}
-                  className={`w-full text-left rounded-2xl border p-4 transition-all flex items-start gap-3.5 ${
+                  className={`w-full text-left rounded-2xl border p-4 transition-all flex items-start gap-3.5 group ${
                     item.is_read
                       ? 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700'
-                      : 'bg-blue-50/60 dark:bg-blue-950/25 border-blue-200 dark:border-blue-800/50 hover:border-blue-300'
+                      : 'bg-[#1E3A8A]/[0.03] dark:bg-blue-950/20 border-[#1E3A8A]/25 dark:border-blue-800/50 hover:border-[#1E3A8A]/40'
                   }`}
                 >
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visual.className}`}>
-                    <Icon className="w-5 h-5" />
+                  <div className="relative shrink-0">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${visual.className}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    {!item.is_read && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#C9A227] border-2 border-white dark:border-zinc-900" />
+                    )}
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2 min-w-0">
+                      <p className={`text-sm leading-snug flex items-center gap-2 min-w-0 ${!item.is_read ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-800 dark:text-zinc-100'}`}>
                         <span className="truncate">{item.title}</span>
-                        {!item.is_read && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#A68214] dark:text-[#E5C158] shrink-0">
-                            New
-                          </span>
-                        )}
                       </p>
                       <span className="text-[11px] text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">
                         {formatRelativeTime(item.created_at)}
@@ -333,7 +330,7 @@ function NotificationsContent() {
                   </div>
 
                   {clickable && (
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-3" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] shrink-0 mt-3 transition-colors" />
                   )}
                 </button>
               );
