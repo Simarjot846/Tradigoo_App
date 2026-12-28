@@ -77,3 +77,4 @@ dist/
 build/
 metadata.json
 bun.lock
+.env
