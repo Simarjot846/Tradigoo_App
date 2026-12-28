@@ -191,12 +191,18 @@ class ProductRepository(private val context: Context) {
             isActive = item.isActive ?: true,
             batchNumber = item.batchNumber,
             expiryDate = item.expiryDate,
-            sellerId = item.sellerId,
+            sellerId = item.seller?.id ?: item.sellerId,
             sellerName = item.seller?.name,
             sellerBusinessName = item.seller?.businessName,
+            sellerBusinessType = item.seller?.businessType,
             sellerLocation = item.seller?.location,
+            sellerImageUrl = item.seller?.profileImageUrl,
+            sellerDescription = item.seller?.businessDescription,
+            sellerYearsInBusiness = item.seller?.yearsInBusiness,
+            sellerSuccessfulOrders = item.seller?.successfulOrders,
+            sellerCreatedAt = item.seller?.createdAt,
             sellerTrustScore = item.seller?.trustScore,
-            sellerGstVerified = item.seller?.gstVerified ?: false
+            sellerGstVerified = item.seller?.gstVerified == true
         )
     }
 

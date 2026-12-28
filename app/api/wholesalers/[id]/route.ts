@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { computeUserCredibility } from '@/lib/rewards';
+import { fetchPublicSellerById } from '@/lib/seller-profiles';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,27 +48,10 @@ export async function GET(
 
     const supabase = createServiceClient();
 
-    let profileRes = await supabase
-      .from('profiles')
-      .select(
-        'id, name, business_name, business_type, location, gst_verified, years_in_business, profile_image_url, business_description, created_at, role'
-      )
-      .eq('id', cleanId)
-      .maybeSingle();
-
-    if (profileRes.error) {
-      profileRes = (await supabase
-        .from('profiles')
-        .select('id, name, business_name, location, gst_verified, created_at, role')
-        .eq('id', cleanId)
-        .maybeSingle()) as any;
-    }
-
-    if (profileRes.error || !profileRes.data) {
+    const raw = await fetchPublicSellerById(supabase, cleanId);
+    if (!raw) {
       return NextResponse.json({ error: 'Wholesaler profile not found' }, { status: 404 });
     }
-
-    const raw = profileRes.data as any;
 
     // Fetch authoritative Trust Score (strictly +50 pts per completed order, no fake max)
     const credibility = await computeUserCredibility(cleanId, supabase).catch(() => null);
@@ -108,21 +92,20 @@ export async function GET(
         .limit(100);
     }
 
+    if (prodRes.error) {
+      prodRes = await (supabase as any)
+        .from('products')
+        .select('id, seller_id, name, category, base_price, unit, min_order_quantity, image_url, description, is_active, created_at, updated_at')
+        .eq('seller_id', cleanId)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false })
+        .limit(100);
+    }
+
     const sellerSummary = {
-      id: raw.id,
-      name: raw.name || null,
-      business_name: raw.business_name || raw.name || 'Verified Wholesaler',
-      business_type: raw.business_type || null,
-      location: raw.location || null,
-      gst_verified: Boolean(raw.gst_verified),
-      years_in_business:
-        typeof raw.years_in_business === 'number' && Number.isFinite(raw.years_in_business)
-          ? raw.years_in_business
-          : null,
-      profile_image_url: raw.profile_image_url || null,
-      business_description: raw.business_description || null,
-      created_at: raw.created_at || null,
-      successful_orders: credibility?.completedOrders ?? 0,
+      ...raw,
+      business_name: raw.business_name || raw.name || 'Wholesaler',
+      successful_orders: credibility?.completedOrders ?? raw.successful_orders ?? 0,
     };
 
     const products = ((prodRes.data || []) as any[]).map((p) => {

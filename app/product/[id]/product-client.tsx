@@ -108,7 +108,11 @@ export default function ProductDetailClient() {
             min_order_quantity: data.min_order_quantity,
             unit: data.unit,
             image_url: data.image_url,
+            seller_id: data.seller?.id || null,
             seller_name: data.seller?.business_name || data.seller?.name || null,
+            seller_location: data.seller?.location || null,
+            seller_image_url: data.seller?.profile_image_url || null,
+            seller_gst_verified: data.seller?.gst_verified === true,
             viewed_at: new Date().toISOString(),
           };
           const filtered = Array.isArray(existing)
@@ -253,8 +257,12 @@ export default function ProductDetailClient() {
   const isOutOfStock = stockQty === 0 || product.is_active === false;
   const pricing = calculateItemPricing(unitPrice, Math.max(moq, quantity), product.category);
   const seller = product.seller || {};
-  const sellerId = product.seller_id || seller.id;
-  const wholesalerHref = sellerId ? `/wholesaler/${encodeURIComponent(sellerId)}` : null;
+  const rawSellerName = String(seller.business_name || seller.name || '').trim();
+  const sellerId = String(seller.id || product.seller_id || '').trim();
+  const hasSellerProfile = Boolean(seller.id && rawSellerName);
+  const wholesalerHref = hasSellerProfile ? `/wholesaler/${encodeURIComponent(sellerId)}` : null;
+  const sellerMemberSinceYear = seller.created_at ? new Date(seller.created_at).getFullYear() : null;
+  const sellerGstVerified = hasSellerProfile && seller.gst_verified === true;
 
   const specsEntries =
     product.specifications &&
@@ -335,7 +343,7 @@ export default function ProductDetailClient() {
     }
   };
 
-  const sellerName = seller.business_name || seller.name || 'Verified Wholesaler';
+  const sellerName = rawSellerName || null;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-36 md:pb-16 overflow-x-hidden">
@@ -511,7 +519,7 @@ export default function ProductDetailClient() {
                 >
                   {product.category || 'Wholesale'}
                 </Link>
-                {seller.gst_verified && (
+                {sellerGstVerified && (
                   <>
                     <span className="text-slate-300 dark:text-zinc-700">·</span>
                     <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
@@ -525,7 +533,7 @@ export default function ProductDetailClient() {
                 {product.name}
               </h1>
 
-              {wholesalerHref && (
+              {wholesalerHref && sellerName ? (
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400">
                   Sold by{' '}
                   <Link
@@ -535,6 +543,10 @@ export default function ProductDetailClient() {
                     {sellerName}
                   </Link>
                   {seller.location ? ` · ${seller.location}` : ''}
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 italic">
+                  Wholesaler profile currently unavailable
                 </p>
               )}
             </div>
@@ -758,11 +770,11 @@ export default function ProductDetailClient() {
           )}
         </section>
 
-        {/* SECTION E — Actual Wholesaler Business Card */}
+        {/* SECTION E — Dedicated "Sold By" Wholesaler Profile Card */}
         <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
           <div className="px-5 py-3.5 bg-[#0F172A] text-white flex items-center justify-between gap-2 border-b-2 border-[#C9A227]">
             <span className="text-xs font-bold uppercase tracking-wider text-[#E5C158]">
-              Wholesaler &amp; Business Profile
+              Sold By
             </span>
             {wholesalerHref && (
               <Link
@@ -774,86 +786,107 @@ export default function ProductDetailClient() {
             )}
           </div>
 
-          <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className="flex items-start gap-4 min-w-0">
-              <Avatar className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-slate-200 dark:border-zinc-700 shrink-0">
-                <AvatarImage src={seller.profile_image_url || undefined} alt={sellerName} />
-                <AvatarFallback className="rounded-2xl bg-[#0F172A] text-[#E5C158] text-xl font-bold">
-                  {sellerName.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+          {hasSellerProfile && sellerName ? (
+            <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="flex items-start gap-4 min-w-0">
+                <Avatar className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-slate-200 dark:border-zinc-700 shrink-0">
+                  <AvatarImage src={seller.profile_image_url || undefined} alt={sellerName} />
+                  <AvatarFallback className="rounded-2xl bg-[#0F172A] text-[#E5C158] text-xl font-bold">
+                    {sellerName.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
 
-              <div className="min-w-0 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
-                    {sellerName}
-                  </h3>
-                  {seller.gst_verified && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                      <ShieldCheck className="w-3.5 h-3.5" /> GST Verified
-                    </span>
-                  )}
-                </div>
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">
+                      {sellerName}
+                    </h3>
+                    {sellerGstVerified && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        <ShieldCheck className="w-3.5 h-3.5" /> GST Verified
+                      </span>
+                    )}
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-600 dark:text-zinc-400">
-                  {seller.business_type && (
-                    <span className="inline-flex items-center gap-1">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                      {seller.business_type}
-                    </span>
-                  )}
-                  {seller.location && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      {seller.location}
-                    </span>
-                  )}
-                  {typeof seller.years_in_business === 'number' && seller.years_in_business > 0 && (
-                    <span className="inline-flex items-center gap-1 tabular-nums">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                      {seller.years_in_business} yrs in business
-                    </span>
-                  )}
-                </div>
+                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-600 dark:text-zinc-400">
+                    {seller.business_type && (
+                      <span className="inline-flex items-center gap-1">
+                        <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                        {seller.business_type}
+                      </span>
+                    )}
+                    {seller.location && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                        {seller.location}
+                      </span>
+                    )}
+                    {typeof seller.years_in_business === 'number' && seller.years_in_business > 0 ? (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        {seller.years_in_business} {seller.years_in_business === 1 ? 'yr' : 'yrs'} in business
+                      </span>
+                    ) : sellerMemberSinceYear ? (
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                        Member since {sellerMemberSinceYear}
+                      </span>
+                    ) : null}
+                  </div>
 
-                {seller.business_description && (
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed line-clamp-2 max-w-2xl">
-                    {seller.business_description}
-                  </p>
-                )}
-
-                <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
-                  {sellerTrust && (
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E3A8A] dark:text-[#E5C158]">
-                      <Award className="w-3.5 h-3.5" />
-                      Trust Score: {sellerTrust.score.toLocaleString('en-IN')} pts
-                    </span>
+                  {seller.business_description && (
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed line-clamp-3 max-w-2xl">
+                      {seller.business_description}
+                    </p>
                   )}
-                  <span className="text-slate-600 dark:text-zinc-400">
-                    <strong className="text-slate-900 dark:text-white">
-                      {sellerTrust?.completedOrders ?? Number(seller.successful_orders || 0)}
-                    </strong>{' '}
-                    completed orders (+50 pts each)
-                  </span>
+
+                  <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+                    {sellerTrust && (
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E3A8A] dark:text-[#E5C158]">
+                        <Award className="w-3.5 h-3.5" />
+                        Trust Score: {sellerTrust.score.toLocaleString('en-IN')} pts
+                      </span>
+                    )}
+                    <span className="text-slate-600 dark:text-zinc-400">
+                      <strong className="text-slate-900 dark:text-white">
+                        {sellerTrust?.completedOrders ?? Number(seller.successful_orders || 0)}
+                      </strong>{' '}
+                      completed orders (+50 pts each)
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
-              {wholesalerHref && (
-                <Button asChild className="h-10 px-5 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold rounded-xl text-xs sm:text-sm">
-                  <Link href={wholesalerHref}>View Wholesaler Profile</Link>
-                </Button>
-              )}
-              {product.seller_id && (
-                <Button asChild variant="outline" className="h-10 px-4 rounded-xl text-xs sm:text-sm">
-                  <Link href={`/marketplace?sellerId=${encodeURIComponent(product.seller_id)}`}>
-                    All Products
-                  </Link>
-                </Button>
-              )}
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+                {wholesalerHref && (
+                  <Button asChild className="h-10 px-5 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold rounded-xl text-xs sm:text-sm">
+                    <Link href={wholesalerHref}>View Wholesaler Profile</Link>
+                  </Button>
+                )}
+                {sellerId && (
+                  <Button asChild variant="outline" className="h-10 px-4 rounded-xl text-xs sm:text-sm">
+                    <Link href={`/marketplace?sellerId=${encodeURIComponent(sellerId)}`}>
+                      All Products
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="p-5 sm:p-6 flex items-center gap-3.5 text-slate-600 dark:text-zinc-400">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5 text-slate-400" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-slate-800 dark:text-zinc-200">
+                  Wholesaler profile currently unavailable
+                </p>
+                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  The seller&apos;s public business profile could not be loaded for this listing. No placeholder information is shown.
+                </p>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* SECTION F — More from this Wholesaler */}
@@ -861,7 +894,7 @@ export default function ProductDetailClient() {
           <section className="space-y-4">
             <div className="flex items-end justify-between gap-2">
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                More from {sellerName}
+                {sellerName ? `More from ${sellerName}` : 'More from this Wholesaler'}
               </h2>
               {wholesalerHref && (
                 <Link

@@ -206,8 +206,14 @@ data class ApiNestedProfile(
     @SerializedName("id") val id: String? = null,
     @SerializedName("name") val name: String? = null,
     @SerializedName("business_name") val businessName: String? = null,
+    @SerializedName("business_type") val businessType: String? = null,
     @SerializedName("location") val location: String? = null,
     @SerializedName("gst_verified") val gstVerified: Boolean? = null,
+    @SerializedName("years_in_business") val yearsInBusiness: Int? = null,
+    @SerializedName("profile_image_url") val profileImageUrl: String? = null,
+    @SerializedName("business_description") val businessDescription: String? = null,
+    @SerializedName("successful_orders") val successfulOrders: Int? = null,
+    @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("trust_score") val trustScore: Int? = null
 )
 

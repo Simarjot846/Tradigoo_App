@@ -16,11 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.SubcomposeAsyncImage
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.TaxCalculator
 import com.tradigoo.app.ui.components.ProductThumbnail
@@ -317,44 +319,6 @@ fun RetailerMarketplaceScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        if (!product.sellerBusinessName.isNullOrBlank()) {
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = if (!product.sellerId.isNullOrBlank()) {
-                                                    Modifier.clickable { onWholesalerClick(product.sellerId) }
-                                                } else Modifier
-                                            ) {
-                                                Text(
-                                                    text = product.sellerBusinessName,
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = TradigooNavy,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f, fill = false)
-                                                )
-                                                if (product.sellerGstVerified) {
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Icon(
-                                                        imageVector = Icons.Default.VerifiedUser,
-                                                        contentDescription = "GST Verified",
-                                                        tint = TradigooEmerald,
-                                                        modifier = Modifier.size(14.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        if (!product.sellerLocation.isNullOrBlank()) {
-                                            Spacer(modifier = Modifier.height(1.dp))
-                                            Text(
-                                                text = product.sellerLocation,
-                                                fontSize = 11.sp,
-                                                color = TradigooTextTertiary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
                                     }
                                 }
 
@@ -375,6 +339,107 @@ fun RetailerMarketplaceScreen(
                                             softWrap = false
                                         )
                                     }
+                                }
+                            }
+
+                            // Dedicated Wholesaler Strip — shown consistently on every product card
+                            val displaySellerName = product.sellerBusinessName?.takeIf { it.isNotBlank() }
+                                ?: product.sellerName?.takeIf { it.isNotBlank() }
+                            val hasSellerProfile = !product.sellerId.isNullOrBlank() && displaySellerName != null
+
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(TradigooBackground)
+                                    .border(1.dp, TradigooCardBorder.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (hasSellerProfile) TradigooNavy else TradigooCardBorder),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (hasSellerProfile && !product.sellerImageUrl.isNullOrBlank()) {
+                                            SubcomposeAsyncImage(
+                                                model = product.sellerImageUrl,
+                                                contentDescription = displaySellerName,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        } else {
+                                            Text(
+                                                text = (displaySellerName ?: "?").take(1).uppercase(),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (hasSellerProfile) TradigooGoldLight else TradigooTextSecondary
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = displaySellerName ?: "Wholesaler profile unavailable",
+                                                fontSize = 12.sp,
+                                                fontWeight = if (hasSellerProfile) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (hasSellerProfile) TradigooTextPrimary else TradigooTextTertiary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (hasSellerProfile && product.sellerGstVerified) {
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Icon(
+                                                    imageVector = Icons.Default.VerifiedUser,
+                                                    contentDescription = "GST Verified",
+                                                    tint = TradigooEmerald,
+                                                    modifier = Modifier.size(13.dp)
+                                                )
+                                            }
+                                        }
+                                        if (hasSellerProfile && !product.sellerLocation.isNullOrBlank()) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    imageVector = Icons.Default.LocationOn,
+                                                    contentDescription = null,
+                                                    tint = TradigooTextTertiary,
+                                                    modifier = Modifier.size(11.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(2.dp))
+                                                Text(
+                                                    text = product.sellerLocation,
+                                                    fontSize = 10.5.sp,
+                                                    color = TradigooTextSecondary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (hasSellerProfile) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "View Wholesaler →",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = TradigooNavy,
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .clickable { onWholesalerClick(product.sellerId!!) }
+                                            .padding(vertical = 2.dp)
+                                    )
                                 }
                             }
 

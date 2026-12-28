@@ -19,7 +19,13 @@ data class Product(
     val expiryDate: String? = null,
     val sellerName: String? = null,
     val sellerBusinessName: String? = null,
+    val sellerBusinessType: String? = null,
     val sellerLocation: String? = null,
+    val sellerImageUrl: String? = null,
+    val sellerDescription: String? = null,
+    val sellerYearsInBusiness: Int? = null,
+    val sellerSuccessfulOrders: Int? = null,
+    val sellerCreatedAt: String? = null,
     val sellerTrustScore: Int? = null,
     val sellerGstVerified: Boolean = false
 )

@@ -134,15 +134,15 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
       .map(([name, count]) => ({ name, count }));
   }, [products]);
 
-  // Real unique wholesalers extracted strictly from active products
+  // Real unique wholesalers extracted strictly from active products with valid public profiles
   const availableSellers = useMemo(() => {
     const map = new Map<string, { id: string; name: string; count: number; gstVerified: boolean }>();
     for (const p of products) {
-      const id = String(p.seller_id || p.seller?.id || '').trim();
-      if (!id) continue;
-      const name = p.seller?.business_name || p.seller?.name || 'Verified Supplier';
+      const id = String(p.seller?.id || '').trim();
+      const name = String(p.seller?.business_name || p.seller?.name || '').trim();
+      if (!id || !name) continue;
       if (!map.has(id)) {
-        map.set(id, { id, name, count: 0, gstVerified: Boolean(p.seller?.gst_verified) });
+        map.set(id, { id, name, count: 0, gstVerified: p.seller?.gst_verified === true });
       }
       map.get(id)!.count += 1;
     }
@@ -198,7 +198,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
         const price = Number(p.base_price || 0);
         if (price < priceRange[0] || price > priceRange[1]) return false;
 
-        if (verifiedOnly && !p.seller?.gst_verified) return false;
+        if (verifiedOnly && p.seller?.gst_verified !== true) return false;
 
         if (inStockOnly) {
           if (p.is_active === false) return false;

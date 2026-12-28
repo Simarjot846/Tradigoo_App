@@ -17,10 +17,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.SubcomposeAsyncImage
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.ui.components.ProductThumbnail
@@ -56,9 +58,15 @@ fun RetailerWholesalerProfileScreen(
     val businessName = sample?.sellerBusinessName
         ?.takeIf { it.isNotBlank() }
         ?: sample?.sellerName?.takeIf { it.isNotBlank() }
-        ?: "Verified Wholesaler"
+        ?: "Wholesaler Profile Unavailable"
+    val hasSellerName = !sample?.sellerBusinessName.isNullOrBlank() || !sample?.sellerName.isNullOrBlank()
+    val businessType = sample?.sellerBusinessType?.takeIf { it.isNotBlank() }
+    val businessDescription = sample?.sellerDescription?.takeIf { it.isNotBlank() }
+    val sellerImageUrl = sample?.sellerImageUrl?.takeIf { it.isNotBlank() }
+    val yearsInBusiness = sample?.sellerYearsInBusiness?.takeIf { it > 0 }
+    val memberSinceYear = sample?.sellerCreatedAt?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
     val location = sample?.sellerLocation?.takeIf { it.isNotBlank() }
-    val gstVerified = trustScore?.gstVerified ?: (sample?.sellerGstVerified == true)
+    val gstVerified = trustScore?.takeIf { it.userId == sellerId }?.gstVerified ?: (sample?.sellerGstVerified == true)
     val categories = remember(sellerProducts) {
         sellerProducts.map { it.category }.filter { it.isNotBlank() }.distinct()
     }
@@ -131,17 +139,26 @@ fun RetailerWholesalerProfileScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
-                                        .clip(CircleShape)
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(14.dp))
                                         .background(Color.White.copy(alpha = 0.14f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = businessName.take(1).uppercase(),
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TradigooGoldLight
-                                    )
+                                    if (hasSellerName && sellerImageUrl != null) {
+                                        SubcomposeAsyncImage(
+                                            model = sellerImageUrl,
+                                            contentDescription = businessName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else {
+                                        Text(
+                                            text = if (hasSellerName) businessName.take(1).uppercase() else "?",
+                                            fontSize = 22.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = TradigooGoldLight
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -153,24 +170,34 @@ fun RetailerWholesalerProfileScreen(
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    if (location != null) {
+                                    val subParts = buildList {
+                                        businessType?.let { add(it) }
+                                        location?.let { add(it) }
+                                        if (yearsInBusiness != null) add("$yearsInBusiness ${if (yearsInBusiness == 1) "yr" else "yrs"} in business")
+                                        else memberSinceYear?.let { add("Member since $it") }
+                                    }
+                                    if (subParts.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(3.dp))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Default.LocationOn,
-                                                contentDescription = null,
-                                                tint = TradigooGoldLight,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = location,
-                                                fontSize = 12.5.sp,
-                                                color = Color.White.copy(alpha = 0.88f)
-                                            )
-                                        }
+                                        Text(
+                                            text = subParts.joinToString(" · "),
+                                            fontSize = 12.sp,
+                                            color = Color.White.copy(alpha = 0.88f),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
+                            }
+
+                            if (businessDescription != null) {
+                                Text(
+                                    text = businessDescription,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 18.sp,
+                                    color = Color.White.copy(alpha = 0.9f),
+                                    maxLines = 4,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -3,6 +3,7 @@
 import { memo, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProductImage } from '@/components/ui/product-image';
 import { calculateItemPricing } from '@/lib/tax';
 import { useAuth } from '@/lib/auth-context';
@@ -16,6 +17,7 @@ import {
   Images,
   Eye,
   Zap,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -33,12 +35,15 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
   const [added, setAdded] = useState(false);
 
   const productHref = `/product/${encodeURIComponent(product.id)}`;
-  const sellerId = product.seller_id || product.seller?.id;
-  const sellerHref = sellerId ? `/wholesaler/${encodeURIComponent(sellerId)}` : null;
+  const rawSellerName = String(product.seller?.business_name || product.seller?.name || '').trim();
+  const sellerId = String(product.seller?.id || product.seller_id || '').trim();
+  const hasSellerProfile = Boolean(sellerId && rawSellerName);
+  const sellerHref = hasSellerProfile ? `/wholesaler/${encodeURIComponent(sellerId)}` : null;
 
-  const sellerName = product.seller?.business_name || product.seller?.name || 'Verified Wholesaler';
-  const sellerLocation = product.seller?.location;
-  const gstVerified = Boolean(product.seller?.gst_verified);
+  const sellerName = rawSellerName || 'Wholesaler profile unavailable';
+  const sellerImageUrl = product.seller?.profile_image_url || null;
+  const sellerLocation = product.seller?.location ? String(product.seller.location).trim() : null;
+  const gstVerified = product.seller?.gst_verified === true;
   const moq = Math.max(1, Number(product.min_order_quantity || 1));
   const unitPrice = Number(product.base_price || 0);
   const pricing = calculateItemPricing(unitPrice, moq, product.category);
@@ -176,29 +181,66 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
               </p>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-slate-600 dark:text-zinc-300">
-              {sellerHref ? (
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-zinc-950/70 border border-slate-100 dark:border-zinc-800 px-3 py-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Avatar className="w-8 h-8 rounded-lg border border-slate-200 dark:border-zinc-700 shrink-0">
+                  {hasSellerProfile && (
+                    <AvatarImage src={sellerImageUrl || undefined} alt={sellerName} />
+                  )}
+                  <AvatarFallback
+                    className={`rounded-lg text-xs font-bold ${
+                      hasSellerProfile
+                        ? 'bg-[#0F172A] text-[#E5C158]'
+                        : 'bg-slate-200 dark:bg-zinc-800 text-slate-500'
+                    }`}
+                  >
+                    {hasSellerProfile ? (
+                      rawSellerName.charAt(0).toUpperCase()
+                    ) : (
+                      <Building2 className="w-3.5 h-3.5" />
+                    )}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span
+                      className={`font-semibold truncate ${
+                        hasSellerProfile
+                          ? 'text-slate-900 dark:text-white'
+                          : 'text-slate-500 dark:text-zinc-400 italic font-normal'
+                      }`}
+                    >
+                      {sellerName}
+                    </span>
+                    {gstVerified && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+                        <ShieldCheck className="w-3 h-3" /> GST Verified
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                    {sellerLocation && (
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        {sellerLocation}
+                      </span>
+                    )}
+                    {sellerLocation && <span className="text-slate-300 dark:text-zinc-700">·</span>}
+                    <span className="tabular-nums">{stockLabel}</span>
+                  </div>
+                </div>
+              </div>
+
+              {sellerHref && (
                 <Link
                   href={sellerHref}
-                  className="inline-flex items-center gap-1 font-medium text-slate-800 dark:text-zinc-200 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] hover:underline"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline whitespace-nowrap shrink-0"
                 >
-                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{sellerName}</span>
+                  <span>View Wholesaler</span>
+                  <ArrowUpRight className="w-3 h-3" />
                 </Link>
-              ) : (
-                <span className="inline-flex items-center gap-1 font-medium">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  {sellerName}
-                </span>
               )}
-              {sellerLocation && (
-                <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
-                  <MapPin className="w-3 h-3 shrink-0" />
-                  {sellerLocation}
-                </span>
-              )}
-              <span className="text-slate-300 dark:text-zinc-700">·</span>
-              <span className="tabular-nums">{stockLabel}</span>
             </div>
           </div>
 
@@ -303,31 +345,68 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
             </h3>
           </Link>
 
-          <div className="space-y-1 pt-0.5">
-            {sellerHref ? (
-              <Link
-                href={sellerHref}
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] transition-colors"
-              >
-                <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                <span className="truncate font-medium hover:underline">{sellerName}</span>
-              </Link>
-            ) : (
-              <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-600 dark:text-zinc-300">
-                <Building2 className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                <span className="truncate font-medium">{sellerName}</span>
-              </div>
-            )}
+          {/* Dedicated Wholesaler Strip — real DB data only */}
+          <div className="pt-1.5 space-y-1.5">
+            <div className="flex items-start gap-2 rounded-xl bg-slate-50 dark:bg-zinc-950/70 border border-slate-100 dark:border-zinc-800 p-2">
+              <Avatar className="w-7 h-7 rounded-lg border border-slate-200 dark:border-zinc-700 shrink-0 mt-0.5">
+                {hasSellerProfile && (
+                  <AvatarImage src={sellerImageUrl || undefined} alt={sellerName} />
+                )}
+                <AvatarFallback
+                  className={`rounded-lg text-[10px] font-bold ${
+                    hasSellerProfile
+                      ? 'bg-[#0F172A] text-[#E5C158]'
+                      : 'bg-slate-200 dark:bg-zinc-800 text-slate-500'
+                  }`}
+                >
+                  {hasSellerProfile ? (
+                    rawSellerName.charAt(0).toUpperCase()
+                  ) : (
+                    <Building2 className="w-3 h-3" />
+                  )}
+                </AvatarFallback>
+              </Avatar>
 
-            {sellerLocation && (
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
-                <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
-                <span className="truncate">{sellerLocation}</span>
-              </div>
-            )}
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex items-center gap-1 min-w-0">
+                  <span
+                    className={`text-[11px] sm:text-xs truncate ${
+                      hasSellerProfile
+                        ? 'font-semibold text-slate-800 dark:text-zinc-100'
+                        : 'text-slate-500 dark:text-zinc-400 italic'
+                    }`}
+                  >
+                    {sellerName}
+                  </span>
+                  {gstVerified && (
+                    <ShieldCheck
+                      className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                      aria-label="GST Verified"
+                    />
+                  )}
+                </div>
 
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                {sellerLocation && (
+                  <div className="flex items-center gap-1 text-[10.5px] text-slate-500 dark:text-zinc-400">
+                    <MapPin className="w-2.5 h-2.5 shrink-0 text-slate-400" />
+                    <span className="truncate">{sellerLocation}</span>
+                  </div>
+                )}
+
+                {sellerHref && (
+                  <Link
+                    href={sellerHref}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline pt-0.5"
+                  >
+                    <span>View Wholesaler</span>
+                    <ArrowUpRight className="w-3 h-3 shrink-0" />
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums px-0.5">
               {stockLabel}
               <span className="text-slate-300 dark:text-zinc-700">·</span>
               <span>{pricing.gstRate}% GST</span>

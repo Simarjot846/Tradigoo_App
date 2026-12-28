@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
+import { attachPublicSellersToProducts, fetchPublicSellerById } from '@/lib/seller-profiles';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,15 +47,14 @@ export async function GET(req: Request) {
 
     const supabase = createServiceClient();
 
+    // Query products cleanly without fragile nested seller FK joins.
+    // Wholesaler profiles are batch-loaded directly by `seller_id` via fetchPublicSellerMap()
+    // so missing optional columns or FK alias mismatches can never drop seller info.
     const EXTENDED_SELECT = `
       id, seller_id, name, category, base_price, unit, min_order_quantity,
       stock_quantity, low_stock_threshold, specifications, variants,
       image_url, description, demand_level, demand_score, expected_margin,
       supplier_count, is_active, batch_number, expiry_date, created_at, updated_at,
-      seller:profiles!seller_id (
-        id, name, business_name, location, trust_score, gst_verified,
-        is_low_trust, years_in_business, successful_orders
-      ),
       media:product_media (
         id, product_id, public_url, storage_path, media_type, mime_type,
         file_size, display_order, is_primary
@@ -64,15 +64,15 @@ export async function GET(req: Request) {
     const LEGACY_SELECT = `
       id, seller_id, name, category, base_price, unit, min_order_quantity,
       image_url, description, demand_level, demand_score, expected_margin,
-      supplier_count, is_active, batch_number, expiry_date, created_at, updated_at,
-      seller:profiles!seller_id (
-        id, name, business_name, location, trust_score, gst_verified,
-        is_low_trust, years_in_business, successful_orders
-      )
+      supplier_count, is_active, batch_number, expiry_date, created_at, updated_at
     `;
 
-    const runQuery = (withExtendedFields: boolean): Promise<{ data: any; error: any }> => {
-      const selectCols: string = withExtendedFields ? EXTENDED_SELECT : LEGACY_SELECT;
+    const MINIMAL_SELECT = `
+      id, seller_id, name, category, base_price, unit, min_order_quantity,
+      image_url, description, is_active, created_at, updated_at
+    `;
+
+    const runQuery = (selectCols: string): Promise<{ data: any; error: any }> => {
       let query: any = (supabase as any).from('products').select(selectCols);
 
       if (!includeInactive) query = query.eq('is_active', true);
@@ -84,13 +84,16 @@ export async function GET(req: Request) {
       return query;
     };
 
-    let result = await runQuery(true);
+    let result = await runQuery(EXTENDED_SELECT);
     if (result.error) {
-      result = (await runQuery(false)) as any;
+      result = await runQuery(LEGACY_SELECT);
+    }
+    if (result.error) {
+      result = await runQuery(MINIMAL_SELECT);
     }
     if (result.error) throw result.error;
 
-    let items = ((result.data || []) as any[]).map((p) => {
+    const rawProducts = ((result.data || []) as any[]).map((p) => {
       const media = buildFallbackMedia(p);
       return {
         ...p,
@@ -100,8 +103,11 @@ export async function GET(req: Request) {
       };
     });
 
+    // Strictly map each product's seller_id to its own public profile
+    let items: any[] = await attachPublicSellersToProducts(supabase, rawProducts);
+
     if (verifiedOnly) {
-      items = items.filter((p) => Boolean(p.seller?.gst_verified));
+      items = items.filter((p) => p.seller?.gst_verified === true);
     }
 
     if (search) {
@@ -252,12 +258,7 @@ export async function POST(req: Request) {
     let insertRes = await supabaseAdmin
       .from('products')
       .insert([extendedPayload])
-      .select(`
-        *,
-        seller:profiles!seller_id (
-          id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
-        )
-      `)
+      .select('*')
       .single();
 
     // Graceful retry if extended columns aren't migrated yet
@@ -267,12 +268,7 @@ export async function POST(req: Request) {
         insertRes = await supabaseAdmin
           .from('products')
           .insert([basePayload])
-          .select(`
-            *,
-            seller:profiles!seller_id (
-              id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
-            )
-          `)
+          .select('*')
           .single();
       }
     }
@@ -308,8 +304,14 @@ export async function POST(req: Request) {
       }
     }
 
+    const sellerProfile = await fetchPublicSellerById(supabaseAdmin, targetSellerId);
+
     return NextResponse.json(
-      { ...createdProduct, media: mediaList.length > 0 ? mediaList : buildFallbackMedia(createdProduct) },
+      {
+        ...createdProduct,
+        seller: sellerProfile,
+        media: mediaList.length > 0 ? mediaList : buildFallbackMedia(createdProduct),
+      },
       { status: 201 }
     );
   } catch (error: any) {

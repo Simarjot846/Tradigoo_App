@@ -431,7 +431,7 @@ export function BuyerDashboard() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-                  Discover Verified Wholesalers
+                  Discover Wholesalers
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-0.5">
                   Explore business profiles, credentials, and full supplier catalogues
@@ -560,32 +560,85 @@ export function BuyerDashboard() {
               </button>
             </div>
             <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              {recentlyViewed.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/product/${encodeURIComponent(item.id)}`}
-                  className="w-40 sm:w-44 shrink-0 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden hover:border-[#1E3A8A] transition-colors"
-                >
-                  <ProductImage
-                    src={item.image_url}
-                    alt={item.name}
-                    category={item.category}
-                    aspect="4/3"
-                  />
-                  <div className="p-2.5 space-y-1">
-                    <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-xs font-bold text-[#1E3A8A] dark:text-[#E5C158] tabular-nums">
-                      ₹{Number(item.base_price || 0).toLocaleString('en-IN')}
-                      <span className="font-normal text-slate-500 dark:text-zinc-400">
-                        {' '}
-                        / {item.unit || 'unit'}
-                      </span>
-                    </p>
+              {recentlyViewed.map((item) => {
+                const sellerLabel = String(item.seller_name || '').trim();
+                const sellerHref =
+                  item.seller_id && sellerLabel
+                    ? `/wholesaler/${encodeURIComponent(String(item.seller_id))}`
+                    : null;
+                return (
+                  <div
+                    key={item.id}
+                    className="w-44 sm:w-52 shrink-0 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden hover:border-[#1E3A8A] transition-colors flex flex-col"
+                  >
+                    <Link href={`/product/${encodeURIComponent(item.id)}`} className="block">
+                      <ProductImage
+                        src={item.image_url}
+                        alt={item.name}
+                        category={item.category}
+                        aspect="4/3"
+                      />
+                    </Link>
+                    <div className="p-2.5 space-y-1.5 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1">
+                        <Link
+                          href={`/product/${encodeURIComponent(item.id)}`}
+                          className="block text-xs font-semibold text-slate-900 dark:text-white truncate hover:text-[#1E3A8A] dark:hover:text-[#E5C158]"
+                        >
+                          {item.name}
+                        </Link>
+                        <p className="text-xs font-bold text-[#1E3A8A] dark:text-[#E5C158] tabular-nums">
+                          ₹{Number(item.base_price || 0).toLocaleString('en-IN')}
+                          <span className="font-normal text-slate-500 dark:text-zinc-400">
+                            {' '}
+                            / {item.unit || 'unit'}
+                          </span>
+                        </p>
+                      </div>
+
+                      {sellerLabel ? (
+                        <div className="pt-1.5 border-t border-slate-100 dark:border-zinc-800 space-y-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <Avatar className="w-5 h-5 rounded-md border border-slate-200 dark:border-zinc-700 shrink-0">
+                              <AvatarImage src={item.seller_image_url || undefined} alt={sellerLabel} />
+                              <AvatarFallback className="rounded-md bg-[#0F172A] text-[#E5C158] text-[9px] font-bold">
+                                {sellerLabel.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="text-[11px] font-medium text-slate-700 dark:text-zinc-300 truncate">
+                              {sellerLabel}
+                            </span>
+                            {item.seller_gst_verified === true && (
+                              <ShieldCheck
+                                className="w-3 h-3 text-emerald-600 dark:text-emerald-400 shrink-0"
+                                aria-label="GST Verified"
+                              />
+                            )}
+                          </div>
+                          {item.seller_location && (
+                            <p className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                              <MapPin className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate">{item.seller_location}</span>
+                            </p>
+                          )}
+                          {sellerHref && (
+                            <Link
+                              href={sellerHref}
+                              className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline"
+                            >
+                              View Wholesaler <ArrowRight className="w-2.5 h-2.5" />
+                            </Link>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="pt-1.5 border-t border-slate-100 dark:border-zinc-800 text-[10.5px] text-slate-400 italic truncate">
+                          Wholesaler unavailable
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

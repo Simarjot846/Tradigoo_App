@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
 import { createNotification } from '@/lib/notifications';
+import { fetchPublicSellerById } from '@/lib/seller-profiles';
 
 function buildFallbackMedia(product: any) {
   if (Array.isArray(product?.media) && product.media.length > 0) {
@@ -40,11 +41,6 @@ export async function GET(
       .from('products')
       .select(`
         *,
-        seller:profiles!seller_id (
-          id, name, business_name, business_type, location, trust_score, gst_verified,
-          is_low_trust, total_orders, successful_orders, disputed_orders,
-          years_in_business, profile_image_url, business_description
-        ),
         media:product_media (
           id, product_id, public_url, storage_path, media_type, mime_type,
           file_size, display_order, is_primary
@@ -56,14 +52,7 @@ export async function GET(
     if (res.error) {
       res = (await supabaseAdmin
         .from('products')
-        .select(`
-          *,
-          seller:profiles!seller_id (
-            id, name, business_name, business_type, location, trust_score, gst_verified,
-            is_low_trust, total_orders, successful_orders, disputed_orders,
-            years_in_business, profile_image_url, business_description
-          )
-        `)
+        .select('*')
         .eq('id', id)
         .maybeSingle()) as any;
     }
@@ -73,8 +62,12 @@ export async function GET(
     }
 
     const productData = res.data as any;
-    const media = buildFallbackMedia(productData);
-    return NextResponse.json({ ...productData, media });
+    const [media, seller] = await Promise.all([
+      Promise.resolve(buildFallbackMedia(productData)),
+      fetchPublicSellerById(supabaseAdmin, productData.seller_id),
+    ]);
+
+    return NextResponse.json({ ...productData, seller, media });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
   }
@@ -166,12 +159,7 @@ export async function PUT(
       .from('products')
       .update(extendedUpdates)
       .eq('id', id)
-      .select(`
-        *,
-        seller:profiles!seller_id (
-          id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
-        )
-      `)
+      .select('*')
       .single();
 
     if (updateRes.error) {
@@ -181,19 +169,16 @@ export async function PUT(
           .from('products')
           .update(updates)
           .eq('id', id)
-          .select(`
-            *,
-            seller:profiles!seller_id (
-              id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
-            )
-          `)
+          .select('*')
           .single();
       }
     }
 
-    if (updateRes.error) {
-      return NextResponse.json({ error: updateRes.error.message }, { status: 500 });
+    if (updateRes.error || !updateRes.data) {
+      return NextResponse.json({ error: updateRes.error?.message || 'Update failed' }, { status: 500 });
     }
+
+    const sellerProfile = await fetchPublicSellerById(supabaseAdmin, existing.seller_id);
 
     // Emit low stock alert if seller set stock below threshold
     if (
@@ -245,7 +230,7 @@ export async function PUT(
       }
     }
 
-    return NextResponse.json(updateRes.data);
+    return NextResponse.json({ ...(updateRes.data as any), seller: sellerProfile });
   } catch (error: any) {
     return NextResponse.json({ error: error.message || 'Failed to update product' }, { status: 500 });
   }

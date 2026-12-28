@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
+import { fetchPublicSellerMap } from '@/lib/seller-profiles';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,33 +17,7 @@ export async function GET(req: Request) {
 
     const supabase = createServiceClient();
 
-    // Fetch public wholesaler profiles with graceful fallback for optional columns
-    let profileRes = await supabase
-      .from('profiles')
-      .select(
-        'id, name, business_name, business_type, location, gst_verified, years_in_business, profile_image_url, business_description, successful_orders'
-      )
-      .eq('role', 'wholesaler')
-      .limit(100);
-
-    if (profileRes.error) {
-      profileRes = (await supabase
-        .from('profiles')
-        .select('id, name, business_name, location, gst_verified, successful_orders')
-        .eq('role', 'wholesaler')
-        .limit(100)) as any;
-    }
-
-    if (profileRes.error) {
-      return NextResponse.json({ error: profileRes.error.message }, { status: 500 });
-    }
-
-    const profiles = (profileRes.data || []) as any[];
-    if (profiles.length === 0) {
-      return NextResponse.json([]);
-    }
-
-    // Fetch active product counts and categories per wholesaler
+    // 1. Collect active product counts, categories, and seller IDs
     const { data: activeProducts } = await supabase
       .from('products')
       .select('seller_id, category')
@@ -60,31 +35,36 @@ export async function GET(req: Request) {
       if (p.category) entry.categories.add(String(p.category));
     }
 
-    let wholesalers = profiles
+    // 2. Also include accounts explicitly registered as wholesalers
+    const { data: roleRows } = await supabase
+      .from('profiles')
+      .select('id')
+      .in('role', ['wholesaler', 'WHOLESALER'])
+      .limit(100);
+
+    const allSellerIds = new Set<string>();
+    for (const id of productMeta.keys()) allSellerIds.add(id);
+    for (const row of (roleRows || []) as any[]) {
+      if (row?.id) allSellerIds.add(String(row.id));
+    }
+
+    if (allSellerIds.size === 0) {
+      return NextResponse.json([]);
+    }
+
+    const sellerMap = await fetchPublicSellerMap(supabase, allSellerIds);
+
+    let wholesalers = Array.from(sellerMap.values())
       .map((w) => {
         const meta = productMeta.get(w.id);
         return {
-          id: w.id,
-          name: w.name || null,
-          business_name: w.business_name || w.name || 'Verified Wholesaler',
-          business_type: w.business_type || null,
-          location: w.location || null,
-          gst_verified: Boolean(w.gst_verified),
-          years_in_business:
-            typeof w.years_in_business === 'number' && Number.isFinite(w.years_in_business)
-              ? w.years_in_business
-              : null,
-          profile_image_url: w.profile_image_url || null,
-          business_description: w.business_description || null,
-          successful_orders:
-            typeof w.successful_orders === 'number' && Number.isFinite(w.successful_orders)
-              ? Math.max(0, Math.floor(w.successful_orders))
-              : 0,
+          ...w,
+          business_name: w.business_name || w.name || 'Wholesaler',
           active_listings: meta?.count || 0,
           categories: meta ? Array.from(meta.categories).slice(0, 4) : [],
         };
       })
-      .filter((w) => (verifiedOnly ? w.gst_verified : true));
+      .filter((w) => (verifiedOnly ? w.gst_verified === true : true));
 
     // Rank naturally by active listings, GST verification, and fulfilled orders (no fake scores)
     wholesalers.sort((a, b) => {
