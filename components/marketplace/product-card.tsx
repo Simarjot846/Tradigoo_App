@@ -397,7 +397,7 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
                   <Link
                     href={sellerHref}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline pt-0.5"
+                    className="inline-flex items-center gap-0.5 text-[10.5px] sm:text-[11px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline whitespace-nowrap pt-0.5"
                   >
                     <span>View Wholesaler</span>
                     <ArrowUpRight className="w-3 h-3 shrink-0" />
