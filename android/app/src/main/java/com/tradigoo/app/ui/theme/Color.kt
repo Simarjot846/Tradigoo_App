@@ -59,16 +59,25 @@ val TradigooError = StatusError
 val TradigooErrorBg = StatusErrorBg
 
 // Clean, Restrained Brand Gradients (Deep Navy & Gold)
-val TradigooBrandGradient = Brush.horizontalGradient(
-    colors = listOf(TradigooNavy, TradigooNavySurface)
+// Website navy tones (hero: from #0B1220 via #0F172A to #132245)
+val TradigooNavyDeep = Color(0xFF0B1220)
+val TradigooNavyMid = Color(0xFF132245)
+
+val TradigooBrandGradient = Brush.linearGradient(
+    colors = listOf(TradigooNavyDeep, TradigooNavy, TradigooNavyMid)
+)
+
+// Solid fill used by primary buttons on the website (bg-[#0F172A])
+val TradigooPrimarySolid = Brush.linearGradient(
+    colors = listOf(TradigooNavy, TradigooNavy)
 )
 
 val TradigooGoldGradient = Brush.horizontalGradient(
     colors = listOf(TradigooGoldDark, TradigooGold)
 )
 
-val TradigooCardGradient = Brush.verticalGradient(
-    colors = listOf(TradigooNavySurface, TradigooNavy)
+val TradigooCardGradient = Brush.linearGradient(
+    colors = listOf(TradigooNavyDeep, TradigooNavy, TradigooNavyMid)
 )
 
 val TradigooEmeraldGradient = Brush.horizontalGradient(
