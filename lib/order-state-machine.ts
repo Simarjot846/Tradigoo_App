@@ -23,7 +23,7 @@ export const ORDER_STATES: OrderStatus[] = [
   'REFUNDED',
 ];
 
-function normalizeState(status: string): string {
+export function normalizeOrderState(status: string | null | undefined): string {
   const s = (status || '').trim().toLowerCase();
   switch (s) {
     case 'order_created':
@@ -70,16 +70,21 @@ const VALID_NORMALIZED_TRANSITIONS: Record<string, string[]> = {
 };
 
 export function validateTransition(currentStatus: OrderStatus | string, newStatus: OrderStatus | string): boolean {
-  const current = normalizeState(currentStatus);
-  const next = normalizeState(newStatus);
+  const current = normalizeOrderState(currentStatus);
+  const next = normalizeOrderState(newStatus);
   if (current === next) return true;
   const validNextStates = VALID_NORMALIZED_TRANSITIONS[current];
   if (!validNextStates) return false;
   return validNextStates.includes(next);
 }
 
+export function canConfirmQuality(status: OrderStatus | string | null | undefined): boolean {
+  const normalized = normalizeOrderState(status);
+  return normalized === 'delivered' || normalized === 'inspection';
+}
+
 export function getNextStepDescription(status: OrderStatus | string, role: 'retailer' | 'wholesaler'): string {
-  switch (normalizeState(status)) {
+  switch (normalizeOrderState(status)) {
     case 'payment_pending':
       return role === 'retailer' ? 'Complete escrow payment to confirm order' : 'Waiting for buyer escrow payment';
     case 'payment_in_escrow':
@@ -90,11 +95,11 @@ export function getNextStepDescription(status: OrderStatus | string, role: 'reta
     case 'delivered':
       return role === 'retailer' ? 'Confirm delivery OTP & inspect goods' : 'Delivered — awaiting buyer confirmation';
     case 'inspection':
-      return role === 'retailer' ? '24h inspection window active — raise dispute if damaged' : 'Inspection window active before payout';
+      return role === 'retailer' ? '24h inspection window active — confirm quality or raise dispute' : 'Inspection window active before settlement';
     case 'disputed':
       return 'Under operations dispute review';
     case 'completed':
-      return 'Escrow released & order completed';
+      return 'Quality confirmed & order completed';
     case 'cancelled':
       return 'Order cancelled';
     case 'refunded':

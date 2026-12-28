@@ -5,13 +5,24 @@ import { useCart } from '@/lib/cart-context';
 import { authFetch } from '@/lib/auth-fetch';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { calculateCartTotals, calculateItemPricing } from '@/lib/tax';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 import { ProductImage } from '@/components/ui/product-image';
-import { ArrowLeft, ShoppingCart, Trash2, ArrowRight, ShieldCheck, Building2, Minus, Plus } from 'lucide-react';
+import { QuantitySelector } from '@/components/ui/quantity-selector';
+import {
+  ArrowLeft,
+  ShoppingCart,
+  Trash2,
+  ArrowRight,
+  ShieldCheck,
+  Building2,
+  AlertTriangle,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { toast } from 'sonner';
 
 function CartContent() {
@@ -30,7 +41,7 @@ function CartContent() {
         throw new Error(data?.error || 'Could not load cart items.');
       }
       if (Array.isArray(data)) {
-        setCartItems(data);
+        setCartItems(data.filter((it) => Boolean(it?.product)));
       }
     } catch (error: any) {
       console.error('Error fetching cart:', error);
@@ -48,8 +59,17 @@ function CartContent() {
 
   const updateQuantity = async (item: any, newQuantity: number) => {
     const moq = Math.max(1, Number(item.product?.min_order_quantity || 1));
+    const stock =
+      typeof item.product?.stock_quantity === 'number'
+        ? Math.max(0, Math.floor(item.product.stock_quantity))
+        : undefined;
+
     if (newQuantity > 0 && newQuantity < moq) {
       toast.info(`Minimum order quantity for ${item.product?.name} is ${moq}.`);
+      return;
+    }
+    if (stock !== undefined && newQuantity > stock) {
+      toast.info(`Only ${stock} unit(s) available for ${item.product?.name}.`);
       return;
     }
 
@@ -78,32 +98,73 @@ function CartContent() {
     setCartItems((items) => items.filter((item) => item.id !== id));
     try {
       const res = await authFetch(`/api/cart?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Delete failed');
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload?.error || 'Delete failed');
       await refreshCart();
       toast.success('Item removed from cart.');
-    } catch {
+    } catch (error: any) {
       setCartItems(oldItems);
-      toast.error('Could not remove item.');
+      toast.error(error?.message || 'Could not remove item.');
     }
   };
 
+  const hasUnavailableItems = useMemo(
+    () =>
+      cartItems.some((item) => {
+        if (!item.product?.is_active) return true;
+        if (typeof item.product?.stock_quantity === 'number') {
+          return item.product.stock_quantity < Math.max(1, Number(item.quantity || 1));
+        }
+        return false;
+      }),
+    [cartItems]
+  );
+
+  // Group cart items by wholesaler for clear multi-seller procurement visibility
+  const groupedBySeller = useMemo(() => {
+    const map = new Map<string, { sellerName: string; gstVerified: boolean; location: string; items: any[] }>();
+    for (const item of cartItems) {
+      const sellerId = item.product?.seller_id || 'unknown';
+      if (!map.has(sellerId)) {
+        map.set(sellerId, {
+          sellerName:
+            item.product?.seller?.business_name ||
+            item.product?.seller?.name ||
+            'Verified Wholesaler',
+          gstVerified: Boolean(item.product?.seller?.gst_verified),
+          location: item.product?.seller?.location || 'India',
+          items: [],
+        });
+      }
+      map.get(sellerId)!.items.push(item);
+    }
+    return Array.from(map.entries());
+  }, [cartItems]);
+
   const handleCheckout = async () => {
-    if (checkoutLoading) return;
+    if (checkoutLoading || hasUnavailableItems) return;
     setCheckoutLoading(true);
     try {
       const res = await authFetch('/api/checkout', { method: 'POST' });
       const data = await res.json();
 
       if (res.ok && data.success) {
-        setCartItems([]);
+        if (data.partial) {
+          toast.warning(
+            'Some orders were placed, while others stayed in your cart due to an error. Please review My Orders.'
+          );
+          await fetchCart();
+        } else {
+          setCartItems([]);
+          toast.success('Order placed securely in Tradigoo Escrow.');
+          router.push('/my-orders');
+        }
         await Promise.all([refreshCart(), refreshUser().catch(() => {})]);
-        toast.success('Order placed securely in Tradigoo Escrow.');
-        router.push('/my-orders');
       } else {
-        toast.error(data.error || 'Checkout failed.');
+        toast.error(data.error || 'Checkout failed. Your cart items are preserved.');
       }
     } catch {
-      toast.error('Something went wrong during checkout.');
+      toast.error('Something went wrong during checkout. Your cart items are preserved.');
     } finally {
       setCheckoutLoading(false);
     }
@@ -120,7 +181,7 @@ function CartContent() {
   );
 
   return (
-    <div className="min-h-screen pb-20 bg-slate-50 dark:bg-zinc-950">
+    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-zinc-950">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div className="mb-6">
           <Button
@@ -130,10 +191,17 @@ function CartContent() {
           >
             <ArrowLeft className="w-4 h-4 mr-2" /> Continue Sourcing
           </Button>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-            <ShoppingCart className="w-7 h-7 text-blue-600" />
-            Wholesale Procurement Cart
-          </h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+              <ShoppingCart className="w-7 h-7 text-[#1E3A8A] dark:text-blue-400" />
+              Wholesale Procurement Cart
+            </h1>
+            {groupedBySeller.length > 1 && (
+              <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20">
+                {groupedBySeller.length} separate wholesaler shipments
+              </Badge>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -151,106 +219,128 @@ function CartContent() {
             <p className="text-slate-500 dark:text-zinc-400 text-sm mb-6">
               Browse verified suppliers in the Marketplace to start an escrow-protected order.
             </p>
-            <Button onClick={() => router.push('/marketplace')} className="bg-blue-600 hover:bg-blue-700 text-white">
+            <Button onClick={() => router.push('/marketplace')} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
               Browse Marketplace
             </Button>
           </div>
         ) : (
           <div className="grid lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-8 space-y-4">
-              {cartItems.map((item) => {
-                const moq = Math.max(1, Number(item.product?.min_order_quantity || 1));
-                const itemPricing = calculateItemPricing(
-                  Number(item.product?.base_price || 0),
-                  Number(item.quantity || 0),
-                  item.product?.category
-                );
-                const supplierName =
-                  item.product?.seller?.business_name || item.product?.seller?.name || 'Verified Supplier';
+            <div className="lg:col-span-8 space-y-6">
+              {groupedBySeller.map(([sellerId, group]) => (
+                <div
+                  key={sellerId}
+                  className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs"
+                >
+                  <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-zinc-950/60 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Building2 className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400 shrink-0" />
+                      <span className="font-semibold text-sm text-slate-900 dark:text-white truncate">
+                        {group.sellerName}
+                      </span>
+                      {group.gstVerified && (
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-label="GST Verified" />
+                      )}
+                    </div>
+                    <span className="text-xs text-slate-500 dark:text-zinc-400 shrink-0">
+                      {group.location}
+                    </span>
+                  </div>
 
-                return (
-                  <Card
-                    key={item.id}
-                    className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 shadow-xs"
-                  >
-                    <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
-                      <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
-                        <ProductImage
-                          src={item.product?.image_url}
-                          alt={item.product?.name || 'Product'}
-                          category={item.product?.category}
-                          aspect="square"
-                        />
-                      </div>
+                  <div className="divide-y divide-slate-100 dark:divide-zinc-800">
+                    {group.items.map((item) => {
+                      const moq = Math.max(1, Number(item.product?.min_order_quantity || 1));
+                      const stock =
+                        typeof item.product?.stock_quantity === 'number'
+                          ? Math.max(0, Math.floor(item.product.stock_quantity))
+                          : undefined;
+                      const isUnavailable = !item.product?.is_active || (stock !== undefined && stock === 0);
+                      const exceedsStock = stock !== undefined && item.quantity > stock && stock > 0;
+                      const itemPricing = calculateItemPricing(
+                        Number(item.product?.base_price || 0),
+                        Number(item.quantity || 0),
+                        item.product?.category
+                      );
 
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                          {item.product?.category || 'Wholesale'} · GST {itemPricing.gstRate}%
-                        </p>
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
-                          {item.product?.name || 'Wholesale Product'}
-                        </h3>
-                        <p className="text-xs text-slate-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
-                          <Building2 className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{supplierName}</span>
-                          {item.product?.seller?.gst_verified && (
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          )}
-                        </p>
-                        <p className="text-xs font-mono text-slate-600 dark:text-zinc-300 mt-1 tabular-nums">
-                          ₹{Number(item.product?.base_price || 0).toLocaleString('en-IN')} / {item.product?.unit || 'unit'} · MOQ {moq}
-                        </p>
-                      </div>
+                      return (
+                        <div key={item.id} className="p-4 sm:p-5">
+                          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                            <Link
+                              href={`/product/${item.product?.id}`}
+                              className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0"
+                            >
+                              <ProductImage
+                                src={item.product?.image_url}
+                                alt={item.product?.name || 'Product'}
+                                category={item.product?.category}
+                                aspect="square"
+                              />
+                            </Link>
 
-                      <div className="flex items-center justify-between w-full sm:w-auto gap-4">
-                        <div className="flex items-center gap-1 bg-slate-50 dark:bg-zinc-950 rounded-lg p-1 border border-slate-200 dark:border-zinc-800">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            className="h-8 w-8"
-                            onClick={() => updateQuantity(item, item.quantity - 1)}
-                            disabled={item.quantity <= moq}
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </Button>
-                          <span className="font-mono text-sm font-semibold w-10 text-center tabular-nums">
-                            {item.quantity}
-                          </span>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            className="h-8 w-8"
-                            onClick={() => updateQuantity(item, item.quantity + 1)}
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                                {item.product?.category || 'Wholesale'} · GST {itemPricing.gstRate}%
+                              </p>
+                              <Link
+                                href={`/product/${item.product?.id}`}
+                                className="text-base font-bold text-slate-900 dark:text-white hover:underline block truncate"
+                              >
+                                {item.product?.name || 'Wholesale Product'}
+                              </Link>
+                              <p className="text-xs font-mono text-slate-600 dark:text-zinc-300 mt-1 tabular-nums">
+                                ₹{Number(item.product?.base_price || 0).toLocaleString('en-IN')} /{' '}
+                                {item.product?.unit || 'unit'} · MOQ {moq}
+                                {stock !== undefined && ` · ${stock} in stock`}
+                              </p>
 
-                        <div className="text-right min-w-[90px]">
-                          <div className="font-bold text-slate-900 dark:text-white tabular-nums">
-                            ₹{itemPricing.taxableAmount.toLocaleString('en-IN')}
+                              {(isUnavailable || exceedsStock) && (
+                                <p className="text-xs text-rose-600 dark:text-rose-400 mt-1.5 flex items-center gap-1 font-medium">
+                                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                                  {isUnavailable
+                                    ? 'Currently unavailable — please remove before checkout.'
+                                    : `Only ${stock} unit(s) available. Adjust quantity.`}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between w-full sm:w-auto gap-3">
+                              <QuantitySelector
+                                value={Number(item.quantity || moq)}
+                                min={moq}
+                                max={stock}
+                                size="sm"
+                                disabled={isUnavailable}
+                                ariaLabelPrefix={`Quantity for ${item.product?.name || 'item'}`}
+                                onChange={(nextQty) => updateQuantity(item, nextQty)}
+                                onValidationMessage={(msg) => toast.info(msg)}
+                              />
+
+                              <div className="text-right min-w-[84px]">
+                                <div className="font-bold text-slate-900 dark:text-white tabular-nums">
+                                  ₹{itemPricing.taxableAmount.toLocaleString('en-IN')}
+                                </div>
+                                <div className="text-[11px] text-slate-400 tabular-nums">
+                                  +₹{itemPricing.gstAmount.toLocaleString('en-IN')} GST
+                                </div>
+                              </div>
+
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="text-slate-400 hover:text-rose-600 shrink-0"
+                                onClick={() => removeItem(item.id)}
+                                aria-label={`Remove ${item.product?.name || 'item'}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </div>
                         </div>
-
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="text-slate-400 hover:text-rose-600"
-                          onClick={() => removeItem(item.id)}
-                          aria-label="Remove item"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="lg:col-span-4">
@@ -259,7 +349,7 @@ function CartContent() {
 
                 <div className="space-y-3 text-sm text-slate-600 dark:text-zinc-400">
                   <div className="flex justify-between">
-                    <span>Subtotal</span>
+                    <span>Items ({cartItems.length})</span>
                     <span className="font-medium text-slate-900 dark:text-white tabular-nums">
                       ₹{pricingSummary.subtotal.toLocaleString('en-IN')}
                     </span>
@@ -283,11 +373,17 @@ function CartContent() {
                   </div>
                 </div>
 
+                {groupedBySeller.length > 1 && (
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-3 leading-relaxed">
+                    Items from different wholesalers are created as separate tracked orders for independent OTP delivery and inspection.
+                  </p>
+                )}
+
                 <Button
                   type="button"
                   onClick={handleCheckout}
-                  disabled={checkoutLoading || cartItems.length === 0}
-                  className="w-full mt-6 h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                  disabled={checkoutLoading || cartItems.length === 0 || hasUnavailableItems}
+                  className="w-full mt-5 h-11 bg-[#1E3A8A] hover:bg-blue-800 text-white font-semibold"
                 >
                   {checkoutLoading ? 'Processing...' : 'Place Escrow Order'}
                   {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2" />}

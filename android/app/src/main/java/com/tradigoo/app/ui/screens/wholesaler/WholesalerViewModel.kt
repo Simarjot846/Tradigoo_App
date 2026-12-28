@@ -4,10 +4,12 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.tradigoo.app.data.api.ApiNotificationItem
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.data.repository.AdminRepository
 import com.tradigoo.app.data.repository.AuthRepository
+import com.tradigoo.app.data.repository.NotificationRepository
 import com.tradigoo.app.data.repository.OrderRepository
 import com.tradigoo.app.data.repository.ProductRepository
 import com.tradigoo.app.domain.model.Order
@@ -27,6 +29,8 @@ data class WholesalerUiState(
     val trustScore: ApiTrustScoreResponse? = null,
     val inventory: List<Product> = emptyList(),
     val receivedOrders: List<Order> = emptyList(),
+    val notifications: List<ApiNotificationItem> = emptyList(),
+    val unreadNotificationCount: Int = 0,
     val error: String? = null,
     val actionMessage: String? = null
 )
@@ -37,6 +41,7 @@ class WholesalerViewModel(application: Application) : AndroidViewModel(applicati
     private val productRepository = ProductRepository(application)
     private val orderRepository = OrderRepository(application)
     private val adminRepository = AdminRepository(application)
+    private val notificationRepository = NotificationRepository(application)
     private val sessionManager = SessionManager.getInstance(application)
 
     private val _uiState = MutableStateFlow(WholesalerUiState())
@@ -108,6 +113,46 @@ class WholesalerViewModel(application: Application) : AndroidViewModel(applicati
                     }
                     else -> {}
                 }
+
+                loadNotifications()
+            }
+        }
+    }
+
+    fun loadNotifications() {
+        viewModelScope.launch {
+            when (val res = notificationRepository.getNotifications()) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        notifications = res.data.items,
+                        unreadNotificationCount = res.data.unreadCount
+                    )
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun markNotificationRead(item: ApiNotificationItem) {
+        if (item.isRead) return
+        _uiState.value = _uiState.value.copy(
+            notifications = _uiState.value.notifications.map {
+                if (it.id == item.id) it.copy(isRead = true) else it
+            },
+            unreadNotificationCount = (_uiState.value.unreadNotificationCount - 1).coerceAtLeast(0)
+        )
+        viewModelScope.launch {
+            notificationRepository.markRead(item.id)
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch {
+            if (notificationRepository.markAllRead() is Resource.Success) {
+                _uiState.value = _uiState.value.copy(
+                    notifications = _uiState.value.notifications.map { it.copy(isRead = true) },
+                    unreadNotificationCount = 0
+                )
             }
         }
     }
@@ -349,6 +394,9 @@ class WholesalerViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun logout() {
+        viewModelScope.launch {
+            notificationRepository.deregisterDeviceToken()
+        }
         authRepository.logout()
     }
 }

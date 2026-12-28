@@ -22,14 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.User
-import com.tradigoo.app.ui.components.GreenScoreMeter
 import com.tradigoo.app.ui.components.TradigooOutlineButton
+import com.tradigoo.app.ui.components.WholesalerCredibilityRow
 import com.tradigoo.app.ui.theme.*
 
 @Composable
 fun WholesalerProfileScreen(
     user: User?,
     trustScore: ApiTrustScoreResponse?,
+    activeListingsCount: Int? = null,
     isSavingProfile: Boolean = false,
     onUpdateProfile: (
         name: String,
@@ -121,13 +122,10 @@ fun WholesalerProfileScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        val hasTrustData = trustScore?.hasEnoughData ?: ((user?.totalOrders ?: 0) >= 3)
-        GreenScoreMeter(
-            score = trustScore?.score ?: if (hasTrustData) user?.trustScore else null,
-            hasEnoughData = hasTrustData,
-            badgeText = trustScore?.label,
-            subtitleText = trustScore?.explanation,
-            label = "Supplier Credibility & Reliability Rating"
+        WholesalerCredibilityRow(
+            completedOrders = trustScore?.completedOrders ?: user?.successfulOrders ?: 0,
+            activeListings = activeListingsCount,
+            gstVerified = user?.gstVerified == true
         )
 
         Spacer(modifier = Modifier.height(18.dp))

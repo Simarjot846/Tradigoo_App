@@ -9,7 +9,6 @@ import { useCart } from '@/lib/cart-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TrustScoreCard } from '@/components/ui/trust-score-card';
 import { ProductImage } from '@/components/ui/product-image';
 import ProductCard from '@/components/marketplace/product-card';
 import TopWholesalers from '@/components/dashboard/TopWholesalers';
@@ -19,18 +18,21 @@ import {
   Search,
   ArrowRight,
   ShoppingBag,
+  ShoppingCart,
   Sparkles,
   RefreshCw,
   AlertCircle,
   PackageCheck,
   ShieldCheck,
   X,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 
 export function BuyerDashboard() {
   const { user } = useAuth();
   const router = useRouter();
-  const { addToCart } = useCart();
+  const { addToCart, cartCount } = useCart();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [products, setProducts] = useState<any[]>([]);
@@ -93,11 +95,15 @@ export function BuyerDashboard() {
     router.push(q ? `/marketplace?search=${encodeURIComponent(q)}` : '/marketplace');
   };
 
+  const activeOrderCount = recentOrders.filter(
+    (o) => !['completed', 'cancelled', 'refunded'].includes(String(o?.status || '').toLowerCase())
+  ).length;
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
         {/* Hero Search & Welcome Banner */}
-        <section className="rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-5 sm:p-8 shadow-sm border border-slate-800">
+        <section className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white p-5 sm:p-8 shadow-sm border border-slate-800">
           <div className="max-w-3xl space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-blue-200 font-medium">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -140,7 +146,7 @@ export function BuyerDashboard() {
               </div>
               <Button
                 type="submit"
-                className="h-11 px-6 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl shrink-0"
+                className="h-11 px-6 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shrink-0"
               >
                 Search Catalog
               </Button>
@@ -150,7 +156,7 @@ export function BuyerDashboard() {
                 onClick={() => window.dispatchEvent(new CustomEvent('tradigoo:open-assistant'))}
                 className="h-11 px-4 border-white/20 bg-white/10 hover:bg-white/20 text-white rounded-xl shrink-0"
               >
-                <Sparkles className="w-4 h-4 mr-1.5 text-purple-300" />
+                <Sparkles className="w-4 h-4 mr-1.5 text-amber-300" />
                 Trade AI
               </Button>
             </form>
@@ -170,18 +176,77 @@ export function BuyerDashboard() {
           </div>
         </section>
 
-        {/* Trust + Recent Orders + Trade Brain Strip */}
+        {/* Procurement Overview + Recent Orders Strip (No Trust Score /1000 for Retailers) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-4">
-            <TrustScoreCard
-              trustScore={user?.trust_score}
-              gstVerified={user?.gst_verified}
-              totalOrders={user?.total_orders}
-              successfulOrders={user?.successful_orders}
-              disputedOrders={user?.disputed_orders}
-              isLowTrust={user?.is_low_trust}
-              businessName={user?.business_name}
-            />
+          <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 flex flex-col justify-between space-y-4">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Procurement Overview
+                </h2>
+                {user?.gst_verified ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 text-[11px] font-semibold">
+                    <CheckCircle2 className="w-3 h-3" /> GST Verified
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20 text-[11px] font-semibold">
+                    <Clock className="w-3 h-3" /> GST Pending
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  href="/my-orders"
+                  className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-3 hover:border-blue-500/40 transition-colors"
+                >
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                    Active Orders
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                    {activeOrderCount}
+                  </p>
+                </Link>
+                <Link
+                  href="/cart"
+                  className="rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-3 hover:border-blue-500/40 transition-colors"
+                >
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wider">
+                    Saved Cart
+                  </p>
+                  <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+                    {cartCount}
+                  </p>
+                </Link>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.push('/cart')}
+                className="w-full justify-between h-9 text-xs font-semibold rounded-xl"
+              >
+                <span className="flex items-center gap-2">
+                  <ShoppingCart className="w-3.5 h-3.5 text-[#1E3A8A] dark:text-blue-400" />
+                  Review Cart &amp; Checkout
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => router.push('/profile?tab=trust')}
+                className="w-full justify-between h-9 text-xs font-semibold rounded-xl text-slate-600 dark:text-zinc-300"
+              >
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  GST &amp; Verification Settings
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+            </div>
           </div>
 
           <div className="lg:col-span-8 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 flex flex-col justify-between">

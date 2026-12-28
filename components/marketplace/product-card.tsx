@@ -5,7 +5,17 @@ import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ui/product-image';
 import { calculateItemPricing } from '@/lib/tax';
 import { useAuth } from '@/lib/auth-context';
-import { ShoppingCart, ShieldCheck, Truck, Building2, MapPin, Award, Zap, Check } from 'lucide-react';
+import {
+  ShoppingCart,
+  ShieldCheck,
+  Truck,
+  Building2,
+  MapPin,
+  Zap,
+  Check,
+  Film,
+  Images,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -22,19 +32,30 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
 
   const sellerName = product.seller?.business_name || product.seller?.name || 'Verified Supplier';
   const sellerLocation = product.seller?.location;
-  const sellerTrust = Number(product.seller?.trust_score ?? 500);
   const gstVerified = Boolean(product.seller?.gst_verified);
   const moq = Math.max(1, Number(product.min_order_quantity || 1));
   const unitPrice = Number(product.base_price || 0);
   const pricing = calculateItemPricing(unitPrice, moq, product.category);
+  const mediaCount = Array.isArray(product.media)
+    ? product.media.length
+    : Number(product.media_count || (product.image_url ? 1 : 0));
+  const hasVideo = Boolean(
+    product.has_video || (Array.isArray(product.media) && product.media.some((m: any) => m.media_type === 'video'))
+  );
+  const stockQty =
+    typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity)
+      ? Math.max(0, Math.floor(product.stock_quantity))
+      : null;
+  const isOutOfStock = stockQty === 0 || product.is_active === false;
 
   const handleAddToCartClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (adding) return;
+    if (adding || isOutOfStock) return;
     setAdding(true);
     try {
       const ok = await addToCart(product.id, moq);
-      if (ok !== false) {
+      // Only show "Added" state when backend explicitly confirmed success
+      if (ok === true) {
         setAdded(true);
         setTimeout(() => setAdded(false), 1600);
       }
@@ -45,12 +66,14 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
 
   const handleBuyNowClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-
+    if (isOutOfStock) {
+      toast.error('This product is currently out of stock.');
+      return;
+    }
     if (user?.id && product.seller_id === user.id) {
       toast.error('You cannot place an order for your own product listing.');
       return;
     }
-
     if (user?.role === 'wholesaler') {
       toast.info('Switch to a Retailer account to place wholesale orders.');
       return;
@@ -89,7 +112,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
   return (
     <div
       onClick={() => router.push(`/product/${product.id}`)}
-      className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-blue-500/60 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between h-full"
+      className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-[#1E3A8A]/60 hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between h-full"
     >
       {/* Image Header */}
       <div className="relative border-b border-slate-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950">
@@ -111,30 +134,38 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
             <span />
           )}
 
-          <span className="inline-flex items-center gap-1 bg-slate-900/85 text-amber-300 border border-amber-400/30 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs tabular-nums">
-            <Award className="w-3 h-3 shrink-0" />
-            <span>{sellerTrust}</span>
-          </span>
+          {(hasVideo || mediaCount > 1) && (
+            <span className="inline-flex items-center gap-1 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-md shadow-2xs">
+              {hasVideo ? <Film className="w-3 h-3 text-amber-300" /> : <Images className="w-3 h-3" />}
+              <span>{mediaCount}</span>
+            </span>
+          )}
         </div>
 
         <div className="absolute bottom-2 left-2 right-2 z-10 flex items-center justify-between gap-1 pointer-events-none">
           <span className="bg-slate-900/85 text-white text-[10px] font-mono font-medium px-2 py-0.5 rounded-md tabular-nums">
             MOQ: {moq} {product.unit || 'unit'}
           </span>
-          <span className="bg-white/90 dark:bg-zinc-900/90 text-slate-700 dark:text-zinc-300 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-200/80 dark:border-zinc-700">
-            {pricing.gstRate}% GST
-          </span>
+          {isOutOfStock ? (
+            <span className="bg-rose-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">
+              Out of Stock
+            </span>
+          ) : (
+            <span className="bg-white/90 dark:bg-zinc-900/90 text-slate-700 dark:text-zinc-300 text-[10px] font-semibold px-1.5 py-0.5 rounded border border-slate-200/80 dark:border-zinc-700">
+              {pricing.gstRate}% GST
+            </span>
+          )}
         </div>
       </div>
 
       {/* Details */}
       <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5">
         <div>
-          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 truncate">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#1E3A8A] dark:text-blue-400 truncate">
             {product.category || 'Wholesale'}
           </p>
 
-          <h3 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 mt-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors min-h-[2.4rem]">
+          <h3 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 mt-1 group-hover:text-[#1E3A8A] dark:group-hover:text-blue-400 transition-colors min-h-[2.4rem]">
             {product.name}
           </h3>
 
@@ -179,7 +210,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
               type="button"
               size="sm"
               variant="outline"
-              disabled={adding}
+              disabled={adding || isOutOfStock}
               onClick={handleAddToCartClick}
               className="h-8 sm:h-9 px-2.5 border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-100 rounded-lg text-xs font-semibold gap-1.5 w-full"
               aria-label="Add to Cart"
@@ -200,6 +231,7 @@ const ProductCard = memo(({ product, addToCart }: ProductCardProps) => {
             <Button
               type="button"
               size="sm"
+              disabled={isOutOfStock}
               onClick={handleBuyNowClick}
               className="h-8 sm:h-9 px-2.5 bg-[#1E3A8A] hover:bg-blue-800 text-white font-semibold text-xs rounded-lg gap-1.5 w-full"
             >

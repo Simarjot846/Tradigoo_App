@@ -131,6 +131,11 @@ interface TradigooApiService {
         @Body request: OrderOtpRequest
     ): Response<OrderOtpResponse>
 
+    @POST("api/orders/{id}/confirm-quality")
+    suspend fun confirmOrderQuality(
+        @Path("id") id: String
+    ): Response<ConfirmQualityResponse>
+
     // Dispute Endpoints
     @Multipart
     @POST("api/disputes/upload")
@@ -184,8 +189,27 @@ interface TradigooApiService {
     ): Response<ApiAiQueryResponse>
 
     // Notifications
+    @GET("api/notifications")
+    suspend fun getNotifications(
+        @Query("limit") limit: Int = 40,
+        @Query("unreadOnly") unreadOnly: Boolean = false
+    ): Response<ApiNotificationsResponse>
+
+    @PATCH("api/notifications/{id}/read")
+    suspend fun markNotificationRead(
+        @Path("id") id: String
+    ): Response<GenericResponse>
+
+    @POST("api/notifications/mark-all-read")
+    suspend fun markAllNotificationsRead(): Response<GenericResponse>
+
     @POST("api/notifications/register-token")
     suspend fun registerFcmToken(
+        @Body request: RegisterTokenRequest
+    ): Response<GenericResponse>
+
+    @HTTP(method = "DELETE", path = "api/notifications/register-token", hasBody = true)
+    suspend fun deregisterFcmToken(
         @Body request: RegisterTokenRequest
     ): Response<GenericResponse>
 }

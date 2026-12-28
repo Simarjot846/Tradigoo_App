@@ -4,11 +4,13 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.tradigoo.app.data.api.ApiNotificationItem
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.data.repository.AdminRepository
 import com.tradigoo.app.data.repository.AuthRepository
 import com.tradigoo.app.data.repository.CartRepository
+import com.tradigoo.app.data.repository.NotificationRepository
 import com.tradigoo.app.data.repository.OrderRepository
 import com.tradigoo.app.data.repository.ProductRepository
 import com.tradigoo.app.domain.model.*
@@ -26,6 +28,8 @@ data class RetailerUiState(
     val filteredProducts: List<Product> = emptyList(),
     val orders: List<Order> = emptyList(),
     val cartItems: List<CartItem> = emptyList(),
+    val notifications: List<ApiNotificationItem> = emptyList(),
+    val unreadNotificationCount: Int = 0,
     val selectedCategory: String = "All",
     val searchQuery: String = "",
     val sortOption: String = "relevance",
@@ -41,8 +45,11 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     private val adminRepository = AdminRepository(application)
     private val productRepository = ProductRepository(application)
     private val orderRepository = OrderRepository(application)
+    private val notificationRepository = NotificationRepository(application)
     private val cartRepository = CartRepository.getInstance(application)
     private val sessionManager = SessionManager.getInstance(application)
+    private val inFlightCartProductIds = mutableSetOf<String>()
+    private val inFlightQualityOrderIds = mutableSetOf<String>()
 
     private val _uiState = MutableStateFlow(RetailerUiState())
     val uiState: StateFlow<RetailerUiState> = _uiState.asStateFlow()
@@ -124,6 +131,48 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
                     }
                     else -> {}
                 }
+
+                loadNotifications()
+            }
+        }
+    }
+
+    fun loadNotifications() {
+        viewModelScope.launch {
+            when (val res = notificationRepository.getNotifications()) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        notifications = res.data.items,
+                        unreadNotificationCount = res.data.unreadCount
+                    )
+                }
+                else -> {}
+            }
+        }
+    }
+
+    fun markNotificationRead(item: ApiNotificationItem) {
+        if (item.isRead) return
+        val updated = _uiState.value.notifications.map {
+            if (it.id == item.id) it.copy(isRead = true) else it
+        }
+        _uiState.value = _uiState.value.copy(
+            notifications = updated,
+            unreadNotificationCount = (_uiState.value.unreadNotificationCount - 1).coerceAtLeast(0)
+        )
+        viewModelScope.launch {
+            notificationRepository.markRead(item.id)
+        }
+    }
+
+    fun markAllNotificationsRead() {
+        viewModelScope.launch {
+            val res = notificationRepository.markAllRead()
+            if (res is Resource.Success) {
+                _uiState.value = _uiState.value.copy(
+                    notifications = _uiState.value.notifications.map { it.copy(isRead = true) },
+                    unreadNotificationCount = 0
+                )
             }
         }
     }
@@ -177,22 +226,27 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun addToCart(product: Product, quantity: Int = product.minOrderQuantity, onAdded: (() -> Unit)? = null) {
+        if (!inFlightCartProductIds.add(product.id)) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
-            when (val res = cartRepository.addToCart(product, quantity)) {
-                is Resource.Success -> {
-                    _uiState.value = _uiState.value.copy(
-                        isActionLoading = false,
-                        actionMessage = "Added ${quantity.coerceAtLeast(product.minOrderQuantity)} ${product.unit} of ${product.name} to cart"
-                    )
-                    onAdded?.invoke()
+            try {
+                _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
+                when (val res = cartRepository.addToCart(product, quantity)) {
+                    is Resource.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            actionMessage = "Added ${quantity.coerceAtLeast(product.minOrderQuantity)} ${product.unit} of ${product.name} to cart"
+                        )
+                        onAdded?.invoke()
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false, error = res.message)
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
                 }
-                is Resource.Error -> {
-                    _uiState.value = _uiState.value.copy(isActionLoading = false, error = res.message)
-                }
-                else -> {
-                    _uiState.value = _uiState.value.copy(isActionLoading = false)
-                }
+            } finally {
+                inFlightCartProductIds.remove(product.id)
             }
         }
     }
@@ -265,22 +319,27 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun confirmOrderQuality(orderId: String) {
+        if (!inFlightQualityOrderIds.add(orderId)) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
-            when (val res = orderRepository.updateOrderStatus(orderId, "completed")) {
-                is Resource.Success -> {
-                    _uiState.value = _uiState.value.copy(
-                        isActionLoading = false,
-                        actionMessage = "Quality confirmed! Escrow funds released to wholesaler."
-                    )
-                    loadData()
+            try {
+                _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
+                when (val res = orderRepository.confirmOrderQuality(orderId)) {
+                    is Resource.Success -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            actionMessage = res.data
+                        )
+                        loadData()
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false, error = res.message)
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
                 }
-                is Resource.Error -> {
-                    _uiState.value = _uiState.value.copy(isActionLoading = false, error = res.message)
-                }
-                else -> {
-                    _uiState.value = _uiState.value.copy(isActionLoading = false)
-                }
+            } finally {
+                inFlightQualityOrderIds.remove(orderId)
             }
         }
     }
@@ -362,6 +421,9 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun logout() {
+        viewModelScope.launch {
+            notificationRepository.deregisterDeviceToken()
+        }
         authRepository.logout()
     }
 }

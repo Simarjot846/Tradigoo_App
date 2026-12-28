@@ -9,22 +9,32 @@ import { toast } from 'sonner';
 import Markdown from 'react-markdown';
 import { authFetch } from '@/lib/auth-fetch';
 
+type ChatSource = {
+  type?: 'knowledge_base' | 'catalog' | 'account';
+  title: string;
+  section?: string;
+  source: string;
+  snippet?: string;
+};
+
 type Message = {
   role: 'user' | 'model';
   text: string;
   isError?: boolean;
+  grounded?: boolean;
+  sources?: ChatSource[];
 };
 
 const INITIAL_MESSAGE: Message = {
   role: 'model',
-  text: 'Namaste! I am **Tradigoo Trade Assistant**. Ask me about live wholesale products, pricing & MOQs, escrow protection, delivery OTPs, or GST verification.',
+  text: 'Namaste! I am the **Tradigoo Knowledge Assistant**. I answer strictly from Tradigoo’s verified policies, delivery & escrow guides, live catalog, and your own order records.',
 };
 
 const QUICK_PROMPTS = [
-  'Show popular wholesale products & MOQs',
   'How does escrow protection work?',
-  'How do I verify GST & Trust Score?',
-  'How to raise an inspection dispute?',
+  'How are credibility points awarded?',
+  'How do I raise a dispute?',
+  'How does delivery OTP verification work?',
 ];
 
 export function Chatbot() {
@@ -103,7 +113,29 @@ export function Chatbot() {
         throw new Error(data?.error || 'Assistant service unavailable');
       }
 
-      setMessages((prev) => [...prev, { role: 'model', text: data.reply }]);
+      const normalizedSources: ChatSource[] = Array.isArray(data.sources)
+        ? data.sources.map((s: any) =>
+            typeof s === 'string'
+              ? { title: s.replace(/\.txt$/i, '').replace(/[_-]+/g, ' '), source: s }
+              : {
+                  type: s?.type,
+                  title: s?.title || s?.source || 'Verified Source',
+                  section: s?.section,
+                  source: s?.source || '',
+                  snippet: s?.snippet,
+                }
+          )
+        : [];
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'model',
+          text: data.reply,
+          grounded: data.grounded,
+          sources: normalizedSources,
+        },
+      ]);
     } catch (error: any) {
       console.error('Chat error:', error);
       setLastFailedPrompt(cleanText);
@@ -211,7 +243,7 @@ export function Chatbot() {
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-semibold text-sm leading-tight truncate">Tradigoo Trade Assistant</h3>
-                  <p className="text-[11px] text-blue-100/80 leading-tight">Live Catalog · Escrow · GST</p>
+                  <p className="text-[11px] text-blue-100/80 leading-tight">Verified Knowledge-Base Only</p>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -280,6 +312,20 @@ export function Chatbot() {
                           <span>{m.text}</span>
                         )}
                       </div>
+                      {m.role === 'model' && Array.isArray(m.sources) && m.sources.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1 max-w-[90%]">
+                          {m.sources.slice(0, 4).map((src, sIdx) => (
+                            <span
+                              key={`${src.source}-${sIdx}`}
+                              className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-500/10 text-[#1E3A8A] dark:text-blue-300 border border-blue-200/80 dark:border-blue-500/20"
+                              title={src.snippet || src.section || src.title}
+                            >
+                              Source: {src.title}
+                              {src.section && src.section !== src.title ? ` · ${src.section}` : ''}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       {m.isError && lastFailedPrompt && i === messages.length - 1 && (
                         <button
                           type="button"

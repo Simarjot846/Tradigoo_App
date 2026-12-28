@@ -1,0 +1,36 @@
+# Tradigoo Platform Features & Credibility Policy
+
+## 1. Credibility Points Reward Rule
+Tradigoo awards credibility points strictly for successfully completed wholesale orders.
+- Each verified completed order awards **exactly +50 credibility points** to the fulfilling wholesaler.
+- Pending, accepted, rejected, cancelled, and disputed orders award **0 points**.
+- No arbitrary points are awarded for signup, product uploads, adding items to cart, placing an order, accepting an order, or GST verification.
+- Reward issuance is idempotent: each order can grant the +50 point reward at most once.
+
+## 2. How Ordering Works (Add to Cart & Buy Now)
+Retailers have two ways to place wholesale orders on Tradigoo:
+- **Add to Cart**: Save multiple SKUs from one or more wholesalers, adjust quantities respecting each product's Minimum Order Quantity (MOQ) and stock availability, and place orders together.
+- **Buy Now**: Go directly to the escrow checkout confirmation screen for a single product without modifying existing cart contents.
+- **Quantity Selector**: Every product page, cart item, and checkout screen uses a standardized `[ - ] [ numeric input ] [ + ]` control that enforces MOQ and available stock limits.
+
+## 3. Multiple Product Images and Videos
+Wholesalers can upload multiple product photos (JPG, PNG, WebP, GIF up to 5 MB each) and product demonstration videos (MP4, WebM, MOV up to 25 MB each).
+- Wholesalers can preview uploads, reorder media items, delete items, and select a primary cover image.
+- Media files are stored in cloud object storage and served through product galleries with thumbnails and video playback on the Product Details screen.
+
+## 4. Quality Confirmation & Order Completion
+After a wholesaler dispatches an order and the retailer verifies delivery with the 6-digit OTP, the order enters a 24-hour inspection window.
+- Only the retailer who placed the order can tap **Confirm Quality** to finalize completion (or report an issue to open a dispute).
+- Duplicate confirmation clicks are safely prevented so orders are never processed or rewarded twice.
+- When quality is confirmed, completion timestamps are recorded, notifications are sent to both parties, and the wholesaler receives **+50 credibility points**.
+
+## 5. Notifications Centre
+Tradigoo includes an in-app Notification Centre accessible via the bell icon with an unread count badge.
+- Notifications are generated for real events: new orders placed, dispatch updates, delivery confirmation, OTP verification, quality confirmation, credibility points earned (+50 pts), disputes raised, cancellations, and low-stock inventory alerts.
+- Users can mark individual notifications or all notifications as read, tap any alert to navigate directly to the related order or product, and manage notification preferences inside their Profile settings.
+
+## 6. GST Verification & Business Profiles
+Retailers and wholesalers can manage their business name, contact phone, location, business description, and profile photo inside their Profile screen.
+- Submitting a valid GSTIN verifies a business as GST Verified.
+- Wholesaler profiles show a clean horizontal business summary including Completed Orders, Active Listings, Verification status, and Credibility Points (+50 per completed order).
+- Retailer profiles focus on account details, profile completion, orders, notification preferences, and security settings without displaying a large Trust Score meter.

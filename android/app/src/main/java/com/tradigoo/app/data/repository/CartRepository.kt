@@ -60,8 +60,12 @@ class CartRepository(private val context: Context) {
                 val response = api.addToCart(CartRequest(productId = product.id, quantity = safeQty))
                 val body = response.body()
                 if (response.isSuccessful && (body?.success != false)) {
-                    refreshCart()
-                    Resource.Success(true)
+                    val sync = refreshCart()
+                    if (sync is Resource.Error) {
+                        Resource.Error("Item added, but cart sync failed: ${sync.message}")
+                    } else {
+                        Resource.Success(true)
+                    }
                 } else {
                     Resource.Error(body?.error ?: extractErrorMessage(response.errorBody()?.string()) ?: "Could not add item to cart")
                 }
@@ -85,8 +89,12 @@ class CartRepository(private val context: Context) {
                 val response = api.updateCartItem(UpdateCartRequest(id = cartItemId, quantity = newQuantity))
                 val body = response.body()
                 if (response.isSuccessful && (body?.success != false)) {
-                    refreshCart()
-                    Resource.Success(true)
+                    val sync = refreshCart()
+                    if (sync is Resource.Error) {
+                        Resource.Error("Quantity saved, but cart refresh failed: ${sync.message}")
+                    } else {
+                        Resource.Success(true)
+                    }
                 } else {
                     Resource.Error(body?.error ?: extractErrorMessage(response.errorBody()?.string()) ?: "Failed to update quantity")
                 }

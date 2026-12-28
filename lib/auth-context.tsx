@@ -528,6 +528,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     setLoading(true);
     try {
+      await authFetch('/api/notifications/register-token', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      }).catch(() => {});
       await supabase.auth.signOut().catch(() => {});
       await fetch('/api/auth/signout', { method: 'POST', credentials: 'include' }).catch(() => {});
 

@@ -24,6 +24,7 @@ import com.tradigoo.app.domain.model.CartItem
 import com.tradigoo.app.domain.model.TaxCalculator
 import com.tradigoo.app.ui.components.ProductThumbnail
 import com.tradigoo.app.ui.components.TradigooGradientButton
+import com.tradigoo.app.ui.components.TradigooQuantitySelector
 import com.tradigoo.app.ui.components.formatInr
 import com.tradigoo.app.ui.theme.*
 
@@ -179,45 +180,12 @@ fun RetailerCartScreen(
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(TradigooBackground)
-                                        .border(1.dp, TradigooCardBorder, RoundedCornerShape(8.dp))
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                ) {
-                                    TextButton(
-                                        enabled = item.quantity > moq,
-                                        onClick = { onUpdateQuantity(item.id, (item.quantity - 1).coerceAtLeast(moq)) },
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(28.dp)
-                                    ) {
-                                        Text(
-                                            "-",
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (item.quantity > moq) TradigooTextPrimary else TradigooTextTertiary
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "${item.quantity} ${item.unit}",
-                                        fontSize = 12.5.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TradigooTextPrimary,
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
-                                    )
-
-                                    TextButton(
-                                        onClick = { onUpdateQuantity(item.id, item.quantity + 1) },
-                                        contentPadding = PaddingValues(0.dp),
-                                        modifier = Modifier.size(28.dp)
-                                    ) {
-                                        Text("+", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TradigooTextPrimary)
-                                    }
-                                }
+                                TradigooQuantitySelector(
+                                    quantity = item.quantity,
+                                    min = moq,
+                                    enabled = !isActionLoading,
+                                    onQuantityChange = { nextQty -> onUpdateQuantity(item.id, nextQty) }
+                                )
                             }
                         }
                     }

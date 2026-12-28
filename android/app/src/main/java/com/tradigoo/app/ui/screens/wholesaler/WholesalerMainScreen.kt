@@ -18,6 +18,7 @@ import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
 import com.tradigoo.app.ui.components.TradigooTopBar
 import com.tradigoo.app.ui.navigation.WholesalerTab
+import com.tradigoo.app.ui.screens.notifications.NotificationsScreen
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -30,6 +31,7 @@ fun WholesalerMainScreen(
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableStateOf<WholesalerTab>(WholesalerTab.Home) }
     var showAiAssistant by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.error, uiState.actionMessage) {
@@ -83,6 +85,11 @@ fun WholesalerMainScreen(
 
                 TradigooTopBar(
                     userRole = UserRole.WHOLESALER,
+                    unreadNotificationCount = uiState.unreadNotificationCount,
+                    onNotificationsClick = {
+                        viewModel.loadNotifications()
+                        showNotifications = true
+                    },
                     userInitials = uiState.user?.name ?: "WP",
                     onProfileClick = { selectedTab = WholesalerTab.Profile },
                     applyStatusBarInsets = !isPreview
@@ -226,6 +233,7 @@ fun WholesalerMainScreen(
                     WholesalerProfileScreen(
                         user = uiState.user,
                         trustScore = uiState.trustScore,
+                        activeListingsCount = uiState.inventory.count { it.isActive },
                         isSavingProfile = uiState.isActionLoading,
                         onUpdateProfile = { name, phone, business, location, gst, address, pin, onSaved ->
                             viewModel.updateProfile(name, phone, business, location, gst, address, pin, onSaved)
@@ -244,6 +252,22 @@ fun WholesalerMainScreen(
         TradigooAiAssistantDialog(
             role = UserRole.WHOLESALER,
             onDismiss = { showAiAssistant = false }
+        )
+    }
+
+    if (showNotifications) {
+        NotificationsScreen(
+            notifications = uiState.notifications,
+            unreadCount = uiState.unreadNotificationCount,
+            isLoading = uiState.isLoading,
+            onBack = { showNotifications = false },
+            onRefresh = { viewModel.loadNotifications() },
+            onMarkRead = { viewModel.markNotificationRead(it) },
+            onMarkAllRead = { viewModel.markAllNotificationsRead() },
+            onOpenOrder = {
+                showNotifications = false
+                selectedTab = WholesalerTab.Orders
+            }
         )
     }
 }

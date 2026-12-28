@@ -27,8 +27,8 @@ import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.Order
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.User
-import com.tradigoo.app.ui.components.GreenScoreMeter
 import com.tradigoo.app.ui.components.StatusBadge
+import com.tradigoo.app.ui.components.WholesalerCredibilityRow
 import com.tradigoo.app.ui.components.formatInr
 import com.tradigoo.app.ui.components.formatIsoDate
 import com.tradigoo.app.ui.theme.*
@@ -292,13 +292,14 @@ fun WholesalerHomeScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        val hasTrustData = trustScore?.hasEnoughData ?: ((user?.totalOrders ?: 0) >= 3)
-        GreenScoreMeter(
-            score = trustScore?.score ?: if (hasTrustData) user?.trustScore else null,
-            hasEnoughData = hasTrustData,
-            badgeText = trustScore?.label,
-            subtitleText = trustScore?.explanation,
-            label = "Wholesaler Supply Credibility"
+        val completedOrdersCount = maxOf(
+            orders.count { it.normalizedStatus() == "completed" },
+            trustScore?.completedOrders ?: user?.successfulOrders ?: 0
+        )
+        WholesalerCredibilityRow(
+            completedOrders = completedOrdersCount,
+            activeListings = activeSkuCount,
+            gstVerified = user?.gstVerified == true
         )
 
         Spacer(modifier = Modifier.height(20.dp))

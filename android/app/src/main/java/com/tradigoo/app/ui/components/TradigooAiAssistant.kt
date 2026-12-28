@@ -38,6 +38,7 @@ data class ChatMessage(
     val sender: String,
     val text: String,
     val isUser: Boolean,
+    val sources: List<String> = emptyList(),
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -74,7 +75,7 @@ fun TradigooAiAssistantDialog(
             "How do I set wholesale MOQs?",
             "How does escrow payout release work?",
             "Explain 24h inspection",
-            "How is Trust Score calculated?"
+            "How are credibility points earned?"
         )
     } else {
         listOf(
@@ -107,7 +108,14 @@ fun TradigooAiAssistantDialog(
         coroutineScope.launch {
             when (val result = repository.askAssistant(clean, history)) {
                 is Resource.Success -> {
-                    messages.add(ChatMessage(sender = "Tradigoo Assistant", text = result.data, isUser = false))
+                    messages.add(
+                        ChatMessage(
+                            sender = "Tradigoo Assistant",
+                            text = result.data.reply,
+                            isUser = false,
+                            sources = result.data.sources
+                        )
+                    )
                 }
                 is Resource.Error -> {
                     messages.add(ChatMessage(sender = "Tradigoo Assistant", text = result.message, isUser = false))
@@ -184,7 +192,7 @@ fun TradigooAiAssistantDialog(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "B2B Trade & Support Assistant",
+                            text = "Verified Knowledge-Base Only",
                             fontSize = 11.5.sp,
                             color = TradigooTextSecondary,
                             maxLines = 1,
@@ -387,6 +395,28 @@ private fun ChatBubble(message: ChatMessage) {
                     color = textColor,
                     lineHeight = 18.sp
                 )
+                if (!message.isUser && message.sources.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.6f))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Sources:",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooTextTertiary
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    message.sources.take(3).forEach { source ->
+                        Text(
+                            text = "• $source",
+                            fontSize = 10.5.sp,
+                            color = TradigooNavy,
+                            lineHeight = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }

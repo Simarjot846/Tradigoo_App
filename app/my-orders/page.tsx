@@ -54,19 +54,23 @@ function MyOrdersContent() {
     fetchOrders();
   }, [fetchOrders]);
 
+  const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
+
   const handleConfirmDelivery = async (orderId: string) => {
+    if (confirmingOrderId === orderId) return;
+    setConfirmingOrderId(orderId);
     try {
-      const res = await authFetch(`/api/orders/${orderId}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'completed' }),
+      const res = await authFetch(`/api/orders/${encodeURIComponent(orderId)}/confirm-quality`, {
+        method: 'POST',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || 'Could not confirm order');
-      toast.success('Order completed and escrow released.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) throw new Error(data?.error || 'Could not confirm quality for this order');
+      toast.success(data.message || 'Quality confirmed and order completed.');
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: 'completed' } : o)));
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to update order status.');
+      toast.error(err?.message || 'Failed to confirm quality.');
+    } finally {
+      setConfirmingOrderId(null);
     }
   };
 
@@ -202,14 +206,17 @@ function MyOrdersContent() {
                         />
                       )}
 
-                      {(order.status === 'delivered' || order.status === 'inspection') && (
+                      {['delivered', 'inspection', 'inspection_pending', 'otp_confirmed'].includes(
+                        String(order.status || '').trim().toLowerCase()
+                      ) && (
                         <>
                           <Button
                             size="sm"
+                            disabled={confirmingOrderId === order.id}
                             className="bg-emerald-600 hover:bg-emerald-700 text-white h-8 text-xs"
                             onClick={() => handleConfirmDelivery(order.id)}
                           >
-                            Confirm Quality
+                            {confirmingOrderId === order.id ? 'Confirming...' : 'Confirm Quality'}
                           </Button>
                           <Button
                             size="sm"

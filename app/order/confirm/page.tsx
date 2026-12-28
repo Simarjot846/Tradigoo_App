@@ -7,7 +7,16 @@ import { authFetch } from '@/lib/auth-fetch';
 import { calculateItemPricing } from '@/lib/tax';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ShieldCheck, CreditCard, CheckCircle2, AlertCircle, Building2, MapPin } from 'lucide-react';
+import { QuantitySelector } from '@/components/ui/quantity-selector';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Building2,
+  MapPin,
+} from 'lucide-react';
 import { ProductImage } from '@/components/ui/product-image';
 import { toast } from 'sonner';
 import { AuthGuard } from '@/components/auth/auth-guard';
@@ -31,22 +40,6 @@ function OrderConfirmContent() {
         }
 
         const parsed = JSON.parse(data);
-        const qty = Math.max(1, Number(parsed.quantity || 1));
-        const unitPrice = Number(parsed.unit_price || 0);
-        const computedPricing = calculateItemPricing(unitPrice, qty, parsed.category);
-        const normalizedOrder = {
-          ...parsed,
-          quantity: qty,
-          unit_price: unitPrice,
-          subtotal: Number(parsed.subtotal ?? computedPricing.taxableAmount),
-          gst_rate: Number(parsed.gst_rate ?? computedPricing.gstRate),
-          gst_amount: Number(parsed.gst_amount ?? computedPricing.gstAmount),
-          total_amount: Number(parsed.total_amount ?? computedPricing.totalAmount),
-          expected_profit: Number(parsed.expected_profit ?? Math.round(computedPricing.taxableAmount * 0.18)),
-        };
-
-        setOrderData(normalizedOrder);
-
         const isProductUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
           parsed.product_id || ''
         );
@@ -61,6 +54,12 @@ function OrderConfirmContent() {
           }
         }
 
+        const unitPrice = Number(productData?.base_price ?? parsed.unit_price ?? 0);
+        const category = productData?.category || parsed.category || 'General';
+        const moq = Math.max(1, Number(productData?.min_order_quantity ?? parsed.min_order_quantity ?? 1));
+        const qty = Math.max(moq, Math.floor(Number(parsed.quantity || moq)));
+        const pricing = calculateItemPricing(unitPrice, qty, category);
+
         if (!productData) {
           productData = {
             id: parsed.product_id,
@@ -68,8 +67,8 @@ function OrderConfirmContent() {
             base_price: unitPrice,
             unit: parsed.unit || 'unit',
             seller_id: parsed.seller_id || null,
-            min_order_quantity: qty,
-            category: parsed.category || 'General',
+            min_order_quantity: moq,
+            category,
             image_url: parsed.image_url || null,
           };
         }
@@ -78,6 +77,19 @@ function OrderConfirmContent() {
         if (productData.seller) {
           setSeller(productData.seller);
         }
+
+        setOrderData({
+          ...parsed,
+          product_name: productData.name || parsed.product_name,
+          quantity: qty,
+          unit_price: unitPrice,
+          category,
+          subtotal: pricing.taxableAmount,
+          gst_rate: pricing.gstRate,
+          gst_amount: pricing.gstAmount,
+          total_amount: pricing.totalAmount,
+          expected_profit: Number(parsed.expected_profit ?? Math.round(pricing.taxableAmount * 0.18)),
+        });
       } catch (err: any) {
         console.error('Error loading order confirmation details:', err);
         setFetchError('Unable to load order details.');
@@ -86,6 +98,26 @@ function OrderConfirmContent() {
 
     if (user) fetchDetails();
   }, [router, user]);
+
+  const handleQuantityChange = (nextQty: number) => {
+    if (!orderData || !product) return;
+    const unitPrice = Number(product.base_price ?? orderData.unit_price ?? 0);
+    const pricing = calculateItemPricing(unitPrice, nextQty, product.category || orderData.category);
+    const updated = {
+      ...orderData,
+      quantity: nextQty,
+      unit_price: unitPrice,
+      subtotal: pricing.taxableAmount,
+      gst_rate: pricing.gstRate,
+      gst_amount: pricing.gstAmount,
+      total_amount: pricing.totalAmount,
+      expected_profit: Math.round(pricing.taxableAmount * 0.18),
+    };
+    setOrderData(updated);
+    try {
+      sessionStorage.setItem('pendingOrder', JSON.stringify(updated));
+    } catch {}
+  };
 
   if (fetchError) {
     return (
@@ -100,17 +132,23 @@ function OrderConfirmContent() {
   if (!user || !orderData || !product) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center dark:bg-zinc-950 bg-slate-50 gap-3">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-zinc-800 border-t-blue-600 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-slate-200 dark:border-zinc-800 border-t-[#1E3A8A] rounded-full animate-spin" />
         <p className="text-sm text-slate-500">Preparing escrow order summary...</p>
       </div>
     );
   }
 
+  const moq = Math.max(1, Number(product.min_order_quantity || 1));
+  const maxStock =
+    typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity)
+      ? Math.max(0, Math.floor(product.stock_quantity))
+      : undefined;
+
   const displaySeller = seller || {
     business_name: 'Verified Wholesaler',
     name: 'Supplier Partner',
     location: 'India',
-    trust_score: 500,
+    gst_verified: false,
   };
   const sellerDisplayName = displaySeller.business_name || displaySeller.name || 'Verified Wholesaler';
   const sellerInitial = sellerDisplayName.charAt(0).toUpperCase() || 'W';
@@ -131,6 +169,10 @@ function OrderConfirmContent() {
 
   const handlePayment = async () => {
     if (processing) return;
+    if (maxStock !== undefined && orderData.quantity > maxStock) {
+      toast.error(`Only ${maxStock} unit(s) available in stock.`);
+      return;
+    }
     setProcessing(true);
 
     try {
@@ -157,8 +199,6 @@ function OrderConfirmContent() {
               seller_id: product.seller_id,
               product_id: product.id,
               quantity: orderData.quantity,
-              unit_price: product.base_price || orderData.unit_price,
-              total_amount: orderData.total_amount,
             }),
           });
 
@@ -182,7 +222,7 @@ function OrderConfirmContent() {
       };
 
       if (data.is_mock) {
-        toast.info('Securing funds in Tradigoo Escrow...');
+        toast.info('Securing order in Tradigoo Escrow...');
         await completeOrderCreation();
         return;
       }
@@ -195,7 +235,7 @@ function OrderConfirmContent() {
       }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_mock',
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
         amount: data.amount,
         currency: data.currency,
         name: 'Tradigoo',
@@ -207,7 +247,7 @@ function OrderConfirmContent() {
         prefill: {
           name: user?.name || user?.email,
           email: user?.email,
-          contact: user?.phone || '9999999999',
+          contact: user?.phone || '',
         },
         theme: { color: '#1E3A8A' },
         modal: {
@@ -240,7 +280,7 @@ function OrderConfirmContent() {
             Confirm Your Escrow Order
           </h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-            Review product, GST breakdown, and supplier trust before placing your order.
+            Review product, quantity, GST breakdown, and verified supplier details before placing your order.
           </p>
         </div>
 
@@ -253,30 +293,36 @@ function OrderConfirmContent() {
               </h2>
 
               <div className="space-y-4">
-                <div className="flex justify-between items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
                   <div className="flex items-center gap-3 min-w-0">
                     <ProductImage
                       src={product?.image_url}
                       alt={orderData.product_name}
                       category={product?.category}
                       aspect="square"
-                      className="w-14 h-14 rounded-xl border border-slate-200 dark:border-zinc-800 shrink-0"
+                      className="w-16 h-16 rounded-xl border border-slate-200 dark:border-zinc-800 shrink-0"
                     />
                     <div className="min-w-0">
                       <p className="text-slate-500 dark:text-zinc-400 text-xs">Product</p>
                       <p className="text-base font-bold text-slate-900 dark:text-white truncate">
                         {orderData.product_name}
                       </p>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        ₹{Number(orderData.unit_price).toLocaleString('en-IN')} / {product?.unit || orderData.unit || 'unit'}
+                      <p className="text-xs text-slate-500 dark:text-zinc-400 tabular-nums">
+                        ₹{Number(orderData.unit_price).toLocaleString('en-IN')} / {product?.unit || orderData.unit || 'unit'} · MOQ {moq}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-slate-500 dark:text-zinc-400 text-xs">Quantity</p>
-                    <p className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
-                      {orderData.quantity} {product?.unit || orderData.unit || 'units'}
-                    </p>
+                  <div className="sm:text-right shrink-0">
+                    <p className="text-slate-500 dark:text-zinc-400 text-xs mb-1">Quantity</p>
+                    <QuantitySelector
+                      value={orderData.quantity}
+                      min={moq}
+                      max={maxStock}
+                      unit={product?.unit || orderData.unit || 'units'}
+                      size="sm"
+                      onChange={handleQuantityChange}
+                      onValidationMessage={(msg) => toast.info(msg)}
+                    />
                   </div>
                 </div>
 
@@ -314,16 +360,18 @@ function OrderConfirmContent() {
             <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <Building2 className="w-5 h-5 text-[#1E3A8A] dark:text-blue-400" />
                   Supplier Details
                 </h2>
-                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
-                  Trust Score: {displaySeller.trust_score ?? 500}
-                </Badge>
+                {displaySeller.gst_verified && (
+                  <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
+                    GST Verified
+                  </Badge>
+                )}
               </div>
 
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1E3A8A] to-blue-600 flex items-center justify-center text-white font-bold text-lg shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] flex items-center justify-center text-white font-bold text-lg shrink-0">
                   {sellerInitial}
                 </div>
                 <div>
@@ -377,7 +425,7 @@ function OrderConfirmContent() {
               <Button
                 type="button"
                 onClick={handlePayment}
-                disabled={processing}
+                disabled={processing || (maxStock !== undefined && maxStock === 0)}
                 className="w-full h-12 text-base font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
               >
                 {processing ? (

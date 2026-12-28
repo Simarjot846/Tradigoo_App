@@ -1,0 +1,842 @@
+# TRADIGOO — COMPLETE FUNCTIONALITY, COMMERCE EXPERIENCE & UI/UX UPGRADE
+
+## ROLE
+
+Act as a principal software architect, senior Android and full-stack engineer, database architect, AI/RAG engineer, product designer and QA engineer.
+
+You are working on my EXISTING Tradigoo application.
+
+I want you to inspect, repair, improve and complete the existing application based on the requirements below.
+
+This is a real B2B marketplace connecting retailers and wholesalers. It must function as a reliable commerce platform, not as a UI prototype.
+
+**THIS IS AN IMPLEMENTATION TASK, NOT A SUGGESTION TASK.**
+
+You must modify the actual existing project files, implement backend functionality, fix database interactions, improve the interface and verify the results.
+
+Do not merely provide code snippets, recommendations, or a list of changes.
+
+---
+
+# PHASE 1 — AUDIT THE EXISTING APPLICATION
+
+Before changing anything, inspect:
+
+- Existing Android/web application architecture.
+- Retailer and wholesaler interfaces.
+- Product database and product models.
+- Cart implementation.
+- Order creation and order management.
+- Product image upload and storage.
+- Product details screen.
+- Quantity management.
+- Quality confirmation workflow.
+- User profile and account information.
+- Existing Trust Score implementation.
+- AI assistant and current AI API integration.
+- Supabase database, authentication and storage.
+- Existing notification infrastructure.
+- Navigation and shared components.
+
+Identify the root cause of every issue before implementing a fix.
+
+Preserve all existing working functionality.
+
+Do not create a second implementation of an existing feature if the original can be corrected.
+
+Do not use dummy products, fake orders, fake transactions, fabricated user information or simulated backend responses.
+
+# PHASE 2 — FIX THE ADD TO CART FUNCTIONALITY COMPLETELY
+
+<priority>CRITICAL</priority>
+
+The current Add to Cart functionality is not working correctly. Products are not being added to the cart reliably.
+
+This must be treated as a core commerce bug.
+
+### Required functionality
+
+1. When a retailer clicks Add to Cart, the selected product must actually be added to their cart.
+2. The selected quantity must be preserved.
+3. The cart must display the correct product image, name, wholesaler, unit price, selected quantity and subtotal.
+4. The cart must calculate totals correctly.
+5. Adding the same product again must update its quantity rather than create unintended duplicate entries.
+6. Products from different wholesalers must be handled correctly according to the existing order model.
+7. Removing a product must remove the correct cart item.
+8. Updating quantity must immediately update the subtotal and cart total.
+9. The cart badge must reflect the actual cart contents.
+10. Cart contents must persist after navigating between screens.
+11. Cart contents must survive application restarts and authentication session restoration where appropriate.
+12. Different users must never see each other's carts.
+13. Handle unavailable products, insufficient stock, deleted listings and price changes.
+14. Prevent duplicate additions caused by rapid repeated clicks.
+15. Display proper loading, success and error states.
+
+### Backend requirements
+
+Inspect the existing cart schema and backend.
+
+If a persistent cart already exists, repair it.
+
+If a persistent cart does not exist, implement an appropriate database structure with user ownership and suitable constraints.
+
+Use reliable operations and handle concurrent updates safely.
+
+Never show "Added to cart" before the operation actually succeeds.
+
+### Acceptance criteria
+
+A retailer should be able to:
+
+- Add a product.
+- Add the same product again.
+- Change its quantity.
+- Remove it.
+- Leave the screen and return.
+- Restart the application and see the correct cart.
+- Proceed through the existing checkout flow.
+
+All displayed information must match the actual backend state.
+
+# PHASE 3 — MULTIPLE PRODUCT IMAGES AND VIDEOS
+
+<priority>HIGH</priority>
+
+I want wholesalers to be able to upload multiple photos AND videos for every product.
+
+A product should not be restricted to a single image.
+
+### Product media upload
+
+Allow wholesalers to:
+
+- Upload multiple product photographs.
+- Upload one or more product videos.
+- Select multiple files from their device.
+- Preview selected media before publishing.
+- Remove selected media.
+- Reorder media.
+- Choose a primary product image.
+- Add or edit media after product creation.
+
+Support appropriate formats and file-size limits.
+
+Validate file type, size and upload failures.
+
+Show upload progress and useful error messages.
+
+### Product media storage
+
+Use the existing configured backend storage service, such as Supabase Storage if that is what the project already uses.
+
+Store media metadata correctly, including:
+
+- Product ID.
+- Owner ID.
+- File path or storage reference.
+- Media type.
+- Display order.
+- Primary image status.
+- Creation timestamp.
+
+Do not store large video binaries directly inside database rows.
+
+Apply appropriate access policies so wholesalers can manage their own product media and retailers can view publicly permitted product media.
+
+Do not expose private storage credentials.
+
+### Product media display
+
+On the retailer marketplace:
+
+- Show a high-quality primary product image.
+- Support multiple images in a product gallery.
+- Allow swipe navigation.
+- Provide image thumbnails where appropriate.
+- Support video playback inside the product details page.
+- Show clear image/video indicators.
+- Display suitable loading and fallback states.
+
+Media must load from actual stored product files, not fabricated image URLs.
+
+# PHASE 4 — AMAZON-INSPIRED PRODUCT DISCOVERY AND PRODUCT DETAILS
+
+<priority>HIGH</priority>
+
+I want Tradigoo to have a professional product discovery and detail experience inspired by Amazon's usability and product presentation.
+
+Do NOT copy Amazon's branding, assets or exact design.
+
+Create an original Tradigoo experience using its existing navy, gold and white identity.
+
+### Marketplace product cards
+
+Improve the product listing experience.
+
+Every product card should display relevant information such as:
+
+- Primary product photograph.
+- Product name.
+- Product category.
+- Price or price range.
+- Minimum order quantity (MOQ).
+- Wholesaler/business name.
+- Location.
+- Relevant verification information where genuinely available.
+- Stock availability where supported.
+- Add to Cart or View Details action.
+
+Use a clean, consistent product-card layout.
+
+Ensure that cards are responsive and readable on mobile screens.
+
+### Complete product details page
+
+When a retailer clicks a product, open a dedicated product details screen.
+
+This screen should provide:
+
+1. Large product image gallery.
+2. Swipeable additional photographs.
+3. Product videos where available.
+4. Complete product name and description.
+5. Product price and pricing units.
+6. Minimum order quantity.
+7. Available stock.
+8. Quantity selector.
+9. Product category.
+10. Product specifications and attributes.
+11. Available variants, sizes, colours or other options where applicable.
+12. Wholesaler information.
+13. Wholesaler profile access.
+14. Relevant business verification information.
+15. Delivery and fulfilment information where supported.
+16. Add to Cart.
+17. Buy Now or the existing purchase action, if implemented.
+18. Related products from actual backend listings.
+
+Do not display specifications or delivery promises that do not exist in the actual product data.
+
+### Important interaction
+
+The product details page must display the correct product based on the actual product ID.
+
+It must not show the same details for every product.
+
+Product information must remain consistent between the marketplace, details page and cart.
+
+# PHASE 5 — REDESIGN QUANTITY SELECTOR
+
+<priority>HIGH</priority>
+
+The current quantity controls display unwanted shortcuts such as:
+
+- +10
+- +100
+- Other bulk increment shortcuts.
+
+Remove these shortcuts.
+
+I want a simple and professional quantity selector.
+
+### Required design
+
+Display:
+
+[ − ] [ quantity input ] [ + ]
+
+Requirements:
+
+1. The minus button decreases quantity by one.
+2. The plus button increases quantity by one.
+3. The user can manually type the required quantity.
+4. Only valid positive quantities are accepted.
+5. Respect the product's minimum order quantity.
+6. Respect actual available stock.
+7. Handle blank, invalid and excessively large inputs.
+8. Update prices and subtotals correctly.
+9. Prevent values below the allowed minimum.
+10. Use the same consistent quantity component wherever quantity is selected, including product details, cart and checkout.
+
+If the MOQ is greater than one, make the minimum clear and prevent invalid selections.
+
+Do not confuse MOQ with arbitrary +10 or +100 increments.
+
+# PHASE 6 — FIX THE RETAILER "CONFIRM QUALITY" INVALID ERROR
+
+<priority>CRITICAL</priority>
+
+The retailer-side Confirm Quality action currently produces an invalid error.
+
+This must be investigated and corrected.
+
+Do not simply hide the error or bypass validation.
+
+### Required investigation
+
+Trace the complete flow:
+
+- Retailer interface.
+- Confirm Quality button.
+- Input validation.
+- Request payload.
+- Backend function or database operation.
+- Database constraints.
+- User authentication.
+- Order ownership and authorization.
+- Order status transitions.
+- Response handling.
+
+Identify the exact cause of the invalid error.
+
+Possible causes must be investigated rather than assumed:
+
+- Incorrect field name.
+- Incorrect order ID.
+- Incorrect status value.
+- Missing required field.
+- Incorrect payload format.
+- Validation mismatch.
+- Database constraint.
+- Row Level Security.
+- Incorrect retailer ownership check.
+- Incorrect API response handling.
+
+### Correct behaviour
+
+When a retailer confirms product quality:
+
+1. Validate that the order belongs to the authenticated retailer.
+2. Verify that the order is in a state where quality confirmation is allowed.
+3. Apply the existing inspection and confirmation rules.
+4. Submit the correct request to the backend.
+5. Update the order status only after backend confirmation.
+6. Record the appropriate timestamp.
+7. Prevent duplicate confirmation.
+8. Display a genuine success message.
+9. Refresh the order details.
+10. Handle network failures and invalid order states gracefully.
+
+Do not bypass the inspection period or dispute protections.
+
+If the confirmation triggers payment release, use only the actual configured payment/settlement infrastructure. Do not claim money has been released when no such operation occurred.
+
+Test the complete retailer-side workflow.
+
+# PHASE 7 — REBUILD TRADIGOO ASSISTANT AS A STRICT RAG-BASED AI ASSISTANT
+
+<priority>VERY HIGH</priority>
+
+I want the Tradigoo AI Assistant to be RAG-based ONLY.
+
+Do not implement it as a normal chatbot that answers everything using general model knowledge.
+
+Its responses must be grounded in retrieved, approved information.
+
+### RAG architecture
+
+Implement a proper Retrieval-Augmented Generation pipeline:
+
+1. User submits a question.
+2. Query is processed and converted into an appropriate retrieval representation.
+3. Relevant documents or knowledge records are retrieved from the configured knowledge base.
+4. Retrieval results are ranked using the configured retrieval approach.
+5. Relevant context is passed to the language model.
+6. The language model generates a response strictly grounded in that retrieved context.
+7. The assistant returns the answer with appropriate references or source labels where available.
+
+### Knowledge base
+
+Inspect the existing knowledge sources.
+
+The approved knowledge base may include:
+
+- Tradigoo platform documentation.
+- Platform policies.
+- Product and category information.
+- Wholesaler information.
+- Product specifications.
+- Order procedures.
+- Delivery procedures.
+- Escrow and settlement documentation.
+- Inspection and dispute policies.
+- Frequently asked questions.
+- Verified business information.
+- Other approved Tradigoo records.
+
+Use actual data sources, not invented documents.
+
+### Strict grounding rules
+
+The assistant must:
+
+- Answer only when sufficient relevant context is retrieved.
+- Never fabricate product details.
+- Never invent wholesaler information.
+- Never invent prices or stock.
+- Never invent transaction status.
+- Never invent platform policies.
+- Never claim a payment has been made or released without verified data.
+- Never answer unsupported questions using ungrounded model knowledge.
+
+If the retrieved context is insufficient, respond:
+
+"I couldn't find enough verified information in Tradigoo's knowledge base to answer that accurately."
+
+The assistant may ask the user to clarify a question or direct them to the appropriate support channel.
+
+### Important distinction
+
+RAG must not mean merely attaching a few documents to a normal chatbot prompt.
+
+Implement an actual retrieval pipeline with a maintained knowledge base, indexing, retrieval, relevant context injection and source-grounded generation.
+
+Use the existing infrastructure where possible.
+
+If embeddings, vector search, pgvector or another retrieval system already exists, inspect and reuse it.
+
+If not, design and implement the necessary backend components.
+
+Do not expose model API keys in the client application.
+
+### RAG quality
+
+Implement:
+
+- Document ingestion.
+- Chunking.
+- Embeddings.
+- Vector or hybrid retrieval as appropriate.
+- Metadata filtering.
+- Relevance thresholds.
+- Context construction.
+- Grounded response generation.
+- Source references.
+- Error handling.
+- Logging that does not expose sensitive user information.
+
+Ensure retailer and wholesaler information is protected by appropriate authorization and data isolation.
+
+The assistant must never retrieve private business information that the requesting user is not authorized to access.
+
+# PHASE 8 — REDESIGN TRUST PRESENTATION AND SCORING
+
+<priority>HIGH</priority>
+
+The current Trust Score presentation does not look visually appealing.
+
+I want a much cleaner and more premium way to display credibility information.
+
+### Retailer side
+
+Remove the prominent Trust Score card/section from the retailer-facing interface.
+
+Do not display a large numerical Trust Score out of 1000 on the retailer profile or dashboard.
+
+Preserve any backend records that are required by existing business operations.
+
+Do not delete the underlying database fields simply because the retailer-facing display is being removed.
+
+### Wholesaler side
+
+For the wholesaler profile, introduce a more elegant social-profile-inspired credibility presentation.
+
+Use the visual simplicity of profile statistics on social platforms such as Instagram as inspiration, without copying its branding.
+
+For example, display useful statistics in a horizontal profile row:
+
+- Completed Orders.
+- Successful Deliveries.
+- Verified Business status.
+- Other genuine and meaningful business metrics.
+
+Use actual database values.
+
+Do not make a fabricated follower count or present an order count as a follower count.
+
+If a numerical credibility indicator remains necessary, present it in a subtle and attractive way with a clear explanation.
+
+Remove unnecessary large cards, oversized progress bars and decorative elements that make the existing score look cluttered.
+
+# PHASE 9 — TRUST SCORE REWARD RULE
+
+<priority>CRITICAL BUSINESS LOGIC</priority>
+
+I want the scoring/reward rule simplified.
+
+**Award exactly +50 points for each successfully completed order.**
+
+There must be no additional arbitrary points for:
+
+- Creating an account.
+- Uploading products.
+- Adding products to cart.
+- Placing an order.
+- Merely accepting an order.
+- Other incomplete activities.
+
+Only a genuinely completed order qualifies.
+
+### Important implementation requirements
+
+1. Inspect the existing Trust Score ownership and scoring model.
+2. Identify which account or accounts the existing score is intended to reward.
+3. Apply the +50 rule consistently with that ownership model.
+4. Do not invent additional scoring recipients or award the same reward twice.
+5. Award the points only after the backend confirms successful completion.
+6. Ensure the same order can never generate the reward twice.
+7. Use an idempotent backend operation and a unique order-based reward record or equivalent database constraint.
+8. Handle retries, duplicate requests and concurrent status updates.
+9. Store a reliable audit record linking the reward to the completed order.
+10. Do not allow the client to directly manipulate score balances.
+
+If both buyer and seller are intended to receive rewards, make that an explicit business-rule decision rather than silently assuming it.
+
+### Example
+
+Order A is successfully completed:
+
+Reward = +50 points.
+
+The same order is processed again due to a retry:
+
+Reward = 0 additional points.
+
+Another distinct order is successfully completed:
+
+Reward = +50 points.
+
+Do not award points for cancelled, pending, rejected, disputed or otherwise incomplete orders.
+
+Do not award the reward merely because the retailer clicked Confirm Quality unless that action genuinely transitions the order into the defined completed state.
+
+# PHASE 10 — MAJOR USER PROFILE IMPROVEMENT
+
+<priority>HIGH</priority>
+
+Redesign the retailer and wholesaler profiles to feel polished, premium, professional and genuinely useful.
+
+The current profile needs a complete UI/UX improvement.
+
+### Shared profile experience
+
+Include:
+
+- Profile photograph or appropriate avatar.
+- User's actual name.
+- Business name.
+- Account type.
+- Verification status where available.
+- Contact information according to privacy settings.
+- Profile editing.
+- Account settings.
+- Notification preferences.
+- Security settings.
+- Logout.
+
+### Retailer profile
+
+Display appropriate information such as:
+
+- Retailer name.
+- Business name.
+- Business location.
+- Profile completion status.
+- Order history access.
+- Saved or relevant business information where supported.
+- Account verification information where available.
+
+Do not display the prominent Trust Score card on the retailer side.
+
+### Wholesaler profile
+
+Display:
+
+- Business logo or profile photograph.
+- Business name.
+- Location.
+- Genuine verification status.
+- Completed orders.
+- Actual business performance information.
+- Product listings.
+- Business description.
+- Contact options according to permissions.
+- Business profile editing.
+
+### Visual direction
+
+Use:
+
+- Clean profile header.
+- Better typography.
+- Balanced spacing.
+- Premium navy and gold branding.
+- Consistent cards and section layouts.
+- Modern icons.
+- Clearly grouped settings.
+- Responsive mobile design.
+
+Do not make the profile unnecessarily crowded.
+
+All edit actions must update the real backend.
+
+# PHASE 11 — IMPLEMENT A COMPLETE NOTIFICATION SYSTEM
+
+<priority>VERY HIGH</priority>
+
+I want a proper notification system inside Tradigoo.
+
+It should support both retailer and wholesaler accounts.
+
+### Notification types
+
+Implement relevant notifications such as:
+
+**Retailer notifications**
+
+- Order placed.
+- Order accepted.
+- Order rejected.
+- Order dispatched.
+- Order delivered.
+- Delivery confirmation required.
+- Inspection period updates.
+- Quality confirmation.
+- Dispute updates.
+- Relevant product availability updates where supported.
+- Important account updates.
+
+**Wholesaler notifications**
+
+- New order received.
+- Order accepted or rejected.
+- New order cancellation request where supported.
+- Product inventory alerts.
+- Low-stock alerts.
+- Product approval or verification updates where supported.
+- Delivery updates.
+- Quality confirmation.
+- Dispute updates.
+- Important account updates.
+
+### In-app notification centre
+
+Create a dedicated notification screen accessible from a notification bell.
+
+Include:
+
+- Notification list.
+- Notification title.
+- Short description.
+- Timestamp.
+- Read/unread state.
+- Unread count badge.
+- Mark as read.
+- Mark all as read.
+- Appropriate navigation to the related product, order or relevant screen.
+- Empty state.
+- Loading state.
+- Error state.
+
+### Backend
+
+Create or repair the notification database structure.
+
+Each notification must be linked to the correct recipient.
+
+Implement appropriate authentication and database access policies.
+
+Notifications must not be visible to other users.
+
+Use reliable backend event triggers or server-side operations where possible.
+
+Do not generate duplicate notifications for the same event.
+
+### Push notifications
+
+If the project infrastructure supports it, implement Android push notifications using Firebase Cloud Messaging or the existing configured notification provider.
+
+Include:
+
+- Device token registration.
+- Secure token storage.
+- Token refresh handling.
+- Notification permissions.
+- Foreground notification handling.
+- Background notification handling.
+- Notification tap navigation.
+- Logout/device token cleanup as appropriate.
+
+Do not claim push notifications work if only an in-app notification screen has been implemented.
+
+If Firebase or another external service needs configuration, identify the exact setup required.
+
+# PHASE 12 — GLOBAL UI/UX AND MOBILE RESPONSIVENESS
+
+All the above features must fit into a coherent mobile experience.
+
+Ensure:
+
+- No excessive white space.
+- No broken header or duplicated logo strip.
+- No clipped product cards.
+- No horizontal overflow.
+- No overlapping bottom navigation.
+- No oversized assistant panel.
+- No hidden form inputs.
+- Correct Android keyboard handling.
+- Correct system safe areas.
+- Smooth screen transitions.
+- Consistent loading states.
+- Accessible touch targets.
+- Proper typography.
+- Consistent colours and spacing.
+
+The app must be properly usable on real Android phones.
+
+# PHASE 13 — SECURITY AND DATA INTEGRITY
+
+Do not compromise backend security to make the features work.
+
+Verify:
+
+- Authentication.
+- User ownership.
+- Role-based access.
+- Supabase Row Level Security, if applicable.
+- Product media permissions.
+- Cart isolation.
+- Order authorization.
+- Notification isolation.
+- RAG knowledge access.
+- Secure backend API calls.
+- Server-side reward calculations.
+- Validation of all user inputs.
+
+Never put private API keys, database service-role credentials or secret tokens inside the Android client.
+
+Never expose one business's private data to another business.
+
+# PHASE 14 — TESTING AND ACCEPTANCE
+
+Do not declare completion just because the code was generated.
+
+Test the following real workflows.
+
+### Cart
+
+- Add product.
+- Add same product again.
+- Increase quantity.
+- Decrease quantity.
+- Manually enter quantity.
+- Remove product.
+- Restart app.
+- Verify cart persistence.
+
+### Product media
+
+- Upload multiple images.
+- Upload videos.
+- Reorder media.
+- Remove media.
+- View gallery as retailer.
+- Play product video.
+
+### Product details
+
+- Open different products.
+- Verify correct product data.
+- Verify gallery.
+- Verify specifications.
+- Verify MOQ and quantity.
+- Add to cart.
+
+### Quality confirmation
+
+- Complete the actual retailer-side confirmation flow.
+- Verify backend status.
+- Verify invalid requests are handled correctly.
+- Verify duplicate confirmation cannot corrupt the order.
+
+### RAG assistant
+
+- Ask a question supported by the knowledge base.
+- Verify retrieved context.
+- Ask an unsupported question.
+- Verify that it refuses to invent an answer.
+- Verify source grounding.
+- Verify role-based data access.
+
+### Rewards
+
+- Complete one eligible order.
+- Verify exactly +50 points.
+- Retry the same event.
+- Verify no duplicate reward.
+- Complete another eligible order.
+- Verify another +50 points.
+
+### Notifications
+
+- Trigger an actual order event.
+- Verify the correct recipient receives the notification.
+- Mark it as read.
+- Open the associated order.
+- Verify user isolation.
+
+### Profiles
+
+- Edit profile details.
+- Verify persistence.
+- Verify role-specific profile display.
+- Verify the retailer does not see the prominent Trust Score section.
+
+Run appropriate build and test commands.
+
+Report which tests actually passed, failed or could not be executed.
+
+# FINAL EXECUTION INSTRUCTIONS
+
+Work in the existing project.
+
+Follow this order:
+
+1. Audit the current implementation.
+2. Fix cart and order-related data integrity.
+3. Implement multiple product media uploads.
+4. Improve marketplace and product details.
+5. Replace quantity shortcuts with a proper selector.
+6. Fix retailer quality confirmation.
+7. Implement the RAG-only assistant.
+8. Redesign credibility presentation and scoring.
+9. Improve profiles.
+10. Implement notifications.
+11. Complete mobile UI/UX refinements.
+12. Run builds and tests.
+
+Do not stop after auditing.
+
+Do not replace the whole project.
+
+Do not use mock implementations to claim completion.
+
+If the project is too large to modify in one pass, complete the work in manageable batches, preserve all changes and continue until every requirement is addressed.
+
+If a feature needs a missing external service or database migration, explain the dependency and implement the remaining work without fabricating functionality.
+
+## FINAL REPORT
+
+Provide:
+
+1. Root cause of each original issue.
+2. Exact files modified.
+3. Backend/database changes.
+4. Features implemented.
+5. Security changes.
+6. Tests actually executed.
+7. Build results.
+8. Remaining external configuration requirements.
+9. Any incomplete features and why.
+
+**MY EXPECTATION: I want a genuinely functional, polished Tradigoo B2B marketplace. Every button, quantity control, product interaction, cart operation, order workflow, assistant and notification must work with the actual application architecture and backend.**

@@ -28,7 +28,6 @@ import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.Order
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.User
-import com.tradigoo.app.ui.components.GreenScoreMeter
 import com.tradigoo.app.ui.components.ProductThumbnail
 import com.tradigoo.app.ui.components.formatInr
 import com.tradigoo.app.ui.theme.*
@@ -197,17 +196,44 @@ fun RetailerHomeScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Live Trust Rating Card
-        val hasTrustData = trustScore?.hasEnoughData ?: ((user?.totalOrders ?: 0) >= 3)
-        GreenScoreMeter(
-            score = trustScore?.score ?: if (hasTrustData) user?.trustScore else null,
-            hasEnoughData = hasTrustData,
-            badgeText = trustScore?.label,
-            subtitleText = trustScore?.explanation,
-            label = "Retailer Trust & Reliability Rating"
-        )
+        // Clean GST & Sourcing Assurance Strip (No Trust Score /1000 for Retailers)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = TradigooSurface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (user?.gstVerified == true) "GST Verified Buyer" else "Complete GST Setup",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooTextPrimary
+                    )
+                    Text(
+                        text = "24-hour inspection escrow protects every wholesale shipment.",
+                        fontSize = 12.sp,
+                        color = TradigooTextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Default.VerifiedUser,
+                    contentDescription = null,
+                    tint = if (user?.gstVerified == true) TradigooEmerald else TradigooGoldDark,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Categories Section
         Row(

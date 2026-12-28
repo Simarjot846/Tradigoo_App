@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
+import { normalizeOrderState } from '@/lib/order-state-machine';
+import { emitOrderNotifications } from '@/lib/notifications';
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,7 +20,7 @@ export async function POST(request: NextRequest) {
     const admin = createServiceClient();
     const { data: order, error: orderErr } = await admin
       .from('orders')
-      .select('*')
+      .select('*, product:products(name)')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -30,8 +32,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const normalizedStatus = String(order.status || '').trim().toLowerCase();
-    const allowedStates = ['payment_in_escrow', 'shipped', 'courier_verified', 'delivered', 'inspection', 'inspection_pending'];
+    const normalizedStatus = normalizeOrderState(order.status);
+    const allowedStates = ['payment_in_escrow', 'shipped', 'courier_verified', 'delivered', 'inspection'];
     if (!allowedStates.includes(normalizedStatus)) {
       return NextResponse.json(
         { error: `Disputes cannot be raised when order is ${order.status}.` },
@@ -65,6 +67,18 @@ export async function POST(request: NextRequest) {
       .eq('id', orderId);
 
     if (updateError) throw updateError;
+
+    await emitOrderNotifications(
+      'disputed',
+      {
+        id: order.id,
+        buyer_id: order.buyer_id,
+        seller_id: order.seller_id,
+        product_name: (order as any)?.product?.name || null,
+      },
+      { reason: cleanReason },
+      admin
+    );
 
     return NextResponse.json({
       success: true,

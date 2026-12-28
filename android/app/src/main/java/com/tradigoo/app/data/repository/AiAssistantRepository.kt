@@ -9,6 +9,12 @@ import com.tradigoo.app.domain.model.Resource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+data class AiAssistantAnswer(
+    val reply: String,
+    val grounded: Boolean,
+    val sources: List<String> = emptyList()
+)
+
 class AiAssistantRepository(private val context: Context) {
 
     private val api = RetrofitClient.getApiService(context)
@@ -17,14 +23,33 @@ class AiAssistantRepository(private val context: Context) {
     suspend fun askAssistant(
         prompt: String,
         history: List<ApiChatHistoryItem> = emptyList()
-    ): Resource<String> = withContext(Dispatchers.IO) {
+    ): Resource<AiAssistantAnswer> = withContext(Dispatchers.IO) {
         try {
             val response = api.askChat(ApiChatRequest(message = prompt.trim(), history = history))
             val body = response.body()
             if (response.isSuccessful && body != null) {
                 val answer = body.reply ?: body.recommendation
-                    ?: "I am here to assist with your B2B trade, escrow, and order questions."
-                Resource.Success(answer)
+                    ?: "I couldn't find enough verified information in Tradigoo's knowledge base to answer that accurately."
+                val sourceLabels = body.sources
+                    ?.mapNotNull { src ->
+                        val title = src.title?.takeIf { it.isNotBlank() }
+                        val section = src.section?.takeIf { it.isNotBlank() }
+                        when {
+                            title != null && section != null -> "$title — $section"
+                            title != null -> title
+                            section != null -> section
+                            else -> null
+                        }
+                    }
+                    ?.distinct()
+                    ?: emptyList()
+                Resource.Success(
+                    AiAssistantAnswer(
+                        reply = answer,
+                        grounded = body.grounded ?: sourceLabels.isNotEmpty(),
+                        sources = sourceLabels
+                    )
+                )
             } else {
                 val err = body?.error ?: extractErrorMessage(response.errorBody()?.string())
                     ?: "Assistant service temporarily unavailable"

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.TaxCalculator
 import com.tradigoo.app.ui.components.ProductThumbnail
+import com.tradigoo.app.ui.components.TradigooQuantitySelector
 import com.tradigoo.app.ui.components.formatInr
 import com.tradigoo.app.ui.theme.*
 
@@ -517,49 +518,12 @@ fun RetailerMarketplaceScreen(
                     Text(text = "Select Quantity (${prod.unit}):", fontSize = 13.sp, color = TradigooTextSecondary)
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedButton(
-                            onClick = { orderQuantity = (orderQuantity - 10).coerceAtLeast(moq) },
-                            contentPadding = PaddingValues(horizontal = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("-10", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
-
-                        OutlinedButton(
-                            onClick = { orderQuantity = (orderQuantity - 1).coerceAtLeast(moq) },
-                            contentPadding = PaddingValues(horizontal = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("-1", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
-
-                        Text(
-                            text = "$orderQuantity ${prod.unit}",
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooTextPrimary,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-
-                        OutlinedButton(
-                            onClick = { orderQuantity += 1 },
-                            contentPadding = PaddingValues(horizontal = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("+1", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
-
-                        OutlinedButton(
-                            onClick = { orderQuantity += 10 },
-                            contentPadding = PaddingValues(horizontal = 6.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("+10", fontSize = 11.5.sp, maxLines = 1, softWrap = false) }
-                    }
+                    TradigooQuantitySelector(
+                        quantity = orderQuantity,
+                        min = moq,
+                        unit = prod.unit,
+                        onQuantityChange = { orderQuantity = it }
+                    )
 
                     Spacer(modifier = Modifier.height(14.dp))
 

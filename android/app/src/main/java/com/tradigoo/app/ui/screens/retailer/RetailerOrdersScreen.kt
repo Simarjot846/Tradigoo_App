@@ -336,7 +336,7 @@ fun RetailerOrdersScreen(
                                     OrderNoticeBox(
                                         bg = TradigooEmeraldBg,
                                         textColor = TradigooEmeraldDark,
-                                        text = "Quality approved and escrow payout released to supplier."
+                                        text = "Quality confirmed and order completed. Settlement status is tracked by Tradigoo Escrow."
                                     )
                                 }
                                 else -> {

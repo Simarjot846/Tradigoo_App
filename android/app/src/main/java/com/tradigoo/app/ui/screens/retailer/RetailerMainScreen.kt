@@ -19,6 +19,7 @@ import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
 import com.tradigoo.app.ui.components.TradigooTopBar
 import com.tradigoo.app.ui.navigation.RetailerTab
+import com.tradigoo.app.ui.screens.notifications.NotificationsScreen
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -31,6 +32,7 @@ fun RetailerMainScreen(
     val uiState by viewModel.uiState.collectAsState()
     var selectedTab by remember { mutableStateOf<RetailerTab>(RetailerTab.Home) }
     var showAiAssistant by remember { mutableStateOf(false) }
+    var showNotifications by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val cartCount = uiState.cartItems.size
@@ -83,6 +85,11 @@ fun RetailerMainScreen(
                     userRole = UserRole.RETAILER,
                     cartCount = cartCount,
                     onCartClick = { selectedTab = RetailerTab.Cart },
+                    unreadNotificationCount = uiState.unreadNotificationCount,
+                    onNotificationsClick = {
+                        viewModel.loadNotifications()
+                        showNotifications = true
+                    },
                     userInitials = uiState.user?.name ?: "RP",
                     onProfileClick = { selectedTab = RetailerTab.Profile },
                     applyStatusBarInsets = !isPreview
@@ -282,6 +289,22 @@ fun RetailerMainScreen(
         TradigooAiAssistantDialog(
             role = UserRole.RETAILER,
             onDismiss = { showAiAssistant = false }
+        )
+    }
+
+    if (showNotifications) {
+        NotificationsScreen(
+            notifications = uiState.notifications,
+            unreadCount = uiState.unreadNotificationCount,
+            isLoading = uiState.isLoading,
+            onBack = { showNotifications = false },
+            onRefresh = { viewModel.loadNotifications() },
+            onMarkRead = { viewModel.markNotificationRead(it) },
+            onMarkAllRead = { viewModel.markAllNotificationsRead() },
+            onOpenOrder = {
+                showNotifications = false
+                selectedTab = RetailerTab.Orders
+            }
         )
     }
 }

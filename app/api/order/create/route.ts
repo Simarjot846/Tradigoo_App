@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
 import { calculateItemPricing } from '@/lib/tax';
+import { emitOrderNotifications, createNotification } from '@/lib/notifications';
+
+const MAX_ORDER_QTY = 1_000_000;
 
 export async function POST(req: Request) {
   try {
@@ -21,13 +24,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Valid product_id is required.' }, { status: 400 });
     }
 
-    const { data: product, error: prodError } = await supabase
+    let prodRes = await supabase
       .from('products')
-      .select('id, name, category, base_price, min_order_quantity, seller_id, is_active')
+      .select('id, name, category, base_price, min_order_quantity, stock_quantity, low_stock_threshold, seller_id, is_active')
       .eq('id', product_id)
       .maybeSingle();
 
-    if (prodError || !product) {
+    if (prodRes.error && String(prodRes.error.message || '').toLowerCase().includes('stock_quantity')) {
+      prodRes = await supabase
+        .from('products')
+        .select('id, name, category, base_price, min_order_quantity, seller_id, is_active')
+        .eq('id', product_id)
+        .maybeSingle() as any;
+    }
+
+    const product = prodRes.data as any;
+    if (prodRes.error || !product) {
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
     if (!product.is_active) {
@@ -39,9 +51,17 @@ export async function POST(req: Request) {
 
     const qty = Math.floor(Number(quantity) || 0);
     const moq = Math.max(1, Number(product.min_order_quantity || 1));
-    if (qty < moq) {
+    if (qty < moq || qty > MAX_ORDER_QTY) {
       return NextResponse.json(
-        { error: `Quantity must meet minimum order quantity (${moq}).` },
+        { error: `Quantity must be between ${moq} and ${MAX_ORDER_QTY.toLocaleString('en-IN')}.` },
+        { status: 400 }
+      );
+    }
+
+    const hasStockCol = typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity);
+    if (hasStockCol && qty > product.stock_quantity) {
+      return NextResponse.json(
+        { error: `Only ${product.stock_quantity} unit(s) available in stock.` },
         { status: 400 }
       );
     }
@@ -70,6 +90,44 @@ export async function POST(req: Request) {
       console.error('Server-side Order Create Error:', error);
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+
+    if (hasStockCol) {
+      const nextStock = Math.max(0, Math.floor(product.stock_quantity) - qty);
+      await supabase
+        .from('products')
+        .update({ stock_quantity: nextStock, updated_at: new Date().toISOString() })
+        .eq('id', product.id);
+
+      const threshold = Number(product.low_stock_threshold ?? 10);
+      if (nextStock <= threshold) {
+        await createNotification(
+          {
+            recipientId: resolvedSellerId,
+            recipientRole: 'wholesaler',
+            type: 'low_stock',
+            title: `Low Stock Alert: ${product.name}`,
+            message: `Only ${nextStock} unit(s) remain in stock after Order #${String(order.id).slice(0, 8).toUpperCase()}.`,
+            entityType: 'product',
+            entityId: product.id,
+            dedupeKey: `low_stock:${product.id}:${nextStock}`,
+          },
+          supabase
+        );
+      }
+    }
+
+    await emitOrderNotifications(
+      'placed',
+      {
+        id: order.id,
+        buyer_id,
+        seller_id: resolvedSellerId,
+        total_amount: pricing.totalAmount,
+        product_name: product.name,
+      },
+      undefined,
+      supabase
+    );
 
     return NextResponse.json(order);
   } catch (error: any) {

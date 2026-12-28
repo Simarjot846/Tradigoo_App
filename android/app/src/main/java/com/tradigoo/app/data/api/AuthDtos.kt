@@ -135,7 +135,10 @@ data class ApiProduct(
     @SerializedName("batch_number") val batchNumber: String? = null,
     @SerializedName("expiry_date") val expiryDate: String? = null,
     @SerializedName("seller_id") val sellerId: String? = null,
-    @SerializedName("seller") val seller: ApiNestedProfile? = null
+    @SerializedName("seller") val seller: ApiNestedProfile? = null,
+    @SerializedName("stock_quantity") val stockQuantity: Int? = null,
+    @SerializedName("media_count") val mediaCount: Int? = null,
+    @SerializedName("has_video") val hasVideo: Boolean? = null
 )
 
 data class ApiCreateProductRequest(
@@ -372,10 +375,48 @@ data class ApiAiQueryRequest(
     @SerializedName("role") val role: String = "retailer"
 )
 
+data class ApiAiSource(
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("section") val section: String? = null
+)
+
 data class ApiAiQueryResponse(
     @SerializedName("recommendation") val recommendation: String? = null,
     @SerializedName("reply") val reply: String? = null,
+    @SerializedName("grounded") val grounded: Boolean? = null,
+    @SerializedName("sources") val sources: List<ApiAiSource>? = null,
     @SerializedName("provider") val provider: String? = null,
     @SerializedName("model") val model: String? = null,
+    @SerializedName("error") val error: String? = null
+)
+
+// Notifications DTOs
+data class ApiNotificationItem(
+    @SerializedName("id") val id: String,
+    @SerializedName("type") val type: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("message") val message: String,
+    @SerializedName("entity_type") val entityType: String? = null,
+    @SerializedName("entity_id") val entityId: String? = null,
+    @SerializedName("is_read") val isRead: Boolean = false,
+    @SerializedName("read_at") val readAt: String? = null,
+    @SerializedName("created_at") val createdAt: String = ""
+)
+
+data class ApiNotificationsResponse(
+    @SerializedName("notifications") val notifications: List<ApiNotificationItem>? = null,
+    @SerializedName("unreadCount") val unreadCount: Int? = 0,
+    @SerializedName("migrationPending") val migrationPending: Boolean? = false,
+    @SerializedName("error") val error: String? = null
+)
+
+data class ConfirmQualityResponse(
+    @SerializedName("success") val success: Boolean? = null,
+    @SerializedName("alreadyCompleted") val alreadyCompleted: Boolean? = false,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("escrowReleaseStatus") val escrowReleaseStatus: String? = null,
+    @SerializedName("rewardAwarded") val rewardAwarded: Boolean? = false,
+    @SerializedName("rewardPoints") val rewardPoints: Int? = 0,
     @SerializedName("error") val error: String? = null
 )

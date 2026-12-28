@@ -10,7 +10,7 @@ import { authFetch } from '@/lib/auth-fetch';
 import { createClient } from '@/lib/supabase-client';
 import { Button } from '@/components/ui/button';
 import { ProductImage } from '@/components/ui/product-image';
-import { TrustScoreCard } from '@/components/ui/trust-score-card';
+import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
 import { ProductFormDialog } from '@/components/inventory/product-form-dialog';
 import {
   Table,
@@ -481,31 +481,44 @@ export function SellerDashboard() {
             </div>
           </div>
 
-          {/* Right Sidebar: Trust Score + Quick Links */}
+          {/* Right Sidebar: Business Credibility + Quick Links */}
           <div className="space-y-5">
-            <TrustScoreCard
-              trustScore={user?.trust_score}
-              gstVerified={user?.gst_verified}
-              totalOrders={user?.total_orders}
-              successfulOrders={user?.successful_orders}
-              disputedOrders={user?.disputed_orders}
-              isLowTrust={user?.is_low_trust}
-              businessName={user?.business_name}
-            />
+            <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Business Credibility
+                </h3>
+                <Link
+                  href="/profile?tab=trust"
+                  className="text-xs font-semibold text-[#1E3A8A] dark:text-blue-400 hover:underline"
+                >
+                  Details →
+                </Link>
+              </div>
+              <WholesalerCredibilityRow
+                completedOrders={Math.max(
+                  orders.filter((o) => String(o?.status || '').toLowerCase() === 'completed').length,
+                  Number(user?.successful_orders || 0)
+                )}
+                activeListings={stats.activeSkus}
+                gstVerified={user?.gst_verified}
+                compact
+              />
+            </div>
 
             {!user?.gst_verified && (
-              <div className="rounded-2xl bg-gradient-to-br from-blue-700 to-purple-700 text-white p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-100">
+              <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white p-5 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-400">
                   <ShieldCheck className="w-4 h-4" />
                   Compliance Priority
                 </div>
-                <h3 className="text-base font-bold">Verify GST to Unlock Buyer Trust</h3>
+                <h3 className="text-base font-bold">Verify GST to Build Buyer Confidence</h3>
                 <p className="text-xs text-blue-100 leading-relaxed">
                   Retailers filter by GST-verified suppliers in the marketplace. Submit your GSTIN for review.
                 </p>
                 <Button
                   onClick={() => router.push('/profile?tab=trust')}
-                  className="w-full bg-white text-blue-800 hover:bg-blue-50 font-semibold text-xs"
+                  className="w-full bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold text-xs"
                 >
                   Complete GST Verification <ArrowUpRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
@@ -542,7 +555,7 @@ export function SellerDashboard() {
                 className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-zinc-950 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors text-left"
               >
                 <span className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-zinc-200">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Trust &amp; GST Settings
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Credibility &amp; GST
                 </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
               </button>

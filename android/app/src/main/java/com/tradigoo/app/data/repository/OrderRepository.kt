@@ -88,6 +88,24 @@ class OrderRepository(private val context: Context) {
         }
     }
 
+    suspend fun confirmOrderQuality(orderId: String): Resource<String> = withContext(Dispatchers.IO) {
+        try {
+            val response = api.confirmOrderQuality(orderId)
+            val body = response.body()
+            if (response.isSuccessful && (body?.success != false)) {
+                val baseMsg = body?.message ?: "Quality confirmed and order marked completed."
+                val rewardNote = if (body?.rewardAwarded == true) {
+                    " +${body.rewardPoints ?: 50} credibility pts awarded to supplier."
+                } else ""
+                Resource.Success(baseMsg + rewardNote)
+            } else {
+                Resource.Error(body?.error ?: extractErrorMessage(response.errorBody()?.string()) ?: "Could not confirm order quality")
+            }
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Network error confirming quality", e)
+        }
+    }
+
     suspend fun uploadDisputeEvidence(orderId: String, uri: Uri): Resource<String> = withContext(Dispatchers.IO) {
         try {
             val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"

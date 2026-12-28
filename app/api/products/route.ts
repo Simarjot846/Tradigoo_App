@@ -4,6 +4,31 @@ import { getAuthenticatedSession } from '@/lib/server-auth';
 
 export const dynamic = 'force-dynamic';
 
+function buildFallbackMedia(product: any) {
+  if (Array.isArray(product?.media) && product.media.length > 0) {
+    return [...product.media].sort((a: any, b: any) => {
+      if (Boolean(b.is_primary) !== Boolean(a.is_primary)) {
+        return Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary));
+      }
+      return Number(a.display_order || 0) - Number(b.display_order || 0);
+    });
+  }
+  if (product?.image_url) {
+    return [
+      {
+        id: `legacy-${product.id}`,
+        product_id: product.id,
+        public_url: product.image_url,
+        media_type: 'image',
+        mime_type: 'image/jpeg',
+        display_order: 0,
+        is_primary: true,
+      },
+    ];
+  }
+  return [];
+}
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -17,64 +42,63 @@ export async function GET(req: Request) {
     const verifiedOnly = searchParams.get('verifiedOnly') === 'true';
     const sellerId = searchParams.get('sellerId')?.trim();
     const includeInactive = searchParams.get('includeInactive') === 'true';
+    const excludeId = searchParams.get('excludeId')?.trim();
 
     const supabase = createServiceClient();
-    let query = supabase
-      .from('products')
-      .select(`
-        id,
-        seller_id,
-        name,
-        category,
-        base_price,
-        unit,
-        min_order_quantity,
-        image_url,
-        description,
-        demand_level,
-        demand_score,
-        expected_margin,
-        supplier_count,
-        is_active,
-        batch_number,
-        expiry_date,
-        created_at,
-        updated_at,
-        seller:profiles!seller_id (
-          id,
-          name,
-          business_name,
-          location,
-          trust_score,
-          gst_verified,
-          is_low_trust,
-          years_in_business
-        )
-      `);
 
-    if (!includeInactive) {
-      query = query.eq('is_active', true);
+    const EXTENDED_SELECT = `
+      id, seller_id, name, category, base_price, unit, min_order_quantity,
+      stock_quantity, low_stock_threshold, specifications, variants,
+      image_url, description, demand_level, demand_score, expected_margin,
+      supplier_count, is_active, batch_number, expiry_date, created_at, updated_at,
+      seller:profiles!seller_id (
+        id, name, business_name, location, trust_score, gst_verified,
+        is_low_trust, years_in_business, successful_orders
+      ),
+      media:product_media (
+        id, product_id, public_url, storage_path, media_type, mime_type,
+        file_size, display_order, is_primary
+      )
+    `;
+
+    const LEGACY_SELECT = `
+      id, seller_id, name, category, base_price, unit, min_order_quantity,
+      image_url, description, demand_level, demand_score, expected_margin,
+      supplier_count, is_active, batch_number, expiry_date, created_at, updated_at,
+      seller:profiles!seller_id (
+        id, name, business_name, location, trust_score, gst_verified,
+        is_low_trust, years_in_business, successful_orders
+      )
+    `;
+
+    const runQuery = (withExtendedFields: boolean): Promise<{ data: any; error: any }> => {
+      const selectCols: string = withExtendedFields ? EXTENDED_SELECT : LEGACY_SELECT;
+      let query: any = (supabase as any).from('products').select(selectCols);
+
+      if (!includeInactive) query = query.eq('is_active', true);
+      if (sellerId) query = query.eq('seller_id', sellerId);
+      if (excludeId) query = query.neq('id', excludeId);
+      if (category && category.toLowerCase() !== 'all') query = query.ilike('category', category);
+      if (!isNaN(minPrice) && minPrice > 0) query = query.gte('base_price', minPrice);
+      if (!isNaN(maxPrice) && maxPrice > 0) query = query.lte('base_price', maxPrice);
+      return query;
+    };
+
+    let result = await runQuery(true);
+    if (result.error) {
+      result = (await runQuery(false)) as any;
     }
+    if (result.error) throw result.error;
 
-    if (sellerId) {
-      query = query.eq('seller_id', sellerId);
-    }
-
-    if (category && category.toLowerCase() !== 'all') {
-      query = query.ilike('category', category);
-    }
-
-    if (!isNaN(minPrice) && minPrice > 0) {
-      query = query.gte('base_price', minPrice);
-    }
-    if (!isNaN(maxPrice) && maxPrice > 0) {
-      query = query.lte('base_price', maxPrice);
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    let items = (data || []) as any[];
+    let items = ((result.data || []) as any[]).map((p) => {
+      const media = buildFallbackMedia(p);
+      return {
+        ...p,
+        media,
+        media_count: media.length,
+        has_video: media.some((m: any) => m.media_type === 'video'),
+      };
+    });
 
     if (verifiedOnly) {
       items = items.filter((p) => Boolean(p.seller?.gst_verified));
@@ -112,7 +136,9 @@ export async function GET(req: Request) {
         items.sort((a, b) => Number(a.min_order_quantity) - Number(b.min_order_quantity));
         break;
       case 'trust':
-        items.sort((a, b) => Number(b.seller?.trust_score || 0) - Number(a.seller?.trust_score || 0));
+        items.sort(
+          (a, b) => Number(b.seller?.successful_orders || 0) - Number(a.seller?.successful_orders || 0)
+        );
         break;
       case 'relevance':
       default:
@@ -150,9 +176,13 @@ export async function POST(req: Request) {
       unit = 'kg',
       min_order_quantity,
       minOrderQuantity,
+      stock_quantity,
+      specifications,
+      variants,
       description = '',
       image_url,
       imageUrl,
+      media,
       batch_number,
       expiry_date,
       is_active,
@@ -175,6 +205,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Minimum order quantity must be at least 1.' }, { status: 400 });
     }
 
+    const mediaList: any[] = Array.isArray(media) ? media : [];
+    const primaryImageUrl =
+      mediaList.find((m) => m.media_type !== 'video' && m.is_primary)?.public_url ||
+      mediaList.find((m) => m.media_type !== 'video')?.public_url ||
+      image_url ||
+      imageUrl ||
+      null;
+
     const targetSellerId =
       session.role === 'founder' && seller_id && typeof seller_id === 'string'
         ? seller_id
@@ -182,14 +220,14 @@ export async function POST(req: Request) {
 
     const supabaseAdmin = createServiceClient();
 
-    const newProduct = {
+    const basePayload: Record<string, any> = {
       name: name.trim(),
       category: category.trim(),
       base_price: Math.round(price * 100) / 100,
       unit: (unit || 'kg').toString().trim() || 'kg',
       min_order_quantity: Math.floor(moq),
       description: (description || '').toString().trim(),
-      image_url: image_url || imageUrl || null,
+      image_url: primaryImageUrl,
       seller_id: targetSellerId,
       batch_number: batch_number ? String(batch_number).trim() : null,
       expiry_date: expiry_date ? String(expiry_date).trim() : null,
@@ -200,29 +238,80 @@ export async function POST(req: Request) {
       is_active: is_active !== undefined ? Boolean(is_active) : true,
     };
 
-    const { data, error } = await supabaseAdmin
+    const extendedPayload: Record<string, any> = { ...basePayload };
+    if (stock_quantity !== undefined && Number.isFinite(Number(stock_quantity))) {
+      extendedPayload.stock_quantity = Math.max(0, Math.floor(Number(stock_quantity)));
+    }
+    if (specifications && typeof specifications === 'object' && !Array.isArray(specifications)) {
+      extendedPayload.specifications = specifications;
+    }
+    if (Array.isArray(variants)) {
+      extendedPayload.variants = variants;
+    }
+
+    let insertRes = await supabaseAdmin
       .from('products')
-      .insert([newProduct])
+      .insert([extendedPayload])
       .select(`
         *,
         seller:profiles!seller_id (
-          id,
-          name,
-          business_name,
-          location,
-          trust_score,
-          gst_verified,
-          is_low_trust
+          id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
         )
       `)
       .single();
 
-    if (error) {
-      console.error('Database insert product error:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Graceful retry if extended columns aren't migrated yet
+    if (insertRes.error) {
+      const msg = String(insertRes.error.message || '').toLowerCase();
+      if (msg.includes('stock_quantity') || msg.includes('specifications') || msg.includes('variants')) {
+        insertRes = await supabaseAdmin
+          .from('products')
+          .insert([basePayload])
+          .select(`
+            *,
+            seller:profiles!seller_id (
+              id, name, business_name, location, trust_score, gst_verified, is_low_trust, successful_orders
+            )
+          `)
+          .single();
+      }
     }
 
-    return NextResponse.json(data, { status: 201 });
+    if (insertRes.error || !insertRes.data) {
+      console.error('Database insert product error:', insertRes.error);
+      return NextResponse.json(
+        { error: insertRes.error?.message || 'Failed to create product' },
+        { status: 500 }
+      );
+    }
+
+    const createdProduct = insertRes.data as any;
+
+    // Persist media records when provided
+    if (mediaList.length > 0) {
+      const mediaRows = mediaList
+        .map((m, idx) => ({
+          product_id: createdProduct.id,
+          owner_id: targetSellerId,
+          storage_path: String(m.storage_path || m.path || ''),
+          public_url: String(m.public_url || m.url || ''),
+          media_type: m.media_type === 'video' ? 'video' : 'image',
+          mime_type: String(m.mime_type || (m.media_type === 'video' ? 'video/mp4' : 'image/jpeg')),
+          file_size: Math.max(0, Math.floor(Number(m.file_size || 0))),
+          display_order: Math.max(0, Math.floor(Number(m.display_order ?? idx))),
+          is_primary: Boolean(m.is_primary),
+        }))
+        .filter((r) => r.public_url.startsWith('http'));
+
+      if (mediaRows.length > 0) {
+        await supabaseAdmin.from('product_media').insert(mediaRows);
+      }
+    }
+
+    return NextResponse.json(
+      { ...createdProduct, media: mediaList.length > 0 ? mediaList : buildFallbackMedia(createdProduct) },
+      { status: 201 }
+    );
   } catch (error: any) {
     console.error('Products API POST error:', error);
     return NextResponse.json({ error: error.message || 'Failed to create product' }, { status: 500 });

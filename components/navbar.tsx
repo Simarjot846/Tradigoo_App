@@ -25,6 +25,7 @@ import {
   Store,
   Building2,
   Award,
+  Bell,
 } from 'lucide-react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -35,40 +36,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useState, useEffect } from 'react';
-
-function getTrustTierStyles(score: number) {
-  if (score >= 750) {
-    return {
-      label: 'Premier',
-      badgeClass:
-        'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300/80 dark:border-amber-500/30 hover:bg-amber-100/80',
-      iconClass: 'text-amber-600 dark:text-amber-400',
-    };
-  }
-  if (score >= 550) {
-    return {
-      label: 'Verified',
-      badgeClass:
-        'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-500/30 hover:bg-emerald-100/80',
-      iconClass: 'text-emerald-600 dark:text-emerald-400',
-    };
-  }
-  if (score >= 400) {
-    return {
-      label: 'Standard',
-      badgeClass:
-        'bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-500/30 hover:bg-blue-100/80',
-      iconClass: 'text-blue-600 dark:text-blue-400',
-    };
-  }
-  return {
-    label: 'Watch',
-    badgeClass:
-      'bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100/80',
-    iconClass: 'text-rose-600 dark:text-rose-400',
-  };
-}
+import { useState, useEffect, useCallback } from 'react';
+import { authFetch } from '@/lib/auth-fetch';
 
 export function Navbar() {
   const { user, loading, signOut } = useAuth();
@@ -80,6 +49,23 @@ export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  const fetchUnreadCount = useCallback(async () => {
+    if (!user?.id) {
+      setUnreadNotifications(0);
+      return;
+    }
+    try {
+      const res = await authFetch('/api/notifications?limit=1', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setUnreadNotifications(typeof data.unreadCount === 'number' ? data.unreadCount : 0);
+      }
+    } catch {
+      // Non-blocking badge fetch
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     setMounted(true);
@@ -96,6 +82,21 @@ export function Navbar() {
     setIsMobileSearchOpen(false);
   }, [pathname, searchParams]);
 
+  useEffect(() => {
+    if (!user?.id) {
+      setUnreadNotifications(0);
+      return;
+    }
+    fetchUnreadCount();
+    const interval = setInterval(fetchUnreadCount, 30000);
+    const handleRefresh = () => fetchUnreadCount();
+    window.addEventListener('tradigoo:notifications-updated', handleRefresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('tradigoo:notifications-updated', handleRefresh);
+    };
+  }, [user?.id, fetchUnreadCount]);
+
   if (!mounted) {
     return (
       <div className="w-full h-14 sm:h-16 sticky top-0 z-50 bg-white dark:bg-zinc-950 border-b border-slate-200 dark:border-zinc-800" />
@@ -110,8 +111,8 @@ export function Navbar() {
   const isEmployee = role === 'employee';
   const showSearch = !isEmployee;
 
-  const currentTrustScore = typeof user?.trust_score === 'number' ? user.trust_score : 500;
-  const trustStyles = getTrustTierStyles(currentTrustScore);
+  const completedOrders = Math.max(0, Math.floor(Number(user?.successful_orders || 0)));
+  const wholesalerPoints = completedOrders * 50;
 
   const isNavPathActive = (targetPath: string) => {
     const [basePath, queryString] = targetPath.split('?');
@@ -300,25 +301,34 @@ export function Navbar() {
               })}
             </nav>
 
-            {/* Prominent Live Trust Score Badge (Mobile + Desktop) */}
+            {/* Notification Bell with Unread Badge (Mobile + Desktop) */}
             {!loading && user && (
               <button
                 type="button"
-                onClick={() => router.push('/profile?tab=trust')}
-                title={`Tradigoo Trust Score: ${currentTrustScore}/1000 (${trustStyles.label})`}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap shrink-0 tabular-nums ${trustStyles.badgeClass}`}
-                aria-label={`Trust Score ${currentTrustScore} out of 1000`}
+                onClick={() => router.push('/notifications')}
+                className="relative p-1.5 rounded-xl text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 min-h-[38px] min-w-[38px] flex items-center justify-center transition-colors"
+                aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
+                title="Notifications"
               >
-                {currentTrustScore >= 750 ? (
-                  <Award className={`w-3.5 h-3.5 shrink-0 ${trustStyles.iconClass}`} />
-                ) : (
-                  <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${trustStyles.iconClass}`} />
+                <Bell className="w-5 h-5" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center tabular-nums">
+                    {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                  </span>
                 )}
-                <span className="hidden sm:inline font-semibold opacity-80">Trust</span>
-                <span>{currentTrustScore}</span>
-                <span className="hidden xl:inline text-[10px] font-semibold opacity-75">
-                  · {trustStyles.label}
-                </span>
+              </button>
+            )}
+
+            {/* Subtle Wholesaler Credibility Link (NO prominent Trust Score for Retailers) */}
+            {!loading && user && isWholesaler && (
+              <button
+                type="button"
+                onClick={() => router.push('/profile?tab=trust')}
+                title="Credibility points (+50 per completed order)"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-amber-300/80 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-100/80 text-xs font-bold transition-colors whitespace-nowrap shrink-0 tabular-nums"
+              >
+                <Award className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>{wholesalerPoints.toLocaleString('en-IN')} pts</span>
               </button>
             )}
 
@@ -383,18 +393,38 @@ export function Navbar() {
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{user.name}</div>
                     <div className="text-xs text-slate-500 dark:text-zinc-400 font-normal flex items-center gap-1.5 mt-0.5">
                       <span>{getRoleDisplayLabel(role)}</span>
-                      <span>·</span>
-                      <span className="font-semibold text-slate-700 dark:text-zinc-200 tabular-nums">
-                        Trust {currentTrustScore}/1000
-                      </span>
+                      {isWholesaler && (
+                        <>
+                          <span>·</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                            {wholesalerPoints.toLocaleString('en-IN')} pts
+                          </span>
+                        </>
+                      )}
+                      {user.gst_verified && (
+                        <>
+                          <span>·</span>
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            GST Verified
+                          </span>
+                        </>
+                      )}
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => router.push('/dashboard')} className="cursor-pointer">
                     <LayoutDashboard className="w-4 h-4 mr-2" /> Home Dashboard
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push('/notifications')} className="cursor-pointer">
+                    <Bell className="w-4 h-4 mr-2" /> Notifications
+                    {unreadNotifications > 0 && (
+                      <span className="ml-auto px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold tabular-nums">
+                        {unreadNotifications}
+                      </span>
+                    )}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => router.push('/profile?tab=trust')} className="cursor-pointer">
-                    <ShieldCheck className="w-4 h-4 mr-2" /> Trust Score &amp; GST
+                    <ShieldCheck className="w-4 h-4 mr-2" /> {isWholesaler ? 'Credibility & GST' : 'GST & Verification'}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => router.push('/profile')} className="cursor-pointer">
                     <User className="w-4 h-4 mr-2" /> Profile Settings
@@ -506,19 +536,39 @@ export function Navbar() {
                       </p>
                     </div>
                   </div>
+                  {isWholesaler ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        router.push('/profile?tab=trust');
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-amber-300/80 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-bold"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                        Credibility Points
+                      </span>
+                      <span className="tabular-nums">{wholesalerPoints.toLocaleString('en-IN')} pts</span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
                       setIsMobileMenuOpen(false);
-                      router.push('/profile?tab=trust');
+                      router.push('/notifications');
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs font-bold ${trustStyles.badgeClass}`}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 text-xs font-semibold"
                   >
                     <span className="flex items-center gap-1.5">
-                      <ShieldCheck className={`w-4 h-4 ${trustStyles.iconClass}`} />
-                      Trust Score ({trustStyles.label})
+                      <Bell className="w-4 h-4 text-[#1E3A8A] dark:text-blue-400" />
+                      Notifications
                     </span>
-                    <span className="tabular-nums">{currentTrustScore}/1000</span>
+                    {unreadNotifications > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold tabular-nums">
+                        {unreadNotifications}
+                      </span>
+                    )}
                   </button>
                 </div>
               ) : (

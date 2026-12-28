@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
+import { normalizeOrderState } from '@/lib/order-state-machine';
+import { emitOrderNotifications } from '@/lib/notifications';
 
 export async function POST(
   request: NextRequest,
@@ -19,7 +21,7 @@ export async function POST(
 
     const { data: order, error: orderErr } = await admin
       .from('orders')
-      .select('*')
+      .select('*, product:products(name)')
       .eq('id', orderId)
       .maybeSingle();
 
@@ -34,7 +36,7 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const normalizedStatus = String(order.status || '').trim().toLowerCase();
+    const normalizedStatus = normalizeOrderState(order.status);
 
     if (action === 'generate') {
       if (!['payment_in_escrow', 'shipped', 'courier_verified', 'delivered'].includes(normalizedStatus)) {
@@ -59,9 +61,25 @@ export async function POST(
     }
 
     if (action === 'verify') {
+      if (!isBuyer && !isAdmin) {
+        return NextResponse.json(
+          { error: 'Only the buyer can verify delivery OTP.' },
+          { status: 403 }
+        );
+      }
+
       const cleanCode = typeof code === 'string' ? code.trim() : String(code || '').trim();
       if (!cleanCode) {
         return NextResponse.json({ error: 'Delivery OTP code is required.' }, { status: 400 });
+      }
+
+      if (normalizedStatus === 'inspection') {
+        return NextResponse.json({
+          success: true,
+          status: 'inspection',
+          alreadyVerified: true,
+          message: 'Delivery OTP was already verified.',
+        });
       }
 
       if (!['shipped', 'courier_verified', 'delivered'].includes(normalizedStatus)) {
@@ -72,14 +90,20 @@ export async function POST(
       }
 
       const expectedOtp = order.otp || order.otp_hash;
-      if (expectedOtp && expectedOtp !== cleanCode) {
+      if (!expectedOtp) {
+        return NextResponse.json(
+          { error: 'No delivery OTP has been generated for this order yet.' },
+          { status: 400 }
+        );
+      }
+      if (String(expectedOtp).trim() !== cleanCode) {
         return NextResponse.json({ error: 'Invalid OTP code. Please check and retry.' }, { status: 400 });
       }
 
       const now = new Date();
       const inspectionDeadline = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-      const { error: verifyErr } = await admin
+      let verifyRes = await admin
         .from('orders')
         .update({
           status: 'inspection',
@@ -90,7 +114,31 @@ export async function POST(
         })
         .eq('id', orderId);
 
-      if (verifyErr) throw verifyErr;
+      if (verifyRes.error && String(verifyRes.error.message || '').toLowerCase().includes('delivered_at')) {
+        verifyRes = await admin
+          .from('orders')
+          .update({
+            status: 'inspection',
+            otp_verified: true,
+            inspection_deadline: inspectionDeadline.toISOString(),
+            updated_at: now.toISOString(),
+          })
+          .eq('id', orderId);
+      }
+
+      if (verifyRes.error) throw verifyRes.error;
+
+      await emitOrderNotifications(
+        'otp_verified',
+        {
+          id: order.id,
+          buyer_id: order.buyer_id,
+          seller_id: order.seller_id,
+          product_name: (order as any)?.product?.name || null,
+        },
+        undefined,
+        admin
+      );
 
       return NextResponse.json({
         success: true,

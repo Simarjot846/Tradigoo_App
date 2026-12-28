@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   FileText,
+  Loader2,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -70,6 +71,9 @@ export default function OrderTrackingClient() {
   const [loadingOrder, setLoadingOrder] = useState(true);
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [confirmingQuality, setConfirmingQuality] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [updatingShipped, setUpdatingShipped] = useState(false);
 
   const fetchOrder = useCallback(async () => {
     const rawId = params.id;
@@ -117,7 +121,7 @@ export default function OrderTrackingClient() {
   if (loading || !user || loadingOrder) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white gap-3">
-        <div className="w-10 h-10 border-4 border-slate-200 dark:border-zinc-800 border-t-blue-600 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-slate-200 dark:border-zinc-800 border-t-[#1E3A8A] rounded-full animate-spin" />
         <p className="text-sm text-slate-500 dark:text-zinc-400">Loading order details...</p>
       </div>
     );
@@ -131,13 +135,15 @@ export default function OrderTrackingClient() {
         <p className="text-slate-500 dark:text-zinc-400 text-sm">
           We could not locate the details for this order.
         </p>
-        <Button onClick={() => router.push('/my-orders')} className="bg-blue-600 hover:bg-blue-700 text-white">
+        <Button onClick={() => router.push('/my-orders')} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
           View My Orders
         </Button>
       </div>
     );
   }
 
+  const isBuyer = user.id === orderData.buyer_id;
+  const isSeller = user.id === orderData.seller_id;
   const currentStatus: TrackStatus =
     orderData.normalized_status || normalizeTrackStatus(orderData.status);
 
@@ -156,48 +162,80 @@ export default function OrderTrackingClient() {
   );
   const progress = ((currentStepIndex + 1) / statusSteps.length) * 100;
 
-  const updateOrderViaApi = async (targetStatus: string, successToast: string) => {
-    const res = await authFetch(`/api/orders/${orderData.id}/status`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: targetStatus }),
-    });
-    const payload = await res.json();
-    if (!res.ok) {
-      toast.error(payload?.error || 'Could not update order status.');
-      return false;
+  const handleReadyForPickup = async () => {
+    if (updatingShipped) return;
+    setUpdatingShipped(true);
+    try {
+      const res = await authFetch(`/api/orders/${encodeURIComponent(orderData.id)}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'shipped' }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        toast.error(payload?.error || 'Could not update order status.');
+        return;
+      }
+      toast.success('Order marked as ready for pickup.');
+      await fetchOrder();
+    } catch (err: any) {
+      toast.error(err?.message || 'Network error updating order status.');
+    } finally {
+      setUpdatingShipped(false);
     }
-    toast.success(successToast);
-    await fetchOrder();
-    return true;
   };
 
-  const handleReadyForPickup = () =>
-    updateOrderViaApi('shipped', 'Order marked as ready for pickup.');
-
   const handleVerifyOtp = async () => {
-    if (otp.trim() && (otp.trim() === orderData.otp || !orderData.otp)) {
-      const ok = await updateOrderViaApi(
-        'inspection',
-        'Delivery OTP verified. 24-hour inspection started.'
-      );
-      if (ok) {
-        setShowOtpDialog(false);
-        setOtp('');
-        setOtpError('');
+    if (verifyingOtp) return;
+    const cleanOtp = otp.trim();
+    if (!cleanOtp) {
+      setOtpError('Please enter the 6-digit delivery OTP.');
+      return;
+    }
+
+    setVerifyingOtp(true);
+    setOtpError('');
+    try {
+      const res = await authFetch(`/api/orders/${encodeURIComponent(orderData.id)}/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', code: cleanOtp }),
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload?.success) {
+        setOtpError(payload?.error || 'Invalid OTP code. Please verify and retry.');
+        return;
       }
-    } else {
-      setOtpError('Invalid OTP. Please verify with the delivery code.');
+      toast.success(payload.message || 'Delivery OTP verified. 24-hour inspection started.');
+      setShowOtpDialog(false);
+      setOtp('');
+      setOtpError('');
+      await fetchOrder();
+    } catch {
+      setOtpError('Network error while verifying OTP. Please retry.');
+    } finally {
+      setVerifyingOtp(false);
     }
   };
 
   const handleConfirmQuality = async () => {
-    const ok = await updateOrderViaApi(
-      'completed',
-      'Order completed and escrow released to supplier.'
-    );
-    if (ok) {
-      await refreshUser();
+    if (confirmingQuality) return;
+    setConfirmingQuality(true);
+    try {
+      const res = await authFetch(`/api/orders/${encodeURIComponent(orderData.id)}/confirm-quality`, {
+        method: 'POST',
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload?.success) {
+        toast.error(payload?.error || 'Could not confirm quality for this order.');
+        return;
+      }
+      toast.success(payload.message || 'Quality confirmed and order completed.');
+      await Promise.all([fetchOrder(), refreshUser().catch(() => {})]);
+    } catch {
+      toast.error('Network error while confirming quality. Please retry.');
+    } finally {
+      setConfirmingQuality(false);
     }
   };
 
@@ -256,7 +294,7 @@ export default function OrderTrackingClient() {
         <div className="mb-6">
           <Button
             variant="ghost"
-            onClick={() => router.push('/my-orders')}
+            onClick={() => router.push(isSeller ? '/dashboard' : '/my-orders')}
             className="text-slate-500 dark:text-zinc-400 pl-0 gap-2 mb-3"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -297,9 +335,9 @@ export default function OrderTrackingClient() {
                   <div
                     className={`w-10 h-10 rounded-xl mb-2 flex items-center justify-center transition-all ${
                       isCompleted
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#1E3A8A] text-white'
                         : 'bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-600'
-                    } ${isCurrent ? 'ring-2 ring-blue-600 ring-offset-2 ring-offset-white dark:ring-offset-zinc-900' : ''}`}
+                    } ${isCurrent ? 'ring-2 ring-[#1E3A8A] ring-offset-2 ring-offset-white dark:ring-offset-zinc-900' : ''}`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
@@ -321,7 +359,7 @@ export default function OrderTrackingClient() {
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       isCompleted
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#1E3A8A] text-white'
                         : 'bg-slate-100 dark:bg-zinc-800 text-slate-400'
                     }`}
                   >
@@ -331,7 +369,7 @@ export default function OrderTrackingClient() {
                     {step.label}
                   </span>
                   {isCurrent && (
-                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">Active</span>
+                    <span className="text-[11px] font-semibold text-[#1E3A8A] dark:text-blue-400">Active</span>
                   )}
                 </div>
               );
@@ -344,21 +382,26 @@ export default function OrderTrackingClient() {
             {currentStatus === 'payment_in_escrow' && (
               <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-blue-200 dark:border-blue-500/30 shadow-xs">
                 <div className="flex items-start gap-4">
-                  <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                  <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-[#1E3A8A] dark:text-blue-400">
                     <ShieldCheck className="w-6 h-6" />
                   </div>
                   <div>
                     <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-1.5">
-                      Payment Secured in Escrow
+                      Order Confirmed in Escrow
                     </h3>
                     <p className="text-slate-600 dark:text-zinc-400 text-sm mb-4">
-                      ₹{Number(orderData.total_amount || 0).toLocaleString('en-IN')} is held safely in escrow.{' '}
-                      {user.role === 'wholesaler'
+                      ₹{Number(orderData.total_amount || 0).toLocaleString('en-IN')} is tracked under escrow protection.{' '}
+                      {isSeller
                         ? 'Pack the shipment and mark Ready for Pickup.'
                         : 'The supplier is preparing your order for dispatch.'}
                     </p>
-                    {user.role === 'wholesaler' && (
-                      <Button onClick={handleReadyForPickup} className="bg-blue-600 hover:bg-blue-700 text-white">
+                    {isSeller && (
+                      <Button
+                        onClick={handleReadyForPickup}
+                        disabled={updatingShipped}
+                        className="bg-[#1E3A8A] hover:bg-blue-800 text-white"
+                      >
+                        {updatingShipped && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                         Mark Ready for Pickup
                       </Button>
                     )}
@@ -380,8 +423,8 @@ export default function OrderTrackingClient() {
                     <p className="text-slate-600 dark:text-zinc-400 text-sm mb-4">
                       Your wholesale shipment is moving through logistics. Once it arrives, verify your delivery OTP to begin the 24-hour inspection window.
                     </p>
-                    {user.id === orderData.buyer_id && (
-                      <Button onClick={() => setShowOtpDialog(true)} className="bg-blue-600 hover:bg-blue-700 text-white">
+                    {isBuyer && (
+                      <Button onClick={() => setShowOtpDialog(true)} className="bg-[#1E3A8A] hover:bg-blue-800 text-white">
                         Enter Delivery OTP
                       </Button>
                     )}
@@ -401,27 +444,40 @@ export default function OrderTrackingClient() {
                       24-Hour Quality Inspection Window
                     </h3>
                     <p className="text-slate-600 dark:text-zinc-400 text-sm mb-4">
-                      Inspect quantity and quality carefully. Confirm to release escrow payout, or raise a dispute if items are damaged.
+                      {isBuyer
+                        ? 'Inspect quantity and quality carefully. Confirm quality once satisfied, or report an issue if goods are damaged.'
+                        : 'Awaiting the retailer to confirm quality or complete the 24-hour inspection window.'}
                     </p>
                     {orderData.inspection_deadline && (
                       <p className="text-xs font-mono text-amber-700 dark:text-amber-400 mb-4">
                         Deadline: {new Date(orderData.inspection_deadline).toLocaleString('en-IN')}
                       </p>
                     )}
-                    <div className="flex flex-wrap gap-2.5">
-                      <Button onClick={handleConfirmQuality} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                        <CheckCircle className="w-4 h-4 mr-2" />
-                        Confirm Quality &amp; Release Escrow
-                      </Button>
-                      <Button
-                        onClick={() => setShowDisputeDialog(true)}
-                        variant="outline"
-                        className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
-                      >
-                        <AlertTriangle className="w-4 h-4 mr-2" />
-                        Report Issue
-                      </Button>
-                    </div>
+                    {isBuyer && (
+                      <div className="flex flex-wrap gap-2.5">
+                        <Button
+                          onClick={handleConfirmQuality}
+                          disabled={confirmingQuality}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                          {confirmingQuality ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <CheckCircle className="w-4 h-4 mr-2" />
+                          )}
+                          {confirmingQuality ? 'Confirming...' : 'Confirm Quality'}
+                        </Button>
+                        <Button
+                          onClick={() => setShowDisputeDialog(true)}
+                          variant="outline"
+                          disabled={confirmingQuality}
+                          className="border-rose-300 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10"
+                        >
+                          <AlertTriangle className="w-4 h-4 mr-2" />
+                          Report Issue
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -438,7 +494,9 @@ export default function OrderTrackingClient() {
                       Order Completed Successfully
                     </h3>
                     <p className="text-slate-600 dark:text-zinc-400 text-sm">
-                      Escrow payout of ₹{Number(orderData.total_amount || 0).toLocaleString('en-IN')} has been released to the supplier.
+                      {orderData.escrow_release_status === 'captured'
+                        ? `Payment of ₹${Number(orderData.total_amount || 0).toLocaleString('en-IN')} has been captured for settlement.`
+                        : `Quality confirmation has been recorded for ₹${Number(orderData.total_amount || 0).toLocaleString('en-IN')}.`}
                     </p>
                   </div>
                 </div>
@@ -528,10 +586,10 @@ export default function OrderTrackingClient() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
-            {orderData.otp && (
+            {orderData.otp && isBuyer && (
               <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 p-3.5 rounded-xl flex items-center justify-between">
                 <span className="text-xs font-medium text-blue-800 dark:text-blue-300">Delivery OTP:</span>
-                <code className="text-base font-mono font-bold text-blue-700 dark:text-blue-400 tracking-wider">
+                <code className="text-base font-mono font-bold text-[#1E3A8A] dark:text-blue-400 tracking-wider">
                   {orderData.otp}
                 </code>
               </div>
@@ -541,15 +599,20 @@ export default function OrderTrackingClient() {
               <Input
                 id="otp"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(e) => setOtp(e.target.value.replace(/[^\d]/g, '').slice(0, 6))}
                 placeholder="000000"
                 maxLength={6}
                 className="text-center text-xl tracking-[0.4em] h-12 font-mono"
               />
               {otpError && <p className="text-xs text-rose-600">{otpError}</p>}
             </div>
-            <Button onClick={handleVerifyOtp} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-              Verify &amp; Start Inspection
+            <Button
+              onClick={handleVerifyOtp}
+              disabled={verifyingOtp}
+              className="w-full bg-[#1E3A8A] hover:bg-blue-800 text-white"
+            >
+              {verifyingOtp && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {verifyingOtp ? 'Verifying...' : 'Verify & Start Inspection'}
             </Button>
           </div>
         </DialogContent>

@@ -5,19 +5,21 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TrustScoreCard } from '@/components/ui/trust-score-card';
+import { WholesalerCredibilityRow } from '@/components/ui/wholesaler-credibility-row';
 import { authFetch } from '@/lib/auth-fetch';
-import { Building2, Landmark, CheckCircle2, Clock, ShieldCheck, Loader2 } from 'lucide-react';
+import { Building2, Landmark, CheckCircle2, Clock, ShieldCheck, Loader2, Award } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface TrustGstFormProps {
   profile: any;
+  activeListings?: number | null;
   onUpdate: () => void;
 }
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 
-export function TrustGstForm({ profile, onUpdate }: TrustGstFormProps) {
+export function TrustGstForm({ profile, activeListings, onUpdate }: TrustGstFormProps) {
+  const isWholesaler = profile?.role === 'wholesaler';
   const bankDetails =
     profile?.bank_details && typeof profile.bank_details === 'object'
       ? profile.bank_details
@@ -89,15 +91,26 @@ export function TrustGstForm({ profile, onUpdate }: TrustGstFormProps) {
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      <TrustScoreCard
-        trustScore={profile?.trust_score}
-        gstVerified={profile?.gst_verified}
-        totalOrders={profile?.total_orders}
-        successfulOrders={profile?.successful_orders}
-        disputedOrders={profile?.disputed_orders}
-        isLowTrust={profile?.is_low_trust}
-        businessName={profile?.business_name}
-      />
+      {isWholesaler && (
+        <Card className="p-5 sm:p-6 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 shadow-2xs space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-zinc-800">
+            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+            <div>
+              <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                Supplier Credibility Summary
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">
+                Real marketplace record calculated from completed orders and GST verification
+              </p>
+            </div>
+          </div>
+          <WholesalerCredibilityRow
+            completedOrders={profile?.successful_orders ?? 0}
+            activeListings={activeListings}
+            gstVerified={profile?.gst_verified}
+          />
+        </Card>
+      )}
 
       {/* GSTIN & Tax Registration */}
       <Card className="p-6 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 shadow-2xs space-y-5">

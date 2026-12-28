@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,6 +35,8 @@ fun TradigooTopBar(
     userRole: UserRole? = null,
     cartCount: Int = 0,
     onCartClick: (() -> Unit)? = null,
+    unreadNotificationCount: Int = 0,
+    onNotificationsClick: (() -> Unit)? = null,
     userInitials: String = "T",
     onProfileClick: (() -> Unit)? = null,
     applyStatusBarInsets: Boolean = true
@@ -118,11 +121,40 @@ fun TradigooTopBar(
                     }
                 }
 
-                // Right actions: Cart + Profile Avatar
+                // Right actions: Notifications + Cart + Profile Avatar
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (onNotificationsClick != null) {
+                        BadgedBox(
+                            badge = {
+                                if (unreadNotificationCount > 0) {
+                                    Badge(
+                                        containerColor = TradigooGoldDark,
+                                        contentColor = Color.White
+                                    ) {
+                                        Text(
+                                            text = if (unreadNotificationCount > 99) "99+" else unreadNotificationCount.toString(),
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            IconButton(
+                                onClick = onNotificationsClick,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = "Notifications",
+                                    tint = TradigooNavy,
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+                    }
                     if (onCartClick != null) {
                         BadgedBox(
                             badge = {

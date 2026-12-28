@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.domain.model.User
-import com.tradigoo.app.ui.components.GreenScoreMeter
 import com.tradigoo.app.ui.components.TradigooOutlineButton
 import com.tradigoo.app.ui.theme.*
 
@@ -117,14 +116,60 @@ fun RetailerProfileScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        val hasTrustData = trustScore?.hasEnoughData ?: ((user?.totalOrders ?: 0) >= 3)
-        GreenScoreMeter(
-            score = trustScore?.score ?: if (hasTrustData) user?.trustScore else null,
-            hasEnoughData = hasTrustData,
-            badgeText = trustScore?.label,
-            subtitleText = trustScore?.explanation,
-            label = "Retailer Credibility & Reliability Rating"
+        val completionFields = listOf(
+            !user?.name.isNullOrBlank(),
+            !user?.businessName.isNullOrBlank(),
+            !user?.phone.isNullOrBlank(),
+            !user?.location.isNullOrBlank(),
+            !user?.businessAddress.isNullOrBlank(),
+            !user?.gstNumber.isNullOrBlank()
         )
+        val completionFraction = completionFields.count { it }.toFloat() / completionFields.size.toFloat()
+        val completionPercent = (completionFraction * 100).toInt()
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = TradigooSurface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Profile Completion",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooTextPrimary
+                    )
+                    Text(
+                        text = "$completionPercent%",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooNavy
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { completionFraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp)),
+                    color = TradigooNavy,
+                    trackColor = TradigooCardBorder
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Add your delivery address and GSTIN for faster invoicing and wholesale checkout.",
+                    fontSize = 11.5.sp,
+                    color = TradigooTextSecondary
+                )
+            }
+        }
 
         Spacer(modifier = Modifier.height(18.dp))
 
