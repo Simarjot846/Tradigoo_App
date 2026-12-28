@@ -12,8 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProductImage } from '@/components/ui/product-image';
 import ProductCard from '@/components/marketplace/product-card';
+import { ProductSkeleton } from '@/components/marketplace/product-skeleton';
 import TopWholesalers from '@/components/dashboard/TopWholesalers';
 import AITradeBrain from '@/components/dashboard/AITradeBrain';
+import { EmptyState } from '@/components/ui/empty-state';
 import { PRODUCT_CATEGORIES } from '@/components/inventory/product-form-dialog';
 import {
   Search,
@@ -192,9 +194,8 @@ export function BuyerDashboard() {
   const firstName = user?.name?.trim().split(' ')[0] || 'Buyer';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-14 overflow-x-hidden">
-      {/* Storefront Hero Band — Clean, Search-First Shopping Destination */}
-      <section className="bg-[#0F172A] text-white border-b-2 border-[#C9A227]">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-14 overflow-x-hidden page-enter">
+      <section className="bg-[#0F172A] text-white gold-bar">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1">
@@ -385,19 +386,7 @@ export function BuyerDashboard() {
           </div>
 
           {productsLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div
-                  key={i}
-                  className="p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-3"
-                >
-                  <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                  <Skeleton className="h-9 w-full rounded-lg" />
-                </div>
-              ))}
-            </div>
+            <ProductSkeleton count={8} />
           ) : productsError ? (
             <div className="rounded-2xl border border-rose-200 dark:border-rose-500/20 bg-white dark:bg-zinc-900 p-8 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
@@ -412,17 +401,14 @@ export function BuyerDashboard() {
               </Button>
             </div>
           ) : featuredProducts.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 text-center space-y-2">
-              <Store className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="text-base font-bold text-slate-900 dark:text-white">
-                No active wholesale products available yet
-              </p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
-                Verified wholesalers are publishing inventory. Check back soon or explore suppliers below.
-              </p>
-            </div>
+            <EmptyState
+              icon={<Store className="w-8 h-8" />}
+              title="No active wholesale products yet"
+              description="Verified wholesalers are publishing inventory. Check back soon or explore suppliers below."
+              compact
+            />
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} addToCart={addToCart} />
               ))}
@@ -536,7 +522,7 @@ export function BuyerDashboard() {
                 See Newest <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
               {newlyAddedProducts.map((product) => (
                 <ProductCard key={`new-${product.id}`} product={product} addToCart={addToCart} />
               ))}

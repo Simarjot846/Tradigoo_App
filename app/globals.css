@@ -3,7 +3,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ─── Tradigoo Brand Tokens ─── */
 @theme inline {
+  --color-brand-navy:   #0F172A;
+  --color-brand-blue:   #1E3A8A;
+  --color-brand-gold:   #C9A227;
+  --color-brand-gold-light: #E5C158;
+  --color-brand-gold-dark:  #A68214;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
@@ -181,3 +188,180 @@
 .fade-in {
   animation: fadeIn 0.3s ease-out forwards;
 }
+
+/* ─── Tradigoo Design System Utilities ─── */
+
+/* Smooth card hover lift */
+.card-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
+}
+
+/* Product card image scale */
+.img-scale-on-hover img {
+  transition: transform 0.32s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.img-scale-on-hover:hover img {
+  transform: scale(1.045);
+}
+
+/* Page fade-in entry */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: pageEnter 0.28s ease-out forwards;
+}
+
+/* Stagger children */
+@keyframes staggerUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.stagger > * {
+  animation: staggerUp 0.24s ease-out both;
+}
+.stagger > *:nth-child(1)  { animation-delay: 0.04s; }
+.stagger > *:nth-child(2)  { animation-delay: 0.08s; }
+.stagger > *:nth-child(3)  { animation-delay: 0.12s; }
+.stagger > *:nth-child(4)  { animation-delay: 0.16s; }
+.stagger > *:nth-child(5)  { animation-delay: 0.20s; }
+.stagger > *:nth-child(6)  { animation-delay: 0.24s; }
+.stagger > *:nth-child(7)  { animation-delay: 0.28s; }
+.stagger > *:nth-child(8)  { animation-delay: 0.32s; }
+
+/* Count-up animation cue */
+@keyframes countUp {
+  from { transform: translateY(4px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
+}
+.count-enter {
+  animation: countUp 0.3s ease-out forwards;
+}
+
+/* Score ring animation */
+@keyframes ringFill {
+  from { stroke-dashoffset: var(--ring-full); }
+  to   { stroke-dashoffset: var(--ring-offset); }
+}
+.ring-animate {
+  animation: ringFill 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Shimmer skeleton */
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to   { background-position: 200% 0; }
+}
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(226 232 240 / 0.5) 25%,
+    rgb(226 232 240 / 0.9) 50%,
+    rgb(226 232 240 / 0.5) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgb(39 39 42 / 0.5) 25%,
+    rgb(39 39 42 / 0.9) 50%,
+    rgb(39 39 42 / 0.5) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* Nav active indicator animation */
+@keyframes slideInFromLeft {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+.nav-active-bar {
+  transform-origin: left center;
+  animation: slideInFromLeft 0.22s ease-out forwards;
+}
+
+/* Mobile bottom nav transition */
+.mobile-nav-item {
+  transition: color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+}
+.mobile-nav-item.active {
+  transform: translateY(-1px);
+}
+
+/* Toast notification entrance */
+@keyframes toastSlideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0); opacity: 1; }
+}
+
+/* Button press feedback */
+.btn-press:active {
+  transform: scale(0.97);
+}
+
+/* Reduced motion override */
+@media (prefers-reduced-motion: reduce) {
+  .card-lift:hover { transform: none; }
+  .page-enter { animation: none; }
+  .stagger > * { animation: none; }
+  .count-enter { animation: none; }
+  .ring-animate { animation: none; }
+  .skeleton-shimmer { animation: none; }
+  .nav-active-bar { animation: none; }
+  .img-scale-on-hover:hover img { transform: none; }
+}
+
+/* ─── Status badge system ─── */
+.status-pending      { @apply bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/20; }
+.status-escrow       { @apply bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20; }
+.status-shipped      { @apply bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20; }
+.status-completed    { @apply bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20; }
+.status-disputed     { @apply bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20; }
+.status-default      { @apply bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700; }
+
+/* ─── Stock indicator system ─── */
+.stock-in     { @apply text-emerald-700 dark:text-emerald-400 font-medium; }
+.stock-low    { @apply text-amber-700 dark:text-amber-400 font-semibold; }
+.stock-out    { @apply text-rose-600 dark:text-rose-400 font-semibold; }
+
+/* ─── Trust score tier colours ─── */
+.trust-tier-starter   { @apply text-slate-500 dark:text-zinc-400; }
+.trust-tier-growing   { @apply text-blue-600 dark:text-blue-400; }
+.trust-tier-trusted   { @apply text-amber-600 dark:text-amber-400; }
+.trust-tier-elite     { @apply text-emerald-600 dark:text-emerald-400; }
+
+/* ─── Section divider ─── */
+.section-rule {
+  @apply border-t border-slate-100 dark:border-zinc-800;
+}
+
+/* ─── Tradigoo gold accent bar ─── */
+.gold-bar {
+  border-bottom: 2px solid #C9A227;
+}
+
+/* ─── Focus ring standardisation ─── */
+.focus-brand:focus-visible {
+  outline: 2px solid #1E3A8A;
+  outline-offset: 2px;
+}
+
+/* ─── Scroll snap utilities ─── */
+.snap-gallery {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.snap-gallery > * {
+  scroll-snap-align: center;
+}
+
+/* ─── Line clamp utilities ─── */
+.line-clamp-2 { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.line-clamp-3 { -webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }

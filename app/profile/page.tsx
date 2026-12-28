@@ -50,7 +50,7 @@ function ProfileContent() {
   const currentProfile = profile || user;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-12 transition-colors">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-12 transition-colors page-enter">
       <div className="relative z-10 container mx-auto px-4 sm:px-6 py-6 sm:py-10 max-w-5xl">
         <ProfileHeader
           profile={currentProfile}

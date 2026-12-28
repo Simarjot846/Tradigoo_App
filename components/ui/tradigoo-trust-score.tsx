@@ -185,6 +185,17 @@ export function TradigooTrustScore({
   const ringOffset =
     totalOrders > 0 ? circumference * (1 - fulfillmentRate / 100) : circumference;
 
+  // Choose tier label
+  const tier =
+    score >= 1000 ? 'Elite' :
+    score >= 500  ? 'Trusted' :
+    score >= 200  ? 'Growing' : 'New';
+
+  const tierColor =
+    score >= 1000 ? 'text-emerald-600 dark:text-emerald-400' :
+    score >= 500  ? 'text-amber-600 dark:text-amber-400' :
+    score >= 200  ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-zinc-400';
+
   const factors: Array<{
     key: string;
     label: string;
@@ -326,7 +337,8 @@ export function TradigooTrustScore({
                 strokeLinecap="round"
                 strokeDasharray={circumference}
                 strokeDashoffset={ringOffset}
-                className="transition-all duration-500 ease-out"
+                className="transition-all duration-700 ease-out ring-animate"
+                style={{ '--ring-full': circumference, '--ring-offset': ringOffset } as React.CSSProperties}
               />
               <defs>
                 <linearGradient id="tradigooGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">

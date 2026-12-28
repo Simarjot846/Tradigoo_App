@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/select';
 import MarketplaceLoading from '@/app/marketplace/loading';
 import ProductCard from '@/components/marketplace/product-card';
+import { ProductSkeleton } from '@/components/marketplace/product-skeleton';
 
 interface MarketplaceContentProps {
   initialProducts: any[];
@@ -695,19 +696,7 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               </Button>
             </div>
           ) : loadingProducts ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                <div
-                  key={n}
-                  className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 space-y-3"
-                >
-                  <div className="aspect-[4/3] w-full rounded-xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-                  <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-                  <div className="h-8 w-full rounded-lg bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-                </div>
-              ))}
-            </div>
+            <ProductSkeleton count={8} layout={viewMode} />
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 text-center">
               <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-500 flex items-center justify-center mx-auto mb-3">
@@ -732,9 +721,9 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 stagger">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} addToCart={addToCart} layout="grid" />
+                <ProductCard key={product.id} product={product} addToCart={addToCart} layout={viewMode} />
               ))}
             </div>
           )}

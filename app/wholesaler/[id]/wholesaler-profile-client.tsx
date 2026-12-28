@@ -114,11 +114,11 @@ export default function WholesalerProfileClient() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-          <div className="h-44 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-          <div className="h-40 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+          <div className="h-44 rounded-2xl skeleton-shimmer" />
+          <div className="h-40 rounded-2xl skeleton-shimmer" />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-64 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+              <div key={n} className="h-64 rounded-2xl skeleton-shimmer" />
             ))}
           </div>
         </div>
@@ -156,7 +156,7 @@ export default function WholesalerProfileClient() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-14 overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-14 overflow-x-hidden page-enter">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {/* Back Breadcrumb */}
         <nav className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
@@ -180,7 +180,7 @@ export default function WholesalerProfileClient() {
         </nav>
 
         {/* Storefront Identity Hero */}
-        <section className="rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800">
+        <section className="rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 card-lift">
           <div className="h-24 sm:h-28 bg-gradient-to-r from-[#0F172A] via-[#132245] to-[#1E3A8A] relative border-b-2 border-[#C9A227]" />
 
           <div className="px-5 sm:px-8 pb-6 sm:pb-7">
@@ -393,7 +393,7 @@ export default function WholesalerProfileClient() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 stagger">
               {filteredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} addToCart={addToCart} />
               ))}

@@ -157,7 +157,7 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12 page-enter">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header */}
         <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">

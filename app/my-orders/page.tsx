@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ProductImage } from '@/components/ui/product-image';
@@ -14,6 +13,9 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/auth-fetch';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { OrderTimeline } from '@/components/ui/order-timeline';
+import { getOrderTimelineStep } from '@/lib/design-system';
 
 const QRScanner = dynamic(
   () => import('@/components/qr-scanner').then((mod) => mod.QRScanner),
@@ -96,39 +98,6 @@ function MyOrdersContent() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    const normalized = (status || '').toLowerCase();
-    switch (normalized) {
-      case 'order_created':
-      case 'payment_pending':
-        return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/20';
-      case 'payment_in_escrow':
-      case 'payment_held':
-        return 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20';
-      case 'shipped':
-      case 'courier_verified':
-        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20';
-      case 'delivered':
-      case 'completed':
-      case 'payment_released':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20';
-      case 'disputed':
-        return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20';
-      default:
-        return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700';
-    }
-  };
-
-  const getTimelineStep = (status: string) => {
-    const s = (status || '').toLowerCase();
-    if (s === 'completed' || s === 'payment_released') return 4;
-    if (s === 'delivered' || s === 'inspection' || s === 'inspection_pending' || s === 'otp_confirmed') return 3;
-    if (s === 'shipped' || s === 'courier_verified') return 2;
-    if (s === 'payment_in_escrow' || s === 'payment_held') return 1;
-    if (s === 'order_created' || s === 'payment_pending') return 0;
-    return -1;
-  };
-
   const classifyOrder = useCallback((status?: string) => {
     const s = String(status || '').trim().toLowerCase();
     if (s === 'disputed') return 'disputed';
@@ -182,7 +151,7 @@ function MyOrdersContent() {
   ];
 
   return (
-    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden">
+    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden page-enter">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -264,7 +233,7 @@ function MyOrdersContent() {
         ) : isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-28 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+              <div key={n} className="h-28 rounded-2xl skeleton-shimmer" />
             ))}
           </div>
         ) : orders.length === 0 ? (
@@ -302,15 +271,14 @@ function MyOrdersContent() {
         ) : (
           <div className="space-y-4">
             {filteredOrders.map((order) => {
-              const step = getTimelineStep(order.status);
-              const steps = ['Ordered', 'Escrow', 'Shipped', 'Delivered', 'Completed'];
+              const step = getOrderTimelineStep(order.status);
               const sellerName =
                 order.seller?.business_name || order.seller?.name || 'Verified Supplier';
               return (
                 <Card
                   key={order.id}
                   onClick={() => router.push(`/order/${order.id}`)}
-                  className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#1E3A8A]/40 transition-all cursor-pointer group"
+                  className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#1E3A8A]/40 transition-all cursor-pointer group card-lift"
                 >
                   <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
                     <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
@@ -351,9 +319,7 @@ function MyOrdersContent() {
                     </div>
 
                     <div className="flex flex-col items-start md:items-end gap-2 w-full md:w-auto shrink-0">
-                      <Badge className={`${getStatusColor(order.status)} border px-2.5 py-0.5 text-[11px] uppercase`}>
-                        {(order.status || '').replace(/_/g, ' ')}
-                      </Badge>
+                      <StatusBadge status={order.status} />
                       <div className="font-bold text-slate-900 dark:text-white text-base tabular-nums">
                         ₹{Number(order.total_amount || 0).toLocaleString('en-IN')}
                         <span className="text-xs font-normal text-slate-500 ml-1.5">
@@ -402,36 +368,10 @@ function MyOrdersContent() {
                     <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1E3A8A] hidden sm:block shrink-0" />
                   </div>
 
-                  {/* Compact Order Timeline */}
+                  {/* Order Timeline */}
                   {step >= 0 && (
                     <div className="mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800">
-                      <div className="grid grid-cols-5 gap-1">
-                        {steps.map((label, idx) => {
-                          const reached = idx <= step;
-                          return (
-                            <div key={label} className="space-y-1.5">
-                              <div
-                                className={`h-1 rounded-full transition-colors ${
-                                  reached
-                                    ? idx === 4
-                                      ? 'bg-emerald-600'
-                                      : 'bg-[#1E3A8A] dark:bg-[#C9A227]'
-                                    : 'bg-slate-200 dark:bg-zinc-800'
-                                }`}
-                              />
-                              <p
-                                className={`text-[10px] truncate ${
-                                  reached
-                                    ? 'font-semibold text-slate-800 dark:text-zinc-200'
-                                    : 'text-slate-400 dark:text-zinc-500'
-                                }`}
-                              >
-                                {label}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      <OrderTimeline status={order.status} />
                     </div>
                   )}
                 </Card>

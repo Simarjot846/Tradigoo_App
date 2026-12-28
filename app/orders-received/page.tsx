@@ -31,6 +31,7 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
+import { StatusBadge } from '@/components/ui/status-badge';
 
 const STATUS_TABS = [
   { id: 'ALL', label: 'All' },
@@ -115,7 +116,7 @@ function OrdersReceivedContent() {
   }, [orders, filter, searchQuery]);
 
   return (
-    <div className="min-h-screen pb-20 bg-slate-50 dark:bg-zinc-950 transition-colors">
+    <div className="min-h-screen pb-20 bg-slate-50 dark:bg-zinc-950 transition-colors page-enter">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -208,13 +209,13 @@ function OrdersReceivedContent() {
         )}
 
         {/* Orders List */}
-        <div className="space-y-3">
+        <div className="space-y-3 stagger">
           {loading && orders.length === 0 ? (
             <div className="space-y-3">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-28 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 animate-pulse"
+                  className="h-28 rounded-2xl skeleton-shimmer"
                 />
               ))}
             </div>
@@ -238,19 +239,8 @@ function OrdersReceivedContent() {
 }
 
 function OrderCard({ order, onUpdate }: { order: any; onUpdate: () => void }) {
-  const statusBadgeClass = (status: string) => {
-    const s = String(status || '').toLowerCase();
-    if (s === 'shipped' || s === 'courier_verified')
-      return 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/20';
-    if (s === 'delivered' || s === 'completed')
-      return 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20';
-    if (s === 'cancelled' || s === 'disputed')
-      return 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/20';
-    return 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20';
-  };
-
   return (
-    <Card className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 shadow-2xs">
+    <Card className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 shadow-2xs card-lift">
       <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
         <div className="flex items-center gap-4 min-w-0">
           <ProductImage
@@ -265,13 +255,7 @@ function OrderCard({ order, onUpdate }: { order: any; onUpdate: () => void }) {
               <h3 className="text-slate-900 dark:text-white font-bold text-base truncate">
                 {order.product?.name || `Order #${order.id.slice(0, 8)}`}
               </h3>
-              <span
-                className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold capitalize ${statusBadgeClass(
-                  order.status
-                )}`}
-              >
-                {String(order.status || '').replace(/_/g, ' ').toLowerCase()}
-              </span>
+              <StatusBadge status={order.status} size="xs" />
             </div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
               <span className="font-mono">#{order.id.slice(0, 8)}</span> ·{' '}

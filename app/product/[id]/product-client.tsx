@@ -205,13 +205,13 @@ export default function ProductDetailClient() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-          <div className="h-4 w-48 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+          <div className="h-4 w-48 rounded skeleton-shimmer" />
           <div className="grid lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-6 aspect-[4/3] rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+            <div className="lg:col-span-6 aspect-[4/3] rounded-2xl skeleton-shimmer" />
             <div className="lg:col-span-6 space-y-4">
-              <div className="h-8 w-3/4 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-              <div className="h-24 w-full rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
-              <div className="h-56 w-full rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+              <div className="h-8 w-3/4 rounded skeleton-shimmer" />
+              <div className="h-24 w-full rounded skeleton-shimmer" />
+              <div className="h-56 w-full rounded-2xl skeleton-shimmer" />
             </div>
           </div>
         </main>
@@ -346,7 +346,7 @@ export default function ProductDetailClient() {
   const sellerName = rawSellerName || null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-36 md:pb-16 overflow-x-hidden">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-36 md:pb-16 overflow-x-hidden page-enter">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-8 space-y-8 sm:space-y-10">
         {/* Breadcrumb */}
         <nav className="flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-zinc-400">
@@ -905,7 +905,7 @@ export default function ProductDetailClient() {
                 </Link>
               )}
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
               {sellerProducts.map((sp) => (
                 <ProductCard key={`seller-${sp.id}`} product={sp} addToCart={addToCart} />
               ))}
@@ -927,7 +927,7 @@ export default function ProductDetailClient() {
                 See All <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
               {relatedProducts.map((rel) => (
                 <ProductCard key={rel.id} product={rel} addToCart={addToCart} />
               ))}

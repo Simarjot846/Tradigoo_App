@@ -97,7 +97,7 @@ export default function LandingPage() {
             </Link>
             <Button
               asChild
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-4 sm:px-5 h-9 sm:h-10 text-sm font-semibold shadow-xs"
+              className="bg-[#1E3A8A] hover:bg-[#132245] text-white rounded-xl px-4 sm:px-5 h-9 sm:h-10 text-sm font-semibold shadow-xs"
             >
               <Link href="/auth/signup">Get Started</Link>
             </Button>
@@ -106,7 +106,7 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6 bg-gradient-to-b from-white via-slate-50 to-slate-100/80 dark:from-zinc-950 dark:via-zinc-950 dark:to-zinc-900/60 border-b border-slate-200/70 dark:border-zinc-800/80">
+      <section className="relative pt-12 pb-16 sm:pt-20 sm:pb-24 px-4 sm:px-6 bg-gradient-to-b from-white via-slate-50 to-slate-100/80 dark:from-zinc-950 dark:via-zinc-950 dark:to-zinc-900/60 border-b border-slate-200/70 dark:border-zinc-800/80 page-enter">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 text-center lg:text-left">
             <p className="text-xs font-bold uppercase tracking-widest text-blue-700 dark:text-blue-400 mb-3">
@@ -126,7 +126,7 @@ export default function LandingPage() {
               <Button
                 asChild
                 size="lg"
-                className="w-full sm:w-auto h-12 px-7 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base shadow-sm"
+                className="w-full sm:w-auto h-12 px-7 rounded-xl bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold text-base shadow-sm"
               >
                 <Link href="/marketplace">
                   <Search className="w-4 h-4 mr-2" />
@@ -264,7 +264,7 @@ export default function LandingPage() {
                   <li className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" /> OTP-verified delivery &amp; GST invoices</li>
                 </ul>
               </div>
-              <Button asChild className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11 font-semibold">
+              <Button asChild className="w-full bg-[#1E3A8A] hover:bg-[#132245] text-white rounded-xl h-11 font-semibold">
                 <Link href="/auth/signup">Join as Retailer</Link>
               </Button>
             </div>

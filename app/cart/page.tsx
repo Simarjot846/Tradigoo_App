@@ -182,7 +182,7 @@ function CartContent() {
   );
 
   return (
-    <div className="min-h-screen pb-44 lg:pb-12 bg-slate-50 dark:bg-zinc-950 overflow-x-hidden">
+    <div className="min-h-screen pb-44 lg:pb-12 bg-slate-50 dark:bg-zinc-950 overflow-x-hidden page-enter">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="mb-6">
           <Button
@@ -208,7 +208,7 @@ function CartContent() {
         {loading ? (
           <div className="space-y-4 max-w-3xl">
             {[1, 2].map((n) => (
-              <div key={n} className="h-28 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+              <div key={n} className="h-28 rounded-2xl skeleton-shimmer" />
             ))}
           </div>
         ) : cartItems.length === 0 ? (

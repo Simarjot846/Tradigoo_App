@@ -296,6 +296,9 @@ export function Navbar() {
                         {badgeCount}
                       </span>
                     )}
+                    {active && (
+                      <span className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-[#1E3A8A] dark:bg-[#C9A227] nav-active-bar" />
+                    )}
                   </button>
                 );
               })}
@@ -663,16 +666,20 @@ export function Navbar() {
                 key={tab.path}
                 type="button"
                 onClick={() => router.push(tab.path)}
-                className={`relative flex flex-col items-center justify-center h-full gap-0.5 text-[10px] font-medium transition-colors px-1 ${
+                className={`relative flex flex-col items-center justify-center h-full gap-0.5 text-[10px] font-medium px-1 mobile-nav-item ${
                   active
-                    ? 'text-[#1E3A8A] dark:text-[#E5C158] font-semibold'
+                    ? 'text-[#1E3A8A] dark:text-[#E5C158] font-semibold active'
                     : 'text-slate-500 dark:text-zinc-400'
                 }`}
               >
-                <div className="relative">
+                {/* Active indicator bar at top */}
+                {active && (
+                  <span className="absolute top-0 left-3 right-3 h-0.5 rounded-b-full bg-[#1E3A8A] dark:bg-[#C9A227] nav-active-bar" />
+                )}
+                <div className={`relative p-1 rounded-xl transition-colors ${active ? 'bg-[#1E3A8A]/8 dark:bg-[#C9A227]/10' : ''}`}>
                   <Icon className="w-5 h-5" />
                   {typeof (tab as any).badge === 'number' && (tab as any).badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#1E3A8A] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#1E3A8A] dark:bg-[#C9A227] text-white dark:text-slate-950 text-[9px] font-bold flex items-center justify-center tabular-nums">
                       {(tab as any).badge}
                     </span>
                   )}
