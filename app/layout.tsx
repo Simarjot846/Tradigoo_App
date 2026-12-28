@@ -10,6 +10,8 @@ import { Navbar } from "@/components/navbar";
 import { ThemePersistence } from "@/components/theme-persistence";
 import { CartProvider } from "@/lib/cart-context";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
+import { AppFooter } from "@/components/app-footer";
 import { ErrorSuppression } from "./error-suppression";
 import { SessionRestorer } from "@/components/session-restorer";
 import { CapacitorInitializer } from "@/components/capacitor-initializer";
@@ -78,33 +80,40 @@ export default function RootLayout({
         className={`${plusJakarta.variable} ${dmSans.variable} ${jetbrainsMono.variable} font-sans antialiased bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-zinc-50 overflow-x-hidden`}
       >
         <SessionRestorer />
-        <QueryProvider>
-          <AuthProvider>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="light"
-              enableSystem
-              disableTransitionOnChange
-            >
-              <ErrorSuppression />
-              <CapacitorInitializer />
-              <CartProvider>
-                <RoleThemeProvider>
-                  <NativeAppHandoff />
-                  <Suspense fallback={<div className="h-14 sm:h-16 w-full bg-white dark:bg-zinc-950 border-b border-slate-200 dark:border-zinc-800" />}>
-                    <Navbar />
-                  </Suspense>
-                  <ThemePersistence />
-                  <div className="min-h-[calc(100vh-4rem)]">
-                    {children}
-                  </div>
-                </RoleThemeProvider>
-              </CartProvider>
-              <ChatbotWrapper />
-              <Toaster richColors position="top-right" />
-            </ThemeProvider>
-          </AuthProvider>
-        </QueryProvider>
+        <MotionProvider>
+          <QueryProvider>
+            <AuthProvider>
+              <ThemeProvider
+                attribute="class"
+                defaultTheme="light"
+                enableSystem
+                disableTransitionOnChange
+              >
+                <ErrorSuppression />
+                <CapacitorInitializer />
+                <CartProvider>
+                  <RoleThemeProvider>
+                    <NativeAppHandoff />
+                    <div className="min-h-screen flex flex-col">
+                      <Suspense fallback={<div className="h-14 sm:h-16 w-full bg-white dark:bg-zinc-950 border-b border-slate-200 dark:border-zinc-800" />}>
+                        <Navbar />
+                      </Suspense>
+                      <ThemePersistence />
+                      <div className="flex-1 min-h-[calc(100vh-4rem)]">
+                        {children}
+                      </div>
+                      <Suspense fallback={null}>
+                        <AppFooter />
+                      </Suspense>
+                    </div>
+                  </RoleThemeProvider>
+                </CartProvider>
+                <ChatbotWrapper />
+                <Toaster richColors position="top-right" />
+              </ThemeProvider>
+            </AuthProvider>
+          </QueryProvider>
+        </MotionProvider>
       </body>
     </html>
   );

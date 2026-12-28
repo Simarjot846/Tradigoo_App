@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { Card } from '@/components/ui/card';
+import { StatusBadge, getOrderStatusMeta } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ProductImage } from '@/components/ui/product-image';
@@ -13,9 +15,6 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/auth-fetch';
-import { StatusBadge } from '@/components/ui/status-badge';
-import { OrderTimeline } from '@/components/ui/order-timeline';
-import { getOrderTimelineStep } from '@/lib/design-system';
 
 const QRScanner = dynamic(
   () => import('@/components/qr-scanner').then((mod) => mod.QRScanner),
@@ -98,6 +97,8 @@ function MyOrdersContent() {
     }
   };
 
+  const getTimelineStep = (status: string) => getOrderStatusMeta(status).step;
+
   const classifyOrder = useCallback((status?: string) => {
     const s = String(status || '').trim().toLowerCase();
     if (s === 'disputed') return 'disputed';
@@ -151,7 +152,7 @@ function MyOrdersContent() {
   ];
 
   return (
-    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden page-enter">
+    <div className="min-h-screen pb-24 md:pb-12 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 overflow-x-hidden">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -233,52 +234,54 @@ function MyOrdersContent() {
         ) : isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-28 rounded-2xl skeleton-shimmer" />
+              <div key={n} className="h-28 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
             ))}
           </div>
         ) : orders.length === 0 ? (
-          <div className="text-center py-16 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 p-6">
-            <div className="w-16 h-16 bg-slate-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-500">
-              <Package className="w-7 h-7" />
-            </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1.5">No orders placed yet</h2>
-            <p className="text-slate-500 dark:text-zinc-400 text-sm mb-6">
-              Browse the marketplace to place your first escrow-protected wholesale order.
-            </p>
-            <Button onClick={() => router.push('/marketplace')} className="bg-[#1E3A8A] hover:bg-[#132245] text-white">
-              Browse Marketplace
-            </Button>
-          </div>
+          <EmptyState
+            icon={Package}
+            title="No orders placed yet"
+            description="Browse the marketplace to place your first escrow-protected wholesale order."
+            action={
+              <Button
+                onClick={() => router.push('/marketplace')}
+                className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white rounded-xl"
+              >
+                Browse Marketplace
+              </Button>
+            }
+          />
         ) : filteredOrders.length === 0 ? (
-          <div className="text-center py-14 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 p-6">
-            <p className="text-base font-bold text-slate-900 dark:text-white mb-1">
-              No matching orders
-            </p>
-            <p className="text-sm text-slate-500 dark:text-zinc-400 mb-4">
-              Try a different search query or status filter.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearchQuery('');
-                setStatusFilter('all');
-              }}
-            >
-              Clear filters
-            </Button>
-          </div>
+          <EmptyState
+            icon={Search}
+            title="No matching orders"
+            description="Try a different search query or status filter."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-xl"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
         ) : (
           <div className="space-y-4">
             {filteredOrders.map((order) => {
-              const step = getOrderTimelineStep(order.status);
+              const step = getTimelineStep(order.status);
+              const steps = ['Ordered', 'Escrow', 'Shipped', 'Delivered', 'Completed'];
               const sellerName =
-                order.seller?.business_name || order.seller?.name || 'Verified Supplier';
+                order.seller?.business_name || order.seller?.name || 'Wholesaler unavailable';
               return (
                 <Card
                   key={order.id}
                   onClick={() => router.push(`/order/${order.id}`)}
-                  className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#1E3A8A]/40 transition-all cursor-pointer group card-lift"
+                  className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 hover:border-[#1E3A8A]/40 dark:hover:border-[#C9A227]/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 cursor-pointer group"
                 >
                   <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
                     <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 shrink-0">
@@ -368,10 +371,36 @@ function MyOrdersContent() {
                     <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#1E3A8A] hidden sm:block shrink-0" />
                   </div>
 
-                  {/* Order Timeline */}
+                  {/* Compact Order Timeline */}
                   {step >= 0 && (
                     <div className="mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800">
-                      <OrderTimeline status={order.status} />
+                      <div className="grid grid-cols-5 gap-1">
+                        {steps.map((label, idx) => {
+                          const reached = idx <= step;
+                          return (
+                            <div key={label} className="space-y-1.5">
+                              <div
+                                className={`h-1 rounded-full transition-colors ${
+                                  reached
+                                    ? idx === 4
+                                      ? 'bg-emerald-600'
+                                      : 'bg-[#1E3A8A] dark:bg-[#C9A227]'
+                                    : 'bg-slate-200 dark:bg-zinc-800'
+                                }`}
+                              />
+                              <p
+                                className={`text-[10px] truncate ${
+                                  reached
+                                    ? 'font-semibold text-slate-800 dark:text-zinc-200'
+                                    : 'text-slate-400 dark:text-zinc-500'
+                                }`}
+                              >
+                                {label}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
                 </Card>

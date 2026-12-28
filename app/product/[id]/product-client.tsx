@@ -12,7 +12,9 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProductImage } from '@/components/ui/product-image';
 import { QuantitySelector } from '@/components/ui/quantity-selector';
+import { motion } from 'framer-motion';
 import ProductCard from '@/components/marketplace/product-card';
+import { FadeUp, TRADIGOO_EASE } from '@/components/ui/motion-primitives';
 import {
   ArrowLeft,
   ArrowRight,
@@ -377,9 +379,9 @@ export default function ProductDetailClient() {
 
         {/* Top Two-Column Amazon-Inspired PDP Layout */}
         <div className="grid lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* SECTION A — Swipeable Product Media Gallery */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          {/* SECTION A — Sticky Swipeable Product Media Gallery */}
+          <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
+            <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs">
               <div className="relative">
                 {mediaList.length > 0 ? (
                   <div
@@ -469,10 +471,17 @@ export default function ProductDetailClient() {
                       aria-label={`View media ${idx + 1}`}
                       className={`relative w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-all ${
                         idx === activeMediaIdx
-                          ? 'border-[#1E3A8A] dark:border-[#C9A227]'
+                          ? 'border-transparent opacity-100'
                           : 'border-slate-200 dark:border-zinc-700 opacity-70 hover:opacity-100'
                       }`}
                     >
+                      {idx === activeMediaIdx && (
+                        <motion.span
+                          layoutId="activeMediaThumb"
+                          transition={{ duration: 0.2, ease: TRADIGOO_EASE }}
+                          className="absolute inset-0 rounded-lg border-2 border-[#C9A227] z-10 pointer-events-none"
+                        />
+                      )}
                       {item.media_type === 'video' ? (
                         <div className="w-full h-full bg-[#0F172A] flex items-center justify-center text-white">
                           <Play className="w-5 h-5 text-[#E5C158] fill-current" />
@@ -771,8 +780,9 @@ export default function ProductDetailClient() {
         </section>
 
         {/* SECTION E — Dedicated "Sold By" Wholesaler Profile Card */}
-        <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#0F172A] text-white flex items-center justify-between gap-2 border-b-2 border-[#C9A227]">
+        <FadeUp>
+          <section className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 bg-gradient-to-r from-[#0F172A] via-[#132245] to-[#1E3A8A] text-white flex items-center justify-between gap-2 border-b-2 border-[#C9A227]">
             <span className="text-xs font-bold uppercase tracking-wider text-[#E5C158]">
               Sold By
             </span>
@@ -887,7 +897,8 @@ export default function ProductDetailClient() {
               </div>
             </div>
           )}
-        </section>
+          </section>
+        </FadeUp>
 
         {/* SECTION F — More from this Wholesaler */}
         {sellerProducts.length > 0 && (

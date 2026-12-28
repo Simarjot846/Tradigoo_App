@@ -24,38 +24,38 @@ export function ProfileTabs({ profile, activeListings, onUpdate }: ProfileTabsPr
 
   return (
     <Tabs key={activeTab} defaultValue={activeTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-slate-200 dark:border-zinc-800 h-auto gap-1 mb-6 shadow-xs">
+      <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 bg-white dark:bg-zinc-900 p-1 rounded-2xl border border-slate-200 dark:border-zinc-800 h-auto gap-1 mb-6">
         <TabsTrigger
           value="personal"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800 data-[state=active]:shadow-sm"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-[#E5C158] dark:data-[state=active]:bg-[#C9A227] dark:data-[state=active]:text-[#0F172A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
         >
           <User className="w-4 h-4 shrink-0" />
           Personal
         </TabsTrigger>
         <TabsTrigger
           value="business"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-[#E5C158] dark:data-[state=active]:bg-[#C9A227] dark:data-[state=active]:text-[#0F172A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
         >
           <Building className="w-4 h-4 shrink-0" />
           Business
         </TabsTrigger>
         <TabsTrigger
           value="trust"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-[#E5C158] dark:data-[state=active]:bg-[#C9A227] dark:data-[state=active]:text-[#0F172A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
         >
           <Shield className="w-4 h-4 shrink-0" />
           {isWholesaler ? 'Trust & GST' : 'GST & Payout'}
         </TabsTrigger>
         <TabsTrigger
           value="notifications"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-[#E5C158] dark:data-[state=active]:bg-[#C9A227] dark:data-[state=active]:text-[#0F172A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800"
         >
           <Bell className="w-4 h-4 shrink-0" />
           Alerts
         </TabsTrigger>
         <TabsTrigger
           value="security"
-          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-white dark:data-[state=active]:bg-[#1E3A8A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800 col-span-2 sm:col-span-1"
+          className="data-[state=active]:bg-[#0F172A] data-[state=active]:text-[#E5C158] dark:data-[state=active]:bg-[#C9A227] dark:data-[state=active]:text-[#0F172A] text-slate-600 dark:text-zinc-400 rounded-xl py-2.5 gap-1.5 text-xs sm:text-sm font-semibold transition-all hover:bg-slate-50 dark:hover:bg-zinc-800 col-span-2 sm:col-span-1"
         >
           <Settings className="w-4 h-4 shrink-0" />
           Settings

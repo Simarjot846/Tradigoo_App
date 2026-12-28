@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FadeUp } from '@/components/ui/motion-primitives';
 import { ProductImage } from '@/components/ui/product-image';
 import { QuantitySelector } from '@/components/ui/quantity-selector';
 import {
@@ -131,9 +133,9 @@ function CartContent() {
           sellerName:
             item.product?.seller?.business_name ||
             item.product?.seller?.name ||
-            'Verified Wholesaler',
+            'Wholesaler unavailable',
           gstVerified: Boolean(item.product?.seller?.gst_verified),
-          location: item.product?.seller?.location || 'India',
+          location: item.product?.seller?.location || '',
           items: [],
         });
       }
@@ -194,11 +196,11 @@ function CartContent() {
           </Button>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-              <ShoppingCart className="w-7 h-7 text-[#1E3A8A] dark:text-blue-400" />
+              <ShoppingCart className="w-7 h-7 text-[#1E3A8A] dark:text-[#E5C158]" />
               Wholesale Procurement Cart
             </h1>
             {groupedBySeller.length > 1 && (
-              <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20">
+              <Badge className="bg-[#C9A227]/12 text-[#8C6D0D] dark:text-[#E5C158] border-[#C9A227]/30">
                 {groupedBySeller.length} separate wholesaler shipments
               </Badge>
             )}
@@ -212,24 +214,26 @@ function CartContent() {
             ))}
           </div>
         ) : cartItems.length === 0 ? (
-          <div className="text-center py-16 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 p-6">
-            <div className="w-16 h-16 bg-slate-100 dark:bg-zinc-800 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-500">
-              <ShoppingCart className="w-7 h-7" />
-            </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-1.5">Your cart is empty</h2>
-            <p className="text-slate-500 dark:text-zinc-400 text-sm mb-6">
-              Browse verified suppliers in the Marketplace to start an escrow-protected order.
-            </p>
-            <Button onClick={() => router.push('/marketplace')} className="bg-[#1E3A8A] hover:bg-[#132245] text-white">
-              Browse Marketplace
-            </Button>
-          </div>
+          <EmptyState
+            icon={ShoppingCart}
+            title="Your cart is empty"
+            description="Browse verified suppliers in the Marketplace to start an escrow-protected wholesale order."
+            action={
+              <Button
+                onClick={() => router.push('/marketplace')}
+                className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white rounded-xl"
+              >
+                Browse Marketplace
+              </Button>
+            }
+          />
         ) : (
           <div className="grid lg:grid-cols-12 gap-8">
             <div className="lg:col-span-8 space-y-6">
-              {groupedBySeller.map(([sellerId, group]) => (
-                <div
+              {groupedBySeller.map(([sellerId, group], groupIdx) => (
+                <FadeUp
                   key={sellerId}
+                  delay={groupIdx * 0.04}
                   className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs"
                 >
                   {sellerId !== 'unknown' ? (
@@ -247,7 +251,7 @@ function CartContent() {
                         )}
                       </div>
                       <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-zinc-400 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] shrink-0 transition-colors">
-                        <span className="hidden sm:inline">{group.location} ·</span>
+                        {group.location && <span className="hidden sm:inline">{group.location} ·</span>}
                         <span className="font-medium">View profile</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </span>
@@ -263,9 +267,11 @@ function CartContent() {
                           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-label="GST Verified" />
                         )}
                       </div>
-                      <span className="text-xs text-slate-500 dark:text-zinc-400 shrink-0">
-                        {group.location}
-                      </span>
+                      {group.location && (
+                        <span className="text-xs text-slate-500 dark:text-zinc-400 shrink-0">
+                          {group.location}
+                        </span>
+                      )}
                     </div>
                   )}
 
@@ -362,7 +368,7 @@ function CartContent() {
                       );
                     })}
                   </div>
-                </div>
+                </FadeUp>
               ))}
             </div>
 
@@ -406,10 +412,10 @@ function CartContent() {
                   type="button"
                   onClick={handleCheckout}
                   disabled={checkoutLoading || cartItems.length === 0 || hasUnavailableItems}
-                  className="w-full mt-5 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold"
+                  className="w-full mt-5 h-11 rounded-xl bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold"
                 >
                   {checkoutLoading ? 'Processing...' : 'Place Escrow Order'}
-                  {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2 text-[#E5C158]" />}
+                  {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2 text-[#E5C158] dark:text-[#0F172A]" />}
                 </Button>
 
                 <p className="text-xs text-slate-500 dark:text-zinc-400 text-center mt-3 flex items-center justify-center gap-1.5">

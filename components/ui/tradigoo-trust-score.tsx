@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { AnimatedNumber, TRADIGOO_EASE } from '@/components/ui/motion-primitives';
 
 export interface TrustScoreApiPayload {
   userId: string;
@@ -61,6 +63,7 @@ export function TradigooTrustScore({
   detailsHref,
   className,
 }: TradigooTrustScoreProps) {
+  const gradientId = useId().replace(/:/g, '');
   const [payload, setPayload] = useState<TrustScoreApiPayload | null>(initialData);
   const [loading, setLoading] = useState<boolean>(!initialData && Boolean(userId));
   const [error, setError] = useState<string | null>(null);
@@ -185,17 +188,6 @@ export function TradigooTrustScore({
   const ringOffset =
     totalOrders > 0 ? circumference * (1 - fulfillmentRate / 100) : circumference;
 
-  // Choose tier label
-  const tier =
-    score >= 1000 ? 'Elite' :
-    score >= 500  ? 'Trusted' :
-    score >= 200  ? 'Growing' : 'New';
-
-  const tierColor =
-    score >= 1000 ? 'text-emerald-600 dark:text-emerald-400' :
-    score >= 500  ? 'text-amber-600 dark:text-amber-400' :
-    score >= 200  ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-zinc-400';
-
   const factors: Array<{
     key: string;
     label: string;
@@ -273,23 +265,23 @@ export function TradigooTrustScore({
       <div className="bg-gradient-to-br from-[#0F172A] via-[#132245] to-[#1E3A8A] px-5 py-4 text-white border-b-2 border-[#C9A227]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#C9A227]/20 flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4 text-[#E5C158] shrink-0" />
-            </div>
+            <Award className="w-5 h-5 text-[#E5C158] shrink-0" />
             <div className="min-w-0">
               <h3 className="font-display text-sm sm:text-base font-bold tracking-tight truncate">
                 Tradigoo Trust Score
               </h3>
-              <p className={cn('text-[11px] font-semibold truncate mt-0.5', tierColor)}>
-                {tier} Supplier
-              </p>
+              {backendLabel && (
+                <p className="text-[11px] text-[#E5C158]/90 font-medium truncate">
+                  {backendLabel}
+                </p>
+              )}
             </div>
           </div>
 
           {detailsHref && (
             <Link
               href={detailsHref}
-              className="text-xs font-semibold text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="text-xs font-semibold text-[#E5C158] hover:text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
             >
               <span>Details</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -327,21 +319,22 @@ export function TradigooTrustScore({
                 strokeWidth={strokeWidth}
                 className="text-slate-100 dark:text-zinc-800"
               />
-              <circle
+              <motion.circle
                 cx={ringSize / 2}
                 cy={ringSize / 2}
                 r={radius}
                 fill="none"
-                stroke="url(#tradigooGoldGrad)"
+                stroke={`url(#tradigooGoldGrad-${gradientId})`}
                 strokeWidth={strokeWidth}
                 strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={ringOffset}
-                className="transition-all duration-700 ease-out ring-animate"
-                style={{ '--ring-full': circumference, '--ring-offset': ringOffset } as React.CSSProperties}
+                initial={{ strokeDashoffset: circumference }}
+                whileInView={{ strokeDashoffset: ringOffset }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.75, ease: TRADIGOO_EASE }}
               />
               <defs>
-                <linearGradient id="tradigooGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <linearGradient id={`tradigooGoldGrad-${gradientId}`} x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="#A68214" />
                   <stop offset="55%" stopColor="#C9A227" />
                   <stop offset="100%" stopColor="#E5C158" />
@@ -350,15 +343,14 @@ export function TradigooTrustScore({
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-              <span
+              <AnimatedNumber
+                value={score}
                 className={cn(
                   'font-display font-bold text-slate-900 dark:text-white tabular-nums leading-none',
                   isCompact ? 'text-2xl' : 'text-3xl'
                 )}
-              >
-                {score.toLocaleString('en-IN')}
-              </span>
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-1">
+              />
+              <span className="text-[11px] font-semibold text-[#A68214] dark:text-[#E5C158] mt-1">
                 points
               </span>
             </div>
@@ -377,10 +369,14 @@ export function TradigooTrustScore({
             </div>
 
             {totalOrders > 0 && (
-              <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#C9A227] transition-all duration-500"
-                  style={{ width: `${fulfillmentRate}%` }}
+              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  whileInView={{ scaleX: fulfillmentRate / 100 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  transition={{ duration: 0.65, ease: TRADIGOO_EASE }}
+                  style={{ transformOrigin: '0% 50%' }}
+                  className="h-full w-full rounded-full bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#C9A227]"
                 />
               </div>
             )}
@@ -398,9 +394,13 @@ export function TradigooTrustScore({
             Verified account record
           </p>
           <div className="divide-y divide-slate-100 dark:divide-zinc-800">
-            {factors.map((factor) => (
-              <div
+            {factors.map((factor, index) => (
+              <motion.div
                 key={factor.key}
+                initial={{ opacity: 0, y: 6 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.24, delay: index * 0.05, ease: TRADIGOO_EASE }}
                 className="py-2.5 flex items-center justify-between gap-3"
               >
                 <div className="flex items-start gap-2.5 min-w-0">
@@ -429,7 +429,7 @@ export function TradigooTrustScore({
                 >
                   {factor.value}
                 </span>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>

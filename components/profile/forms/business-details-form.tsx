@@ -154,7 +154,7 @@ export function BusinessDetailsForm({ profile, onUpdate }: { profile: any, onUpd
                         </div>
 
                         <div className="flex justify-end pt-4">
-                            <Button type="submit" className="bg-purple-600 hover:bg-purple-500 text-white min-w-[120px]" disabled={isLoading}>
+                            <Button type="submit" className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold rounded-xl min-w-[140px]" disabled={isLoading}>
                                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
                                 Update Details
                             </Button>

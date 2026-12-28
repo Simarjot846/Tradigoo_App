@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { Progress } from '@/components/ui/progress';
 import { ProductImage } from '@/components/ui/product-image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -290,7 +292,7 @@ export default function OrderTrackingClient() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-12 page-enter">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-12">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         <div className="mb-6">
           <Button
@@ -314,21 +316,14 @@ export default function OrderTrackingClient() {
               </div>
               <p className="text-sm text-slate-500 dark:text-zinc-400">{orderData.product_name}</p>
             </div>
-            <Badge className={`px-3 py-1 border ${getStatusColor(currentStatus)}`}>
-              {getStatusLabel(currentStatus)}
-            </Badge>
+            <StatusBadge status={currentStatus} />
           </div>
         </div>
 
         {/* 6-Step Progress Pipeline */}
         <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 mb-6 shadow-xs">
           <div className="mb-6 hidden md:block">
-            <div className="relative h-1.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-              <div
-                className="absolute left-0 top-0 h-full bg-gradient-to-r from-[#1E3A8A] to-[#C9A227] rounded-full transition-all duration-700"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+            <Progress value={progress} className="h-1.5 bg-slate-200 dark:bg-zinc-800" />
           </div>
 
           <div className="hidden md:grid md:grid-cols-6 gap-3">
@@ -341,13 +336,13 @@ export default function OrderTrackingClient() {
                   <div
                     className={`w-10 h-10 rounded-xl mb-2 flex items-center justify-center transition-all ${
                       isCompleted
-                        ? isCurrent ? 'bg-[#C9A227] text-slate-950' : 'bg-[#1E3A8A] text-white'
+                        ? 'bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A]'
                         : 'bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-600'
-                    } ${isCurrent ? 'ring-2 ring-[#C9A227] ring-offset-2 ring-offset-white dark:ring-offset-zinc-900 shadow-sm' : ''}`}
+                    } ${isCurrent ? 'ring-2 ring-[#C9A227] ring-offset-2 ring-offset-white dark:ring-offset-zinc-900' : ''}`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
-                  <p className={`text-xs font-medium leading-tight ${isCompleted ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-400'}`}>
+                  <p className={`text-xs font-medium ${isCompleted ? 'text-slate-900 dark:text-white' : 'text-slate-400'}`}>
                     {step.label}
                   </p>
                 </div>
@@ -365,17 +360,17 @@ export default function OrderTrackingClient() {
                   <div
                     className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       isCompleted
-                        ? isCurrent ? 'bg-[#C9A227] text-slate-950' : 'bg-[#1E3A8A] text-white'
+                        ? 'bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A]'
                         : 'bg-slate-100 dark:bg-zinc-800 text-slate-400'
-                    }`}
+                    } ${isCurrent ? 'ring-2 ring-[#C9A227] ring-offset-1 ring-offset-white dark:ring-offset-zinc-900' : ''}`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className={`text-sm flex-1 ${isCompleted ? 'font-semibold text-slate-900 dark:text-white' : 'font-medium text-slate-400'}`}>
+                  <span className={`text-sm font-medium flex-1 ${isCompleted ? 'text-slate-900 dark:text-white' : 'text-slate-400'}`}>
                     {step.label}
                   </span>
                   {isCurrent && (
-                    <span className="text-[11px] font-bold text-[#C9A227] uppercase tracking-wide">Now</span>
+                    <span className="text-[11px] font-semibold text-[#1E3A8A] dark:text-[#E5C158]">Active</span>
                   )}
                 </div>
               );
@@ -419,7 +414,7 @@ export default function OrderTrackingClient() {
             {(currentStatus === 'shipped' || currentStatus === 'courier_verified') && (
               <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
                 <div className="flex items-start gap-4">
-                  <div className="p-3 rounded-xl bg-violet-50 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                  <div className="p-3 rounded-xl bg-[#1E3A8A]/8 dark:bg-[#C9A227]/12 text-[#1E3A8A] dark:text-[#E5C158]">
                     <Truck className="w-6 h-6" />
                   </div>
                   <div>
@@ -707,28 +702,3 @@ export default function OrderTrackingClient() {
   );
 }
 
-function getStatusColor(status: TrackStatus): string {
-  const colors: Record<TrackStatus, string> = {
-    payment_in_escrow: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400',
-    shipped: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-400',
-    courier_verified: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-400',
-    delivered: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-500/30 dark:bg-teal-500/10 dark:text-teal-400',
-    inspection: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400',
-    completed: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400',
-    disputed: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400',
-  };
-  return colors[status];
-}
-
-function getStatusLabel(status: TrackStatus): string {
-  const labels: Record<TrackStatus, string> = {
-    payment_in_escrow: 'Escrow Active',
-    shipped: 'Ready for Pickup',
-    courier_verified: 'In Transit',
-    delivered: 'Delivered',
-    inspection: 'Under Inspection',
-    completed: 'Order Completed',
-    disputed: 'Dispute Raised',
-  };
-  return labels[status];
-}

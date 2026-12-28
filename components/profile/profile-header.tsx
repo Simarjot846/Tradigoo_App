@@ -6,6 +6,8 @@ import { useAuth } from '@/lib/auth-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
+import { TRADIGOO_EASE } from '@/components/ui/motion-primitives';
 import { TradigooTrustScore } from '@/components/ui/tradigoo-trust-score';
 import {
   Camera,
@@ -147,11 +149,13 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
   return (
     <div className="rounded-3xl overflow-hidden bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-sm mb-6 sm:mb-8">
       {/* Navy & Gold Accent Banner */}
-      <div className="h-24 sm:h-28 bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#0F172A] relative px-5 sm:px-8 flex items-start justify-end pt-4">
-        <div className="flex items-center gap-2">
+      <div className="relative overflow-hidden h-24 sm:h-28 bg-gradient-to-r from-[#0F172A] via-[#132245] to-[#0F172A] px-5 sm:px-8 flex items-start justify-end pt-4">
+        <div className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-[#C9A227]/18 blur-3xl" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#C9A227]/45 to-transparent" />
+        <div className="relative flex items-center gap-2">
           <Badge
             variant="outline"
-            className="bg-white/10 text-amber-300 border-amber-400/40 capitalize px-3 py-1 text-xs font-bold backdrop-blur-xs"
+            className="bg-white/10 text-[#E5C158] border-[#C9A227]/40 capitalize px-3 py-1 text-xs font-bold backdrop-blur-xs"
           >
             {profile.role}
           </Badge>
@@ -180,17 +184,17 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
         <div className="flex flex-col md:flex-row gap-5 md:gap-6 items-center md:items-end -mt-12 sm:-mt-14 mb-5">
           {/* Avatar */}
           <div className="relative shrink-0">
-            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white dark:border-zinc-900 shadow-lg ring-2 ring-amber-400/50">
+            <Avatar className="w-24 h-24 sm:w-28 sm:h-28 border-4 border-white dark:border-zinc-900 shadow-lg ring-2 ring-[#C9A227]/60">
               <AvatarImage src={profile.profile_image_url} />
-              <AvatarFallback className="text-3xl font-bold bg-[#0F172A] text-amber-400">
+              <AvatarFallback className="text-3xl font-bold bg-[#0F172A] text-[#E5C158]">
                 {(profile.business_name || profile.name || 'T').charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
 
             <label
               aria-label="Upload profile photo"
-              className={`absolute bottom-0 right-0 p-2 rounded-full text-slate-950 cursor-pointer shadow-md border-2 border-white dark:border-zinc-900 transition-colors ${
-                uploading ? 'bg-slate-300 cursor-wait' : 'bg-amber-500 hover:bg-amber-400'
+              className={`absolute bottom-0 right-0 p-2 rounded-full text-[#0F172A] cursor-pointer shadow-md border-2 border-white dark:border-zinc-900 transition-colors ${
+                uploading ? 'bg-slate-300 cursor-wait' : 'bg-[#C9A227] hover:bg-[#E5C158]'
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -282,9 +286,12 @@ export function ProfileHeader({ profile, activeListings, onUpdate }: ProfileHead
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#1E3A8A] to-[#C9A227] transition-all duration-300"
-                  style={{ width: `${completionPct}%` }}
+                <motion.div
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: Math.max(0, Math.min(1, completionPct / 100)) }}
+                  transition={{ duration: 0.6, ease: TRADIGOO_EASE }}
+                  style={{ transformOrigin: 'left' }}
+                  className="h-full w-full rounded-full bg-gradient-to-r from-[#1E3A8A] to-[#C9A227]"
                 />
               </div>
               <p className="text-[11px] text-slate-500 dark:text-zinc-400">

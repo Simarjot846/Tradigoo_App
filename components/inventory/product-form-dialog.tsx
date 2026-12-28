@@ -365,47 +365,226 @@ export function ProductFormDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
       <DialogContent className="bg-white dark:bg-zinc-950 border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white sm:max-w-2xl max-h-[92dvh] overflow-y-auto">
-        {/* Premium header with gold bar */}
-        <div className="border-b-2 border-[#C9A227] pb-4 mb-1">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold flex items-center gap-2.5">
-              {isEdit ? (
-                <>
-                  <span className="w-7 h-7 rounded-lg bg-[#1E3A8A]/10 dark:bg-[#1E3A8A]/20 flex items-center justify-center">
-                    <Star className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158]" />
+        <DialogHeader>
+          <DialogTitle className="text-lg font-bold">
+            {isEdit ? 'Edit Product Listing & Media' : 'Add New Wholesale Product'}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-slate-500 dark:text-zinc-400">
+            Upload multiple product photos (max 5 MB each) and demo videos (max 25 MB each). Reorder media and choose a primary cover image.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
+          {/* 1. Basic Information */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                1
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Basic Information
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Product Name *
+                </label>
+                <Input
+                  placeholder="e.g. Organic Basmati Rice"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Batch Number (optional)
+                </label>
+                <Input
+                  placeholder="e.g. BATCH-2026-A"
+                  value={batchNumber}
+                  onChange={(e) => setBatchNumber(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-sm"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Description & Wholesale Overview */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                2
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Description &amp; Wholesale Overview
+              </h3>
+            </div>
+            <Textarea
+              rows={2}
+              placeholder="Grade, packaging size, dispatch lead time, shelf life..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="text-sm resize-none bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+            />
+          </section>
+
+          {/* 3. Category & Visibility */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                3
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Category &amp; Visibility
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Category *
+                </label>
+                <select
+                  value={PRODUCT_CATEGORIES.includes(category) ? category : PRODUCT_CATEGORIES[0]}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full h-10 rounded-md border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                >
+                  {PRODUCT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {isEdit && (
+                <label className="flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-zinc-800 px-3 py-2.5 cursor-pointer bg-white dark:bg-zinc-900 sm:mt-5">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-[#1E3A8A] focus:ring-[#C9A227]"
+                  />
+                  <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
+                    Active in Retailer Marketplace
                   </span>
-                  Edit Product Listing
-                </>
-              ) : (
-                <>
-                  <span className="w-7 h-7 rounded-lg bg-[#1E3A8A]/10 dark:bg-[#1E3A8A]/20 flex items-center justify-center">
-                    <Plus className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158]" />
-                  </span>
-                  Add Wholesale Product
-                </>
+                </label>
               )}
-            </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 dark:text-zinc-400">
-              Upload product photos and videos · Set pricing, MOQ, and stock · Add specifications
-            </DialogDescription>
-          </DialogHeader>
-        </div>
+            </div>
+          </section>
 
-        <form onSubmit={handleSubmit} className="space-y-5 pt-1">
+          {/* 4. Pricing */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                4
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                Pricing
+              </h3>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Price (₹) *
+                </label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  placeholder="250"
+                  value={basePrice}
+                  onChange={(e) => setBasePrice(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 tabular-nums"
+                  required
+                />
+              </div>
 
-          {/* ── SECTION 1: Product Media ───────────────────────────────── */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Unit *
+                </label>
+                <select
+                  value={PRODUCT_UNITS.includes(unit) ? unit : 'piece'}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className="w-full h-10 rounded-md border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#C9A227]/40"
+                >
+                  {PRODUCT_UNITS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. MOQ & Stock */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                5
+              </span>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                MOQ &amp; Stock
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Minimum Order Qty *
+                </label>
+                <Input
+                  type="number"
+                  min="1"
+                  placeholder="10"
+                  value={moq}
+                  onChange={(e) => setMoq(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 tabular-nums"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Stock Available
+                </label>
+                <Input
+                  type="number"
+                  min="0"
+                  placeholder="100"
+                  value={stockQty}
+                  onChange={(e) => setStockQty(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                  Expiry Date (optional)
+                </label>
+                <Input
+                  type="date"
+                  value={expiryDate}
+                  onChange={(e) => setExpiryDate(e.target.value)}
+                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-sm"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* 6. Images & Videos */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded bg-[#1E3A8A]/10 dark:bg-[#1E3A8A]/20 flex items-center justify-center">
-                  <ImageIcon className="w-3 h-3 text-[#1E3A8A] dark:text-[#E5C158]" />
-                </div>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
-                  Photos &amp; Videos
-                  <span className="ml-1.5 text-slate-400 font-normal normal-case tracking-normal">
-                    ({mediaItems.length}/{MAX_MEDIA_ITEMS})
-                  </span>
+                <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                  6
                 </span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                  Images &amp; Videos ({mediaItems.length}/{MAX_MEDIA_ITEMS})
+                </h3>
               </div>
               <input
                 ref={fileInputRef}
@@ -432,20 +611,17 @@ export function ProductFormDialog({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-900/50 p-8 text-center hover:border-[#1E3A8A]/60 hover:bg-slate-50 dark:hover:border-blue-600/40 transition-colors group"
+                className="w-full rounded-xl border border-dashed border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900/60 p-5 text-center hover:border-[#C9A227] transition-colors"
               >
-                <div className="flex items-center justify-center gap-3 mb-3 text-slate-400 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] transition-colors">
-                  <ImageIcon className="w-6 h-6" />
-                  <Film className="w-6 h-6" />
+                <div className="flex items-center justify-center gap-2 mb-2 text-[#1E3A8A] dark:text-[#E5C158]">
+                  <ImageIcon className="w-5 h-5" />
+                  <Film className="w-5 h-5" />
                 </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-zinc-200">
-                  Select product photos or demo videos
+                <p className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
+                  Select multiple photos or short product videos
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1.5">
-                  JPG, PNG, WebP, GIF up to 5 MB &nbsp;·&nbsp; MP4, WebM, MOV up to 25 MB
-                </p>
-                <p className="text-[11px] text-[#1E3A8A] dark:text-[#E5C158] font-semibold mt-2">
-                  First image becomes the product cover
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                  JPG, PNG, WebP, GIF (5 MB) · MP4, WebM, MOV (25 MB)
                 </p>
               </button>
             ) : (
@@ -453,28 +629,41 @@ export function ProductFormDialog({
                 {mediaItems.map((item, idx) => (
                   <div
                     key={`${item.public_url}-${idx}`}
-                    className={`relative rounded-xl overflow-hidden border-2 transition-all ${
+                    className={`relative rounded-xl overflow-hidden border ${
                       item.is_primary
-                        ? 'border-[#C9A227] ring-2 ring-[#C9A227]/20'
-                        : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300'
+                        ? 'border-[#C9A227] ring-2 ring-[#C9A227]/30'
+                        : 'border-slate-200 dark:border-zinc-800'
                     } bg-slate-100 dark:bg-zinc-900`}
                   >
                     <div className="aspect-square relative flex items-center justify-center">
                       {item.media_type === 'video' ? (
-                        <video src={item.public_url} className="w-full h-full object-cover" muted playsInline />
+                        <video
+                          src={item.public_url}
+                          className="w-full h-full object-cover"
+                          muted
+                          playsInline
+                        />
                       ) : (
-                        <img src={item.public_url} alt={`Media ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                        <img
+                          src={item.public_url}
+                          alt={`Product media ${idx + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
                       )}
+
                       {item.media_type === 'video' && (
                         <span className="absolute top-1.5 left-1.5 bg-slate-900/85 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1">
                           <Film className="w-3 h-3" /> Video
                         </span>
                       )}
+
                       {item.is_primary && (
-                        <span className="absolute top-1.5 left-1.5 bg-[#C9A227] text-slate-950 text-[10px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5">
+                        <span className="absolute top-1.5 left-1.5 bg-[#C9A227] text-[#0F172A] text-[10px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5">
                           <Star className="w-2.5 h-2.5 fill-current" /> Cover
                         </span>
                       )}
+
                       <button
                         type="button"
                         onClick={() => removeMedia(idx)}
@@ -484,258 +673,126 @@ export function ProductFormDialog({
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
+
                     <div className="flex items-center justify-between px-1.5 py-1 bg-white dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800">
                       <div className="flex items-center gap-0.5">
-                        <button type="button" onClick={() => moveItem(idx, -1)} disabled={idx === 0} aria-label="Move earlier" className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30">
+                        <button
+                          type="button"
+                          onClick={() => moveItem(idx, -1)}
+                          disabled={idx === 0}
+                          aria-label="Move earlier"
+                          className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                        >
                           <ArrowUp className="w-3 h-3" />
                         </button>
-                        <button type="button" onClick={() => moveItem(idx, 1)} disabled={idx === mediaItems.length - 1} aria-label="Move later" className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30">
+                        <button
+                          type="button"
+                          onClick={() => moveItem(idx, 1)}
+                          disabled={idx === mediaItems.length - 1}
+                          aria-label="Move later"
+                          className="p-1 text-slate-500 hover:text-slate-900 disabled:opacity-30"
+                        >
                           <ArrowDown className="w-3 h-3" />
                         </button>
                       </div>
+
                       {item.media_type === 'image' && !item.is_primary && (
-                        <button type="button" onClick={() => setPrimary(idx)} className="text-[10px] font-semibold text-[#1E3A8A] dark:text-blue-400 hover:underline px-1">
+                        <button
+                          type="button"
+                          onClick={() => setPrimary(idx)}
+                          className="text-[10px] font-semibold text-[#1E3A8A] dark:text-[#E5C158] hover:underline px-1"
+                        >
                           Set Cover
                         </button>
                       )}
                     </div>
                   </div>
                 ))}
+
                 {uploadingCount > 0 && (
-                  <div className="aspect-square rounded-xl border-2 border-dashed border-blue-400 bg-blue-50/50 dark:bg-blue-500/10 flex flex-col items-center justify-center gap-1.5 text-blue-700 dark:text-blue-300">
+                  <div className="aspect-square rounded-xl border border-dashed border-[#C9A227] bg-[#C9A227]/10 flex flex-col items-center justify-center gap-1.5 text-[#8C6D0D] dark:text-[#E5C158]">
                     <Loader2 className="w-5 h-5 animate-spin" />
                     <span className="text-[11px] font-medium">Uploading ({uploadingCount})...</span>
                   </div>
                 )}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* ── SECTION 2: Basic Information ───────────────────────────── */}
-          <div className="rounded-xl border border-slate-100 dark:border-zinc-800 p-4 space-y-3.5 bg-slate-50/40 dark:bg-zinc-900/40">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-2 mb-0.5">
-              <span className="w-4 h-4 rounded bg-slate-200 dark:bg-zinc-700 flex items-center justify-center text-[9px]">1</span>
-              Basic Information
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Product Name <span className="text-rose-500">*</span>
-                </label>
-                <Input
-                  placeholder="e.g. Organic Basmati Rice 1121"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Category <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={PRODUCT_CATEGORIES.includes(category) ? category : PRODUCT_CATEGORIES[0]}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25"
-                >
-                  {PRODUCT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                Description &amp; Wholesale Overview
-              </label>
-              <Textarea
-                rows={2}
-                placeholder="Grade, packaging size, dispatch lead time, shelf life, usage details..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="text-sm resize-none bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700"
-              />
-            </div>
-          </div>
-
-          {/* ── SECTION 3: Pricing & Ordering ──────────────────────────── */}
-          <div className="rounded-xl border border-slate-100 dark:border-zinc-800 p-4 space-y-3.5 bg-slate-50/40 dark:bg-zinc-900/40">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-2 mb-0.5">
-              <span className="w-4 h-4 rounded bg-slate-200 dark:bg-zinc-700 flex items-center justify-center text-[9px]">2</span>
-              Pricing &amp; Ordering
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Price (₹) <span className="text-rose-500">*</span>
-                </label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="1"
-                  placeholder="250"
-                  value={basePrice}
-                  onChange={(e) => setBasePrice(e.target.value)}
-                  className="h-10 tabular-nums bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  MOQ <span className="text-rose-500">*</span>
-                </label>
-                <Input
-                  type="number"
-                  min="1"
-                  placeholder="10"
-                  value={moq}
-                  onChange={(e) => setMoq(e.target.value)}
-                  className="h-10 tabular-nums bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Stock Available
-                </label>
-                <Input
-                  type="number"
-                  min="0"
-                  placeholder="100"
-                  value={stockQty}
-                  onChange={(e) => setStockQty(e.target.value)}
-                  className="h-10 tabular-nums bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                  Unit <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={PRODUCT_UNITS.includes(unit) ? unit : 'piece'}
-                  onChange={(e) => setUnit(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/25"
-                >
-                  {PRODUCT_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                </select>
-              </div>
-            </div>
-            {/* Live pricing preview */}
-            {basePrice && !isNaN(Number(basePrice)) && Number(basePrice) > 0 && moq && !isNaN(Number(moq)) && Number(moq) > 0 && (
-              <div className="rounded-lg bg-[#0F172A]/5 dark:bg-white/5 border border-slate-200 dark:border-zinc-700 px-3 py-2.5 flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-600 dark:text-zinc-400">Min order value</span>
-                <span className="font-bold text-[#1E3A8A] dark:text-[#E5C158] tabular-nums">
-                  ₹{(Number(basePrice) * Number(moq)).toLocaleString('en-IN')}
-                  <span className="ml-1.5 font-normal text-slate-500">before GST</span>
+          {/* 7. Variants & Specifications */}
+          <section className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/40 p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded-md bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A] text-[11px] font-bold flex items-center justify-center shrink-0">
+                  7
                 </span>
-              </div>
-            )}
-          </div>
-
-          {/* ── SECTION 4: Specifications (optional) ─────────────────── */}
-          <div className="rounded-xl border border-slate-100 dark:border-zinc-800 p-4 space-y-3 bg-slate-50/40 dark:bg-zinc-900/40">
-            <div className="flex items-center justify-between">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-2">
-                <span className="w-4 h-4 rounded bg-slate-200 dark:bg-zinc-700 flex items-center justify-center text-[9px]">3</span>
-                Specifications &amp; Traceability
-                <span className="text-slate-400 dark:text-zinc-500 font-normal normal-case tracking-normal">(optional)</span>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+                  Variants &amp; Specifications
+                </h3>
               </div>
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
+                variant="outline"
                 className="h-7 text-xs gap-1 rounded-lg"
                 onClick={() => setSpecRows((prev) => [...prev, { key: '', value: '' }])}
               >
                 <Plus className="w-3 h-3" /> Add Spec
               </Button>
             </div>
-            {specRows.map((row, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <Input
-                  placeholder="Attribute (e.g. Origin)"
-                  value={row.key}
-                  onChange={(e) => setSpecRows((prev) => prev.map((r, i) => i === idx ? { ...r, key: e.target.value } : r))}
-                  className="h-8 text-xs flex-1 bg-white dark:bg-zinc-900"
-                />
-                <Input
-                  placeholder="Value (e.g. Punjab)"
-                  value={row.value}
-                  onChange={(e) => setSpecRows((prev) => prev.map((r, i) => i === idx ? { ...r, value: e.target.value } : r))}
-                  className="h-8 text-xs flex-1 bg-white dark:bg-zinc-900"
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 text-slate-400 hover:text-rose-600 shrink-0"
-                  onClick={() => setSpecRows((prev) => prev.filter((_, i) => i !== idx))}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            ))}
-            {specRows.length === 0 && (
-              <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-                Add specs like Grade, Origin, Moisture %, Packaging, etc.
+            {specRows.length === 0 ? (
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                Optional: add key-value details like Origin, Grade, Packaging Size, or Shelf Life.
               </p>
+            ) : (
+              specRows.map((row, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <Input
+                    placeholder="Attribute (e.g. Origin)"
+                    value={row.key}
+                    onChange={(e) =>
+                      setSpecRows((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, key: e.target.value } : r))
+                      )
+                    }
+                    className="h-9 text-xs bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+                  />
+                  <Input
+                    placeholder="Value (e.g. Punjab)"
+                    value={row.value}
+                    onChange={(e) =>
+                      setSpecRows((prev) =>
+                        prev.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r))
+                      )
+                    }
+                    className="h-9 text-xs bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="h-9 w-9 text-slate-400 hover:text-rose-600 shrink-0"
+                    onClick={() => setSpecRows((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100 dark:border-zinc-800">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">Batch Number</label>
-                <Input placeholder="e.g. BATCH-2026-A" value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} className="h-9 text-sm bg-white dark:bg-zinc-900" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300">Expiry Date</label>
-                <Input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className="h-9 text-sm bg-white dark:bg-zinc-900" />
-              </div>
-            </div>
-          </div>
+          </section>
 
-          {/* Visibility toggle for existing listings */}
-          {isEdit && (
-            <label className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-zinc-800 px-4 py-3 cursor-pointer bg-white dark:bg-zinc-900 hover:border-[#1E3A8A]/40 transition-colors">
-              <input
-                type="checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-[#1E3A8A] focus:ring-[#1E3A8A]/25"
-              />
-              <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">Active in Marketplace</p>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">Retailers can find and purchase this listing</p>
-              </div>
-              <span className={`ml-auto text-xs font-bold px-2.5 py-1 rounded-lg ${isActive ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400'}`}>
-                {isActive ? 'Active' : 'Paused'}
-              </span>
-            </label>
-          )}
-
-          {/* Action row */}
-          <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-zinc-800">
-            <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-              <span className="text-rose-500">*</span> Required fields
-            </p>
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving} className="rounded-xl">
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold rounded-xl px-5 btn-press"
-                disabled={saving || uploadingCount > 0}
-              >
-                {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {saving
-                  ? 'Saving...'
-                  : uploadingCount > 0
-                  ? `Uploading (${uploadingCount})...`
-                  : isEdit
-                  ? 'Update Product'
-                  : 'Publish to Marketplace'}
-              </Button>
-            </div>
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={saving} className="rounded-xl">
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold rounded-xl"
+              disabled={saving || uploadingCount > 0}
+            >
+              {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {saving ? 'Saving...' : isEdit ? 'Update Product' : 'Publish Product'}
+            </Button>
           </div>
         </form>
       </DialogContent>

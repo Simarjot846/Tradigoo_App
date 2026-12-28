@@ -102,7 +102,7 @@ export function TrustGstForm({ profile, activeListings, onUpdate }: TrustGstForm
       <Card className="p-6 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 shadow-2xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-zinc-800">
           <div className="flex items-center gap-3">
-            <Building2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+            <Building2 className="w-5 h-5 text-[#1E3A8A] dark:text-[#E5C158]" />
             <div>
               <h4 className="text-base font-bold text-slate-900 dark:text-white">
                 GSTIN &amp; Tax Compliance
@@ -217,13 +217,13 @@ export function TrustGstForm({ profile, activeListings, onUpdate }: TrustGstForm
 
       <div className="flex items-center justify-between gap-4 pt-1">
         <p className="text-xs text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+          <ShieldCheck className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158] shrink-0" />
           Changes are persisted securely to your partner profile.
         </p>
         <Button
           type="submit"
           disabled={saving}
-          className="h-10 px-6 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shrink-0"
+          className="h-10 px-6 bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold rounded-xl shrink-0"
         >
           {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {saving ? 'Saving...' : 'Save Compliance Details'}

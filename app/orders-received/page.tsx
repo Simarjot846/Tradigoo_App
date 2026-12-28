@@ -10,6 +10,8 @@ import { AuthGuard } from '@/components/auth/auth-guard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
+import { StatusBadge, getOrderStatusMeta } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ProductImage } from '@/components/ui/product-image';
 import {
   Dialog,
@@ -31,7 +33,6 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
-import { StatusBadge } from '@/components/ui/status-badge';
 
 const STATUS_TABS = [
   { id: 'ALL', label: 'All' },
@@ -116,7 +117,7 @@ function OrdersReceivedContent() {
   }, [orders, filter, searchQuery]);
 
   return (
-    <div className="min-h-screen pb-20 bg-slate-50 dark:bg-zinc-950 transition-colors page-enter">
+    <div className="min-h-screen pb-24 md:pb-14 bg-slate-50 dark:bg-zinc-950 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -181,14 +182,14 @@ function OrdersReceivedContent() {
                   onClick={() => setFilter(tab.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     isActive
-                      ? 'bg-[#0F172A] dark:bg-white text-white dark:text-slate-900'
-                      : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-slate-300'
+                      ? 'bg-[#0F172A] dark:bg-[#C9A227] text-white dark:text-[#0F172A]'
+                      : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-[#1E3A8A]/40'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`tabular-nums text-[11px] ${
-                      isActive ? 'text-[#E5C158] dark:text-slate-600' : 'text-slate-400 dark:text-zinc-500'
+                      isActive ? 'text-[#E5C158] dark:text-[#0F172A]/80' : 'text-slate-400 dark:text-zinc-500'
                     }`}
                   >
                     {count}
@@ -209,24 +210,37 @@ function OrdersReceivedContent() {
         )}
 
         {/* Orders List */}
-        <div className="space-y-3 stagger">
+        <div className="space-y-3">
           {loading && orders.length === 0 ? (
             <div className="space-y-3">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-28 rounded-2xl skeleton-shimmer"
+                  className="h-28 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 animate-pulse"
                 />
               ))}
             </div>
           ) : filteredOrders.length === 0 ? (
-            <div className="text-center py-16 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200 dark:border-zinc-800 space-y-2">
-              <Package className="w-8 h-8 text-slate-400 mx-auto" />
-              <h3 className="text-slate-900 dark:text-white font-bold">No matching orders</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                No incoming orders match your selected status or search term.
-              </p>
-            </div>
+            <EmptyState
+              icon={Package}
+              title="No matching orders"
+              description="No incoming orders match your selected status or search term."
+              action={
+                (filter !== 'ALL' || searchQuery) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl"
+                    onClick={() => {
+                      setFilter('ALL');
+                      setSearchQuery('');
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                )
+              }
+            />
           ) : (
             filteredOrders.map((order) => (
               <OrderCard key={order.id} order={order} onUpdate={loadOrders} />
@@ -239,8 +253,11 @@ function OrdersReceivedContent() {
 }
 
 function OrderCard({ order, onUpdate }: { order: any; onUpdate: () => void }) {
+  const step = getOrderStatusMeta(order.status).step;
+  const steps = ['Ordered', 'Escrow', 'Shipped', 'Delivered', 'Completed'];
+
   return (
-    <Card className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 shadow-2xs card-lift">
+    <Card className="bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 p-4 sm:p-5 shadow-2xs hover:border-[#1E3A8A]/35 dark:hover:border-[#C9A227]/35 transition-colors">
       <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
         <div className="flex items-center gap-4 min-w-0">
           <ProductImage
@@ -259,7 +276,7 @@ function OrderCard({ order, onUpdate }: { order: any; onUpdate: () => void }) {
             </div>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
               <span className="font-mono">#{order.id.slice(0, 8)}</span> ·{' '}
-              {new Date(order.created_at).toLocaleDateString()} · Buyer:{' '}
+              {new Date(order.created_at).toLocaleDateString('en-IN')} · Buyer:{' '}
               {order.buyer?.business_name || order.buyer?.name || 'Retailer'} · Qty:{' '}
               <span className="tabular-nums font-medium">{order.quantity}</span>
             </p>
@@ -285,6 +302,39 @@ function OrderCard({ order, onUpdate }: { order: any; onUpdate: () => void }) {
           </div>
         </div>
       </div>
+
+      {/* Compact 5-step lifecycle progress bar */}
+      {step >= 0 && (
+        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-zinc-800">
+          <div className="grid grid-cols-5 gap-1">
+            {steps.map((label, idx) => {
+              const reached = idx <= step;
+              return (
+                <div key={label} className="space-y-1.5">
+                  <div
+                    className={`h-1 rounded-full transition-colors ${
+                      reached
+                        ? idx === 4
+                          ? 'bg-emerald-600'
+                          : 'bg-[#1E3A8A] dark:bg-[#C9A227]'
+                        : 'bg-slate-200 dark:bg-zinc-800'
+                    }`}
+                  />
+                  <p
+                    className={`text-[10px] truncate ${
+                      reached
+                        ? 'font-semibold text-slate-800 dark:text-zinc-200'
+                        : 'text-slate-400 dark:text-zinc-500'
+                    }`}
+                  >
+                    {label}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -366,7 +416,7 @@ function ManageOrderDialog({ order, onUpdate }: { order: any; onUpdate: () => vo
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" className="h-9 bg-[#1E3A8A] hover:bg-[#132245] text-white text-xs font-semibold">
+        <Button size="sm" className="h-9 bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white text-xs font-semibold rounded-lg">
           Manage
         </Button>
       </DialogTrigger>
@@ -403,7 +453,7 @@ function ManageOrderDialog({ order, onUpdate }: { order: any; onUpdate: () => vo
                   variant="outline"
                   className="w-full justify-start h-12 gap-3"
                 >
-                  <Package className="w-4 h-4 text-blue-600" />
+                  <Package className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158]" />
                   <div className="text-left">
                     <div className="text-xs font-semibold">View Verification QR Label</div>
                     <div className="text-[11px] text-slate-500">Download QR parcel seal</div>
@@ -464,7 +514,7 @@ function ManageOrderDialog({ order, onUpdate }: { order: any; onUpdate: () => vo
                   Back
                 </Button>
                 <Button
-                  className="flex-1 bg-[#1E3A8A] hover:bg-[#132245] text-white"
+                  className="flex-1 bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white rounded-xl"
                   onClick={handleDownloadLabel}
                 >
                   <Download className="w-4 h-4 mr-1.5" /> Download QR

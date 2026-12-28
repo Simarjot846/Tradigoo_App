@@ -29,9 +29,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { motion, AnimatePresence } from 'framer-motion';
 import MarketplaceLoading from '@/app/marketplace/loading';
 import ProductCard from '@/components/marketplace/product-card';
-import { ProductSkeleton } from '@/components/marketplace/product-skeleton';
+import { TRADIGOO_EASE } from '@/components/ui/motion-primitives';
 
 interface MarketplaceContentProps {
   initialProducts: any[];
@@ -61,9 +62,6 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
   const [products, setProducts] = useState<any[]>(initialProducts);
   const [loadingProducts, setLoadingProducts] = useState(initialProducts.length === 0);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
-  const PAGE_SIZE = 100;
 
   useEffect(() => {
     setCategoryFilter(searchParams.get('category') || 'all');
@@ -82,14 +80,12 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
     setLoadingProducts(true);
     setFetchError(null);
     try {
-      const res = await fetch(`/api/products?limit=${PAGE_SIZE}&offset=0`, { cache: 'no-store' });
+      const res = await fetch('/api/products?limit=100', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.error || 'Failed to load marketplace catalog.');
       }
-      const list = Array.isArray(data) ? data : [];
-      setProducts(list);
-      setHasMore(list.length >= PAGE_SIZE);
+      setProducts(Array.isArray(data) ? data : []);
     } catch (err: any) {
       console.error('Marketplace fetch error:', err);
       setFetchError(err?.message || 'Unable to load products right now. Please retry.');
@@ -97,29 +93,6 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
       setLoadingProducts(false);
     }
   }, []);
-
-  const loadMoreProducts = useCallback(async () => {
-    if (loadingMore || loadingProducts) return;
-    setLoadingMore(true);
-    try {
-      const res = await fetch(`/api/products?limit=${PAGE_SIZE}&offset=${products.length}`, {
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.error || 'Failed to load more products.');
-      }
-      const list = Array.isArray(data) ? data : [];
-      const existingIds = new Set(products.map((p) => p.id));
-      setProducts((prev) => [...prev, ...list.filter((p: any) => !existingIds.has(p.id))]);
-      setHasMore(list.length >= PAGE_SIZE);
-    } catch (err: any) {
-      console.error('Marketplace load-more error:', err);
-      setFetchError(err?.message || 'Could not load more products. Please retry.');
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [loadingMore, loadingProducts, products.length, products]);
 
   useEffect(() => {
     fetchProducts();
@@ -522,30 +495,35 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
 
               {/* Desktop Grid/List Switcher */}
               <div className="hidden sm:inline-flex items-center rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  aria-label="Grid view"
-                  className={`p-2 rounded-lg transition-colors ${
-                    viewMode === 'grid'
-                      ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('list')}
-                  aria-label="List view"
-                  className={`p-2 rounded-lg transition-colors ${
-                    viewMode === 'list'
-                      ? 'bg-[#0F172A] text-white dark:bg-[#1E3A8A]'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <List className="w-4 h-4" />
-                </button>
+                {(['grid', 'list'] as const).map((mode) => {
+                  const active = viewMode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setViewMode(mode)}
+                      aria-label={mode === 'grid' ? 'Grid view' : 'List view'}
+                      className={`relative p-2 rounded-lg transition-colors ${
+                        active
+                          ? 'text-white dark:text-[#0F172A]'
+                          : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="marketplaceViewToggle"
+                          transition={{ duration: 0.2, ease: TRADIGOO_EASE }}
+                          className="absolute inset-0 rounded-lg bg-[#0F172A] dark:bg-[#C9A227]"
+                        />
+                      )}
+                      {mode === 'grid' ? (
+                        <LayoutGrid className="w-4 h-4 relative z-10" />
+                      ) : (
+                        <List className="w-4 h-4 relative z-10" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -577,8 +555,8 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col md:flex-row gap-6">
-        <aside className="w-64 shrink-0 hidden md:block">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col md:flex-row gap-6 items-start">
+        <aside className="w-64 shrink-0 hidden md:block md:sticky md:top-20">
           <FilterControls />
         </aside>
 
@@ -696,7 +674,19 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               </Button>
             </div>
           ) : loadingProducts ? (
-            <ProductSkeleton count={8} layout={viewMode} />
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <div
+                  key={n}
+                  className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 space-y-3"
+                >
+                  <div className="aspect-[4/3] w-full rounded-xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+                  <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+                  <div className="h-3 w-1/2 rounded bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+                  <div className="h-8 w-full rounded-lg bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+                </div>
+              ))}
+            </div>
           ) : filteredProducts.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 text-center">
               <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-500 flex items-center justify-center mx-auto mb-3">
@@ -721,62 +711,59 @@ export default function MarketplaceContent({ initialProducts }: MarketplaceConte
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 stagger">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} addToCart={addToCart} layout={viewMode} />
+                <ProductCard key={product.id} product={product} addToCart={addToCart} layout="grid" />
               ))}
-            </div>
-          )}
-
-          {hasMore && !loadingProducts && !fetchError && filteredProducts.length > 0 && (
-            <div className="flex justify-center pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={loadMoreProducts}
-                disabled={loadingMore}
-                className="h-11 px-6 rounded-xl border-slate-300 dark:border-zinc-700 text-sm font-semibold gap-2"
-              >
-                {loadingMore ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" /> Loading...
-                  </>
-                ) : (
-                  <>Load More Products</>
-                )}
-              </Button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Mobile Filter Drawer */}
-      {isMobileFilterOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-            onClick={() => setIsMobileFilterOpen(false)}
-          />
-          <div className="fixed inset-y-0 right-0 w-[86%] max-w-[340px] bg-white dark:bg-zinc-950 border-l border-slate-200 dark:border-zinc-800 p-5 flex flex-col overflow-y-auto shadow-2xl pt-safe pb-safe">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-zinc-800 mb-4">
-              <span className="font-bold text-base">Filter Catalog</span>
-              <button type="button" onClick={() => setIsMobileFilterOpen(false)} className="p-1.5 rounded-lg">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1">
-              <FilterControls />
-            </div>
-            <Button
-              type="button"
+      {/* Animated Mobile Filter Drawer */}
+      <AnimatePresence>
+        {isMobileFilterOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
               onClick={() => setIsMobileFilterOpen(false)}
-              className="w-full mt-4 h-11 bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold shrink-0"
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.26, ease: TRADIGOO_EASE }}
+              className="fixed inset-y-0 right-0 w-[86%] max-w-[340px] bg-white dark:bg-zinc-950 border-l border-slate-200 dark:border-zinc-800 p-5 flex flex-col overflow-y-auto shadow-2xl pt-safe pb-safe"
             >
-              Show {filteredProducts.length} Results
-            </Button>
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-zinc-800 mb-4">
+                <span className="font-display font-bold text-base">Filter Catalog</span>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileFilterOpen(false)}
+                  className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                  aria-label="Close filters"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1">
+                <FilterControls />
+              </div>
+              <Button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(false)}
+                className="w-full mt-4 h-11 bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] text-white font-semibold shrink-0 rounded-xl"
+              >
+                Show {filteredProducts.length} Results
+              </Button>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

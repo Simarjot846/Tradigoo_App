@@ -3,14 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ─── Tradigoo Brand Tokens ─── */
 @theme inline {
-  --color-brand-navy:   #0F172A;
-  --color-brand-blue:   #1E3A8A;
-  --color-brand-gold:   #C9A227;
-  --color-brand-gold-light: #E5C158;
-  --color-brand-gold-dark:  #A68214;
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
@@ -67,22 +60,28 @@
   --popover-foreground: #0f172a;
   --primary: #1e3a8a;
   --primary-foreground: #ffffff;
+  --brand-navy-deep: #0f172a;
+  --brand-navy: #132245;
+  --brand-navy-accent: #1e3a8a;
+  --brand-gold: #c9a227;
+  --brand-gold-light: #e5c158;
+  --brand-gold-dark: #a68214;
   --secondary: #f1f5f9;
   --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
   --muted-foreground: #64748b;
   --accent: #eff6ff;
-  --accent-foreground: #1e40af;
+  --accent-foreground: #1e3a8a;
   --destructive: #dc2626;
   --border: #e2e8f0;
   --input: #e2e8f0;
-  --ring: #2563eb;
+  --ring: #1e3a8a;
 
-  --chart-1: #2563eb;
-  --chart-2: #6d28d9;
-  --chart-3: #0d9488;
-  --chart-4: #d97706;
-  --chart-5: #e11d48;
+  --chart-1: #1e3a8a;
+  --chart-2: #c9a227;
+  --chart-3: #059669;
+  --chart-4: #475569;
+  --chart-5: #dc2626;
 
   --sidebar: #ffffff;
   --sidebar-foreground: #0f172a;
@@ -91,7 +90,7 @@
   --sidebar-accent: #f1f5f9;
   --sidebar-accent-foreground: #0f172a;
   --sidebar-border: #e2e8f0;
-  --sidebar-ring: #2563eb;
+  --sidebar-ring: #1e3a8a;
 }
 
 .dark {
@@ -101,38 +100,48 @@
   --card-foreground: #fafafa;
   --popover: #121215;
   --popover-foreground: #fafafa;
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
+  --primary: #c9a227;
+  --primary-foreground: #0f172a;
+  --brand-navy-deep: #0b1220;
+  --brand-navy: #132245;
+  --brand-navy-accent: #274690;
+  --brand-gold: #c9a227;
+  --brand-gold-light: #e5c158;
+  --brand-gold-dark: #a68214;
   --secondary: #18181b;
   --secondary-foreground: #fafafa;
   --muted: #18181b;
   --muted-foreground: #a1a1aa;
   --accent: #1e293b;
-  --accent-foreground: #93c5fd;
+  --accent-foreground: #e5c158;
   --destructive: #ef4444;
   --border: #27272a;
   --input: #27272a;
-  --ring: #3b82f6;
+  --ring: #c9a227;
 
   --chart-1: #3b82f6;
-  --chart-2: #8b5cf6;
-  --chart-3: #14b8a6;
-  --chart-4: #f59e0b;
+  --chart-2: #e5c158;
+  --chart-3: #10b981;
+  --chart-4: #94a3b8;
   --chart-5: #f43f5e;
 
   --sidebar: #09090b;
   --sidebar-foreground: #fafafa;
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: #c9a227;
+  --sidebar-primary-foreground: #0f172a;
   --sidebar-accent: #18181b;
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: #27272a;
-  --sidebar-ring: #3b82f6;
+  --sidebar-ring: #c9a227;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   html, body {
@@ -142,10 +151,17 @@
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgba(201, 162, 39, 0.25);
+    color: inherit;
   }
 }
 
@@ -176,7 +192,7 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -186,369 +202,17 @@
 
 .animate-fade-in,
 .fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
+  animation: fadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ─── Tradigoo Design System Utilities ─── */
-
-/* Smooth card hover lift */
-.card-lift {
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.card-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.12);
-}
-
-/* Product card image scale */
-.img-scale-on-hover img {
-  transition: transform 0.32s cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-.img-scale-on-hover:hover img {
-  transform: scale(1.045);
-}
-
-/* Page fade-in entry */
-@keyframes pageEnter {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.page-enter {
-  animation: pageEnter 0.28s ease-out forwards;
-}
-
-/* Stagger children */
-@keyframes staggerUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.stagger > * {
-  animation: staggerUp 0.24s ease-out both;
-}
-.stagger > *:nth-child(1)  { animation-delay: 0.04s; }
-.stagger > *:nth-child(2)  { animation-delay: 0.08s; }
-.stagger > *:nth-child(3)  { animation-delay: 0.12s; }
-.stagger > *:nth-child(4)  { animation-delay: 0.16s; }
-.stagger > *:nth-child(5)  { animation-delay: 0.20s; }
-.stagger > *:nth-child(6)  { animation-delay: 0.24s; }
-.stagger > *:nth-child(7)  { animation-delay: 0.28s; }
-.stagger > *:nth-child(8)  { animation-delay: 0.32s; }
-
-/* Count-up animation cue */
-@keyframes countUp {
-  from { transform: translateY(4px); opacity: 0; }
-  to   { transform: translateY(0); opacity: 1; }
-}
-.count-enter {
-  animation: countUp 0.3s ease-out forwards;
-}
-
-/* Score ring animation */
-@keyframes ringFill {
-  from { stroke-dashoffset: var(--ring-full); }
-  to   { stroke-dashoffset: var(--ring-offset); }
-}
-.ring-animate {
-  animation: ringFill 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* Shimmer skeleton */
-@keyframes shimmer {
-  from { background-position: -200% 0; }
-  to   { background-position: 200% 0; }
-}
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgb(226 232 240 / 0.5) 25%,
-    rgb(226 232 240 / 0.9) 50%,
-    rgb(226 232 240 / 0.5) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-.dark .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgb(39 39 42 / 0.5) 25%,
-    rgb(39 39 42 / 0.9) 50%,
-    rgb(39 39 42 / 0.5) 75%
-  );
-  background-size: 200% 100%;
-}
-
-/* Nav active indicator animation */
-@keyframes slideInFromLeft {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
-.nav-active-bar {
-  transform-origin: left center;
-  animation: slideInFromLeft 0.22s ease-out forwards;
-}
-
-/* Mobile bottom nav transition */
-.mobile-nav-item {
-  transition: color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
-}
-.mobile-nav-item.active {
-  transform: translateY(-1px);
-}
-
-/* Toast notification entrance */
-@keyframes toastSlideIn {
-  from { transform: translateX(100%); opacity: 0; }
-  to   { transform: translateX(0); opacity: 1; }
-}
-
-/* Button press feedback */
-.btn-press:active {
-  transform: scale(0.97);
-}
-
-/* Reduced motion override */
 @media (prefers-reduced-motion: reduce) {
-  .card-lift:hover { transform: none; }
-  .page-enter { animation: none; }
-  .stagger > * { animation: none; }
-  .count-enter { animation: none; }
-  .ring-animate { animation: none; }
-  .skeleton-shimmer { animation: none; }
-  .nav-active-bar { animation: none; }
-  .img-scale-on-hover:hover img { transform: none; }
-}
+  html {
+    scroll-behavior: auto;
+  }
 
-/* ─── Status badge system ─── */
-.status-pending      { @apply bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/20; }
-.status-escrow       { @apply bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20; }
-.status-shipped      { @apply bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20; }
-.status-completed    { @apply bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20; }
-.status-disputed     { @apply bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20; }
-.status-default      { @apply bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700; }
-
-/* ─── Stock indicator system ─── */
-.stock-in     { @apply text-emerald-700 dark:text-emerald-400 font-medium; }
-.stock-low    { @apply text-amber-700 dark:text-amber-400 font-semibold; }
-.stock-out    { @apply text-rose-600 dark:text-rose-400 font-semibold; }
-
-/* ─── Trust score tier colours ─── */
-.trust-tier-starter   { @apply text-slate-500 dark:text-zinc-400; }
-.trust-tier-growing   { @apply text-blue-600 dark:text-blue-400; }
-.trust-tier-trusted   { @apply text-amber-600 dark:text-amber-400; }
-.trust-tier-elite     { @apply text-emerald-600 dark:text-emerald-400; }
-
-/* ─── Section divider ─── */
-.section-rule {
-  @apply border-t border-slate-100 dark:border-zinc-800;
-}
-
-/* ─── Tradigoo gold accent bar ─── */
-.gold-bar {
-  border-bottom: 2px solid #C9A227;
-}
-
-/* ─── Focus ring standardisation ─── */
-.focus-brand:focus-visible {
-  outline: 2px solid #1E3A8A;
-  outline-offset: 2px;
-}
-
-/* ─── Scroll snap utilities ─── */
-.snap-gallery {
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-}
-.snap-gallery > * {
-  scroll-snap-align: center;
-}
-
-/* ─── Line clamp utilities ─── */
-.line-clamp-2 { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-.line-clamp-3 { -webkit-line-clamp: 3; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   TRADIGOO PREMIUM ENHANCEMENT — additional design tokens & utilities
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* Input & form field focus ring */
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.25);
-}
-
-/* Universal smooth transitions for interactive elements */
-a, button {
-  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Premium card — white bg, subtle shadow, rounded */
-.premium-card {
-  @apply bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl;
-}
-.premium-card-hover {
-  @apply premium-card transition-all hover:border-[#1E3A8A]/40 dark:hover:border-blue-600/30 hover:shadow-sm;
-}
-
-/* Category icon tile */
-.category-tile {
-  @apply rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900
-         p-3 flex flex-col items-center text-center gap-2 transition-all
-         hover:border-[#1E3A8A] hover:shadow-sm cursor-pointer;
-}
-.category-tile-icon {
-  @apply w-10 h-10 rounded-xl flex items-center justify-center transition-all;
-}
-
-/* Wholesaler supplier card */
-.supplier-card {
-  @apply group rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900
-         p-4 transition-all hover:border-[#1E3A8A]/60 hover:shadow-sm cursor-pointer;
-}
-
-/* Price display */
-.price-primary {
-  @apply text-lg sm:text-xl font-bold text-slate-900 dark:text-white tabular-nums;
-}
-.price-unit {
-  @apply text-[11px] text-slate-500 dark:text-zinc-400 font-mono;
-}
-.price-moq {
-  @apply text-[11px] text-slate-500 dark:text-zinc-400 tabular-nums;
-}
-
-/* Form section divider */
-.form-section {
-  @apply rounded-xl border border-slate-100 dark:border-zinc-800 p-4 space-y-3;
-}
-.form-section-title {
-  @apply text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3
-         flex items-center gap-2;
-}
-
-/* Stats row */
-.kpi-row {
-  @apply grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4;
-}
-
-/* Active order banner */
-.order-banner {
-  @apply flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-zinc-900
-         border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/50 
-         px-4 py-3 transition-colors cursor-pointer;
-}
-
-/* Section header pattern */
-.section-header {
-  @apply flex items-center justify-between gap-3 mb-4;
-}
-.section-title {
-  @apply font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white;
-}
-.section-link {
-  @apply inline-flex items-center gap-1 text-xs sm:text-sm font-semibold 
-         text-[#1E3A8A] dark:text-[#E5C158] hover:underline whitespace-nowrap shrink-0;
-}
-
-/* Premium button pattern */
-.btn-brand-primary {
-  @apply bg-[#1E3A8A] hover:bg-[#132245] text-white font-semibold rounded-xl transition-colors;
-}
-.btn-brand-gold {
-  @apply bg-[#C9A227] hover:bg-[#E5C158] text-slate-950 font-bold rounded-xl transition-colors;
-}
-
-/* Trust tier colours */
-.tier-new    { color: #94a3b8; }
-.tier-growing { color: #3b82f6; }
-.tier-trusted { color: #d97706; }
-.tier-elite   { color: #16a34a; }
-
-/* Shimmer skeleton animation */
-@keyframes shimmerMove {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(100%); }
-}
-.shimmer-effect {
-  position: relative;
-  overflow: hidden;
-  background: #f1f5f9;
-}
-.dark .shimmer-effect {
-  background: #27272a;
-}
-.shimmer-effect::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
-  animation: shimmerMove 1.4s ease-in-out infinite;
-}
-
-/* Premium image overlay fade */
-.img-fade-overlay::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(15,23,42,0.4) 0%, transparent 60%);
-  pointer-events: none;
-}
-
-/* Form input enhancement */
-.form-input {
-  @apply h-10 bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-700
-         text-slate-900 dark:text-white rounded-lg text-sm
-         focus:ring-2 focus:ring-[#1E3A8A]/25 focus:border-[#1E3A8A]
-         placeholder:text-slate-400 dark:placeholder:text-zinc-500;
-}
-
-/* Badge variants */
-.badge-verified {
-  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md
-         bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30
-         text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold;
-}
-.badge-pending {
-  @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md
-         bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30
-         text-amber-700 dark:text-amber-400 text-[11px] font-semibold;
-}
-.badge-category {
-  @apply text-[10px] sm:text-[11px] font-bold uppercase tracking-wider
-         text-[#1E3A8A] dark:text-[#E5C158] truncate;
-}
-
-/* Smooth image transitions */
-.product-image-wrap {
-  @apply overflow-hidden relative bg-slate-50 dark:bg-zinc-950;
-}
-.product-image-wrap img {
-  transition: transform 0.32s cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-.product-image-wrap:hover img {
-  transform: scale(1.05);
-}
-
-/* Notification dot */
-.notif-dot {
-  @apply absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-[#C9A227];
-}
-
-/* Premium empty state */
-.empty-state-icon {
-  @apply w-16 h-16 rounded-2xl bg-slate-100 dark:bg-zinc-800
-         flex items-center justify-center text-slate-400 dark:text-zinc-500 mx-auto mb-4;
-}
-
-/* Responsive table wrapper */
-.table-scroll {
-  @apply overflow-x-auto rounded-2xl border border-slate-200 dark:border-zinc-800;
-}
-
-/* Safe area helper */
-.pb-nav-safe {
-  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

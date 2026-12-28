@@ -139,10 +139,10 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
 
   if (layout === 'list') {
     return (
-      <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/60 rounded-2xl overflow-hidden flex flex-col sm:flex-row transition-colors">
+      <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/50 dark:hover:border-[#C9A227]/50 hover:shadow-md hover:-translate-y-0.5 rounded-2xl overflow-hidden flex flex-col sm:flex-row transition-all duration-200">
         <Link
           href={productHref}
-          className="relative sm:w-52 md:w-60 shrink-0 bg-slate-50 dark:bg-zinc-950 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-zinc-800 block"
+          className="relative sm:w-52 md:w-60 shrink-0 bg-slate-50 dark:bg-zinc-950 border-b sm:border-b-0 sm:border-r border-slate-100 dark:border-zinc-800 block overflow-hidden"
         >
           <ProductImage
             src={product.image_url}
@@ -150,7 +150,7 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
             category={product.category}
             aspect="4/3"
             className="h-full"
-            imgClassName="group-hover:scale-105 transition-transform duration-300"
+            imgClassName="group-hover:scale-[1.04] transition-transform duration-500 ease-out"
           />
           {gstVerified && (
             <span className="absolute top-2 left-2 inline-flex items-center gap-1 bg-white/95 dark:bg-zinc-950/90 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[10px] font-semibold px-2 py-0.5 rounded-md">
@@ -293,7 +293,7 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
   }
 
   return (
-    <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-[#1E3A8A]/60 hover:shadow-md transition-all flex flex-col h-full">
+    <article className="group bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-[#1E3A8A]/50 dark:hover:border-[#C9A227]/50 hover:shadow-[0_10px_28px_-12px_rgba(15,23,42,0.18)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col h-full">
       {/* Media Frame — Links directly to dedicated /product/[id] */}
       <Link
         href={productHref}
@@ -304,7 +304,7 @@ const ProductCard = memo(({ product, addToCart, layout = 'grid' }: ProductCardPr
           alt={product.name}
           category={product.category}
           aspect="4/3"
-          imgClassName="group-hover:scale-105 transition-transform duration-300"
+          imgClassName="group-hover:scale-[1.04] transition-transform duration-500 ease-out"
         />
 
         <div className="absolute top-2 left-2 right-2 z-10 flex items-center justify-between gap-1.5 pointer-events-none">

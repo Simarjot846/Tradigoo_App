@@ -7,6 +7,8 @@ import { authFetch } from '@/lib/auth-fetch';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ProductImage } from '@/components/ui/product-image';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   Table,
   TableBody,
@@ -46,6 +48,10 @@ import {
   EyeOff,
   RefreshCw,
   X,
+  Package,
+  AlertTriangle,
+  CheckCircle2,
+  PauseCircle,
 } from 'lucide-react';
 
 interface InventoryContentProps {
@@ -62,6 +68,7 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'paused'>('all');
+  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'moq_asc' | 'stock_asc'>('newest');
 
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<EditableProduct | null>(null);
@@ -101,9 +108,18 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
     }
   }, [userId, fetchProducts]);
 
+  const inventoryStats = useMemo(() => {
+    const active = products.filter((p) => p.is_active !== false).length;
+    const paused = products.length - active;
+    const lowStock = products.filter(
+      (p) => typeof p.stock_quantity === 'number' && Number.isFinite(p.stock_quantity) && p.stock_quantity <= 10
+    ).length;
+    return { total: products.length, active, paused, lowStock };
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (categoryFilter !== 'All' && (p.category || '') !== categoryFilter) {
         return false;
       }
@@ -117,7 +133,20 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
         (p.description || '').toLowerCase().includes(q)
       );
     });
-  }, [products, searchQuery, categoryFilter, statusFilter]);
+    const sorted = [...list];
+    if (sortBy === 'price_asc') {
+      sorted.sort((a, b) => Number(a.base_price || 0) - Number(b.base_price || 0));
+    } else if (sortBy === 'price_desc') {
+      sorted.sort((a, b) => Number(b.base_price || 0) - Number(a.base_price || 0));
+    } else if (sortBy === 'moq_asc') {
+      sorted.sort((a, b) => Number(a.min_order_quantity || 0) - Number(b.min_order_quantity || 0));
+    } else if (sortBy === 'stock_asc') {
+      sorted.sort((a, b) => Number(a.stock_quantity ?? Number.MAX_SAFE_INTEGER) - Number(b.stock_quantity ?? Number.MAX_SAFE_INTEGER));
+    } else {
+      sorted.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+    }
+    return sorted;
+  }, [products, searchQuery, categoryFilter, statusFilter, sortBy]);
 
   const handleToggleActive = async (product: any) => {
     const nextActive = product.is_active === false;
@@ -202,16 +231,48 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
               }}
               onSuccess={fetchProducts}
             >
-              <Button className="h-10 px-5 bg-[#1E3A8A] hover:bg-[#132245] text-white rounded-xl font-semibold text-xs sm:text-sm">
-                <Plus className="w-4 h-4 mr-1.5 text-[#E5C158]" />
+              <Button className="h-10 px-5 bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white rounded-xl font-semibold text-xs sm:text-sm">
+                <Plus className="w-4 h-4 mr-1.5 text-[#E5C158] dark:text-[#0F172A]" />
                 Add SKU
               </Button>
             </ProductFormDialog>
           </div>
         </div>
 
+        {/* Real-data Inventory Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Total SKUs</p>
+              <p className="font-display text-xl font-bold text-slate-900 dark:text-white tabular-nums">{inventoryStats.total}</p>
+            </div>
+            <Package className="w-4 h-4 text-[#1E3A8A] dark:text-[#E5C158] shrink-0" />
+          </div>
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Active</p>
+              <p className="font-display text-xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{inventoryStats.active}</p>
+            </div>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          </div>
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Paused</p>
+              <p className="font-display text-xl font-bold text-slate-700 dark:text-zinc-300 tabular-nums">{inventoryStats.paused}</p>
+            </div>
+            <PauseCircle className="w-4 h-4 text-slate-400 shrink-0" />
+          </div>
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">Low Stock (≤10)</p>
+              <p className="font-display text-xl font-bold text-amber-700 dark:text-amber-400 tabular-nums">{inventoryStats.lowStock}</p>
+            </div>
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+          </div>
+        </div>
+
         {/* Search + Filters */}
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-col lg:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
@@ -232,34 +293,50 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
             )}
           </div>
 
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-semibold text-slate-700 dark:text-zinc-200"
-          >
-            <option value="All">All Categories</option>
-            {PRODUCT_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              aria-label="Filter by category"
+              className="h-10 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-semibold text-slate-700 dark:text-zinc-200"
+            >
+              <option value="All">All Categories</option>
+              {PRODUCT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
 
-          <div className="flex items-center gap-1.5">
-            {(['all', 'active', 'paused'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`h-10 px-3.5 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-colors ${
-                  statusFilter === st
-                    ? 'bg-[#0F172A] dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-slate-300'
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              aria-label="Sort products"
+              className="h-10 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 text-xs font-semibold text-slate-700 dark:text-zinc-200"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="moq_asc">Lowest MOQ</option>
+              <option value="stock_asc">Lowest Stock</option>
+            </select>
+
+            <div className="flex items-center gap-1.5">
+              {(['all', 'active', 'paused'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`h-10 px-3.5 rounded-xl text-xs font-semibold capitalize whitespace-nowrap transition-colors ${
+                    statusFilter === st
+                      ? 'bg-[#0F172A] dark:bg-[#C9A227] text-[#E5C158] dark:text-[#0F172A]'
+                      : 'bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 hover:border-[#1E3A8A]/40'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -270,18 +347,38 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
               Loading inventory...
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center space-y-2">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {products.length === 0
-                  ? 'No products listed yet'
-                  : 'No products match your search or filters'}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {products.length === 0
-                  ? 'Tap "Add SKU" to upload photos and publish your first wholesale listing.'
-                  : 'Try clearing your search query or switching filters.'}
-              </p>
-            </div>
+            <EmptyState
+              icon={Package}
+              title={products.length === 0 ? 'No products listed yet' : 'No matching products'}
+              description={
+                products.length === 0
+                  ? 'Add your first wholesale product with photos, MOQ pricing, and stock details to start receiving orders.'
+                  : 'Try clearing your search query or switching filters.'
+              }
+              action={
+                products.length === 0 ? (
+                  <Button
+                    onClick={() => setAddDialogOpen(true)}
+                    className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] text-white rounded-xl"
+                  >
+                    <Plus className="w-4 h-4 mr-1.5" /> Add SKU
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-xl"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCategoryFilter('All');
+                      setStatusFilter('all');
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                )
+              }
+            />
           ) : (
             filteredProducts.map((product) => {
               const isActive = product.is_active !== false;
@@ -308,15 +405,11 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                         <p className="font-semibold text-sm text-slate-900 dark:text-white leading-snug line-clamp-2">
                           {product.name}
                         </p>
-                        <span
-                          className={`text-[11px] font-semibold shrink-0 ${
-                            isActive
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-slate-500 dark:text-zinc-400'
-                          }`}
-                        >
-                          {isActive ? 'Active' : 'Paused'}
-                        </span>
+                        <StatusBadge
+                          label={isActive ? 'Active' : 'Paused'}
+                          tone={isActive ? 'emerald' : 'neutral'}
+                          size="xs"
+                        />
                       </div>
                       <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
                         {product.category || 'General'}
@@ -419,19 +512,40 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                 </TableRow>
               ) : filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-14">
-                    <div className="space-y-2">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {products.length === 0
-                          ? 'No products listed yet'
-                          : 'No products match your search or filters'}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-zinc-400">
-                        {products.length === 0
+                  <TableCell colSpan={6} className="p-6">
+                    <EmptyState
+                      icon={Package}
+                      title={products.length === 0 ? 'No products listed yet' : 'No matching products'}
+                      description={
+                        products.length === 0
                           ? 'Click "Add SKU" to upload photos and publish your first wholesale listing.'
-                          : 'Try clearing your search query or switching filters.'}
-                      </p>
-                    </div>
+                          : 'Try clearing your search query or switching filters.'
+                      }
+                      className="border-0 bg-transparent py-8"
+                      action={
+                        products.length === 0 ? (
+                          <Button
+                            onClick={() => setAddDialogOpen(true)}
+                            className="bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] text-white rounded-xl"
+                          >
+                            <Plus className="w-4 h-4 mr-1.5" /> Add SKU
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="rounded-xl"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setCategoryFilter('All');
+                              setStatusFilter('all');
+                            }}
+                          >
+                            Clear filters
+                          </Button>
+                        )
+                      }
+                    />
                   </TableCell>
                 </TableRow>
               ) : (
@@ -486,15 +600,10 @@ export default function InventoryContent({ initialProducts }: InventoryContentPr
                         )}
                       </TableCell>
                       <TableCell>
-                        <span
-                          className={`text-xs font-semibold ${
-                            isActive
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-slate-500 dark:text-zinc-400'
-                          }`}
-                        >
-                          {isActive ? 'Active' : 'Paused'}
-                        </span>
+                        <StatusBadge
+                          label={isActive ? 'Active' : 'Paused'}
+                          tone={isActive ? 'emerald' : 'neutral'}
+                        />
                       </TableCell>
                       <TableCell className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                         ₹{Number(product.base_price || 0).toLocaleString('en-IN')}

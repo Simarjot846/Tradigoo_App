@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { authFetch } from '@/lib/auth-fetch';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FadeUp } from '@/components/ui/motion-primitives';
 import {
   Bell,
   CheckCheck,
@@ -157,13 +159,14 @@ function NotificationsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12 page-enter">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-12">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         {/* Header */}
-        <div className="rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0F172A] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-          <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <Bell className="w-5 h-5 text-amber-400" />
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F172A] via-[#132245] to-[#0F172A] border border-white/10 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-[#C9A227]/15 blur-3xl" />
+          <div className="relative flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-white/10 border border-[#C9A227]/30 flex items-center justify-center shrink-0">
+              <Bell className="w-5 h-5 text-[#E5C158]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -258,7 +261,10 @@ function NotificationsContent() {
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-20 rounded-2xl skeleton-shimmer" />
+              <div
+                key={i}
+                className="h-20 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 animate-pulse"
+              />
             ))}
           </div>
         ) : error ? (
@@ -270,22 +276,18 @@ function NotificationsContent() {
             </Button>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-10 text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center mx-auto mb-2">
-              <Bell className="w-5 h-5 text-slate-400" />
-            </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              {filter === 'unread' ? 'All caught up' : 'No notifications yet'}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
-              {filter === 'unread'
+          <EmptyState
+            icon={Bell}
+            title={filter === 'unread' ? 'All caught up' : 'No notifications yet'}
+            description={
+              filter === 'unread'
                 ? 'You have no unread alerts right now.'
-                : 'Order confirmations, dispatch updates, quality reminders, and stock notices will appear here.'}
-            </p>
-          </div>
+                : 'Order confirmations, dispatch updates, quality reminders, and stock notices will appear here.'
+            }
+          />
         ) : (
           <div className="space-y-2.5">
-            {notifications.map((item) => {
+            {notifications.map((item, idx) => {
               const visual = getNotificationIcon(item.type);
               const Icon = visual.icon;
               const clickable = Boolean(
@@ -296,29 +298,29 @@ function NotificationsContent() {
               );
 
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleMarkRead(item, clickable)}
-                  className={`w-full text-left rounded-2xl border p-4 transition-all flex items-start gap-3.5 group ${
-                    item.is_read
-                      ? 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700'
-                      : 'bg-[#1E3A8A]/[0.03] dark:bg-blue-950/20 border-[#1E3A8A]/25 dark:border-blue-800/50 hover:border-[#1E3A8A]/40'
-                  }`}
-                >
-                  <div className="relative shrink-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${visual.className}`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    {!item.is_read && (
-                      <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#C9A227] border-2 border-white dark:border-zinc-900" />
-                    )}
+                <FadeUp key={item.id} delay={Math.min(idx * 0.025, 0.15)} distance={6}>
+                  <button
+                    type="button"
+                    onClick={() => handleMarkRead(item, clickable)}
+                    className={`w-full text-left rounded-2xl border p-4 transition-all flex items-start gap-3.5 ${
+                      item.is_read
+                        ? 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700'
+                        : 'bg-[#1E3A8A]/[0.04] dark:bg-[#C9A227]/[0.06] border-[#1E3A8A]/20 dark:border-[#C9A227]/25 hover:border-[#1E3A8A]/35 dark:hover:border-[#C9A227]/40'
+                    }`}
+                  >
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visual.className}`}>
+                    <Icon className="w-5 h-5" />
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className={`text-sm leading-snug flex items-center gap-2 min-w-0 ${!item.is_read ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-800 dark:text-zinc-100'}`}>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug flex items-center gap-2 min-w-0">
                         <span className="truncate">{item.title}</span>
+                        {!item.is_read && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#A68214] dark:text-[#E5C158] shrink-0">
+                            New
+                          </span>
+                        )}
                       </p>
                       <span className="text-[11px] text-slate-400 dark:text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">
                         {formatRelativeTime(item.created_at)}
@@ -330,9 +332,10 @@ function NotificationsContent() {
                   </div>
 
                   {clickable && (
-                    <ChevronRight className="w-4 h-4 text-slate-400 dark:text-zinc-500 group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] shrink-0 mt-3 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-3" />
                   )}
-                </button>
+                  </button>
+                </FadeUp>
               );
             })}
           </div>

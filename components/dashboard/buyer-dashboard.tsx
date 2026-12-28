@@ -8,14 +8,14 @@ import { authFetch } from '@/lib/auth-fetch';
 import { useCart } from '@/lib/cart-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProductImage } from '@/components/ui/product-image';
 import ProductCard from '@/components/marketplace/product-card';
-import { ProductSkeleton } from '@/components/marketplace/product-skeleton';
 import TopWholesalers from '@/components/dashboard/TopWholesalers';
 import AITradeBrain from '@/components/dashboard/AITradeBrain';
-import { EmptyState } from '@/components/ui/empty-state';
 import { PRODUCT_CATEGORIES } from '@/components/inventory/product-form-dialog';
+import { FadeUp, StaggerGrid, StaggerItem } from '@/components/ui/motion-primitives';
 import {
   Search,
   ArrowRight,
@@ -77,7 +77,6 @@ export function BuyerDashboard() {
 
   const [wholesalers, setWholesalers] = useState<WholesalerCardItem[]>([]);
   const [wholesalersLoading, setWholesalersLoading] = useState(true);
-  const [wholesalersError, setWholesalersError] = useState<string | null>(null);
 
   const [recentOrders, setRecentOrders] = useState<any[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<any[]>([]);
@@ -108,14 +107,9 @@ export function BuyerDashboard() {
       if (res.ok) {
         const data = await res.json();
         setWholesalers(Array.isArray(data) ? data : []);
-        setWholesalersError(null);
-      } else {
-        setWholesalers([]);
-        setWholesalersError('Could not load trusted wholesalers. Please retry.');
       }
     } catch {
       setWholesalers([]);
-      setWholesalersError('Could not load trusted wholesalers. Please retry.');
     } finally {
       setWholesalersLoading(false);
     }
@@ -146,6 +140,7 @@ export function BuyerDashboard() {
       }
     } catch {}
   }, [loadCatalog, loadWholesalers, loadRecentOrders]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchTerm.trim();
@@ -193,15 +188,20 @@ export function BuyerDashboard() {
   const firstName = user?.name?.trim().split(' ')[0] || 'Buyer';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-14 overflow-x-hidden page-enter">
-      <section className="bg-[#0F172A] text-white gold-bar">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-4 sm:space-y-5">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 pb-24 md:pb-14 overflow-x-hidden">
+      {/* Storefront Hero Band — Clean, Search-First Shopping Destination */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B1220] via-[#0F172A] to-[#132245] text-white border-b-2 border-[#C9A227]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(201,162,39,0.16)_0%,transparent_70%)]"
+        />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-4 sm:space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#E5C158]">
                 {user?.business_name ? `${user.business_name} · B2B Storefront` : 'Tradigoo B2B Wholesale'}
               </p>
-              <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.1rem] font-bold tracking-tight leading-tight">
+              <h1 className="font-display text-2xl sm:text-3xl lg:text-[2.25rem] font-bold tracking-tight leading-tight">
                 Source directly, {firstName}
               </h1>
             </div>
@@ -295,30 +295,23 @@ export function BuyerDashboard() {
         {activeOrder && (
           <Link
             href={`/order/${activeOrder.id}`}
-            className="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/50 hover:shadow-sm px-4 py-3 transition-all group"
+            className="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-[#1E3A8A]/50 px-4 py-3 transition-colors"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="relative shrink-0">
-                <ProductImage
-                  src={activeOrder.product?.image_url}
-                  alt={activeOrder.product?.name || 'Active order'}
-                  category={activeOrder.product?.category}
-                  aspect="square"
-                  className="w-11 h-11 rounded-xl border border-slate-200 dark:border-zinc-800"
-                />
-                <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-white dark:border-zinc-900" />
-              </div>
+              <ProductImage
+                src={activeOrder.product?.image_url}
+                alt={activeOrder.product?.name || 'Active order'}
+                category={activeOrder.product?.category}
+                aspect="square"
+                className="w-10 h-10 rounded-lg border border-slate-200 dark:border-zinc-800 shrink-0"
+              />
               <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] transition-colors">
+                <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   Active order: {activeOrder.product?.name || `#${activeOrder.id.slice(0, 8)}`}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate capitalize mt-0.5">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block" />
-                    {String(activeOrder.status || '').replace(/_/g, ' ').toLowerCase()}
-                  </span>
-                  {' · '}
-                  <span className="tabular-nums font-medium text-slate-700 dark:text-zinc-200">
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate capitalize">
+                  {String(activeOrder.status || '').replace(/_/g, ' ').toLowerCase()} ·{' '}
+                  <span className="tabular-nums font-medium">
                     ₹{Number(activeOrder.total_amount || 0).toLocaleString('en-IN')}
                   </span>
                 </p>
@@ -344,32 +337,33 @@ export function BuyerDashboard() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-4 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+          <StaggerGrid className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3" stagger={0.025}>
             {categoryTiles.map((cat) => {
               const Icon = getCategoryIcon(cat.name);
               return (
-                <Link
-                  key={cat.name}
-                  href={`/marketplace?category=${encodeURIComponent(cat.name)}`}
-                  className="group rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#1E3A8A] hover:shadow-sm p-2.5 sm:p-3 flex flex-col items-center text-center gap-1.5 sm:gap-2 transition-all"
-                >
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-100 dark:bg-zinc-800 group-hover:bg-[#0F172A] text-[#1E3A8A] dark:text-[#E5C158] group-hover:text-[#E5C158] flex items-center justify-center transition-colors">
-                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0 w-full">
-                    <p className="text-[10px] sm:text-xs font-semibold text-slate-900 dark:text-white truncate leading-tight">
-                      {cat.name}
-                    </p>
-                    {cat.count > 0 && (
-                      <p className="text-[9px] sm:text-[10px] text-slate-400 dark:text-zinc-500 tabular-nums mt-0.5">
-                        {cat.count}
+                <StaggerItem key={cat.name}>
+                  <Link
+                    href={`/marketplace?category=${encodeURIComponent(cat.name)}`}
+                    className="group rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#1E3A8A] dark:hover:border-[#C9A227]/60 hover:-translate-y-0.5 hover:shadow-sm p-3 flex flex-col items-center text-center gap-2 transition-all duration-200 h-full"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-zinc-800 group-hover:bg-[#0F172A] text-[#1E3A8A] dark:text-[#E5C158] group-hover:text-[#E5C158] flex items-center justify-center transition-colors duration-200">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 w-full">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {cat.name}
                       </p>
-                    )}
-                  </div>
-                </Link>
+                      {cat.count > 0 && (
+                        <p className="text-[10px] text-slate-500 dark:text-zinc-400 tabular-nums">
+                          {cat.count} {cat.count === 1 ? 'listing' : 'listings'}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         </section>
 
         {/* Featured Wholesale Listings */}
@@ -392,7 +386,19 @@ export function BuyerDashboard() {
           </div>
 
           {productsLoading ? (
-            <ProductSkeleton count={8} />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <div
+                  key={i}
+                  className="p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-3"
+                >
+                  <Skeleton className="aspect-[4/3] w-full rounded-xl" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-9 w-full rounded-lg" />
+                </div>
+              ))}
+            </div>
           ) : productsError ? (
             <div className="rounded-2xl border border-rose-200 dark:border-rose-500/20 bg-white dark:bg-zinc-900 p-8 text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
@@ -407,18 +413,23 @@ export function BuyerDashboard() {
               </Button>
             </div>
           ) : featuredProducts.length === 0 ? (
-            <EmptyState
-              icon={<Store className="w-8 h-8" />}
-              title="No active wholesale products yet"
-              description="Verified wholesalers are publishing inventory. Check back soon or explore suppliers below."
-              compact
-            />
-          ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
-              {featuredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} addToCart={addToCart} />
-              ))}
+            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-10 text-center space-y-2">
+              <Store className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="text-base font-bold text-slate-900 dark:text-white">
+                No active wholesale products available yet
+              </p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
+                Verified wholesalers are publishing inventory. Check back soon or explore suppliers below.
+              </p>
             </div>
+          ) : (
+            <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              {featuredProducts.map((product) => (
+                <StaggerItem key={product.id} className="h-full">
+                  <ProductCard product={product} addToCart={addToCart} />
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
           )}
         </section>
 
@@ -445,75 +456,67 @@ export function BuyerDashboard() {
             {wholesalersLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {[1, 2, 3].map((n) => (
-                  <div key={n} className="h-28 rounded-2xl skeleton-shimmer" />
+                  <Skeleton key={n} className="h-32 rounded-2xl" />
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4" stagger={0.04}>
                 {wholesalers.map((w) => (
-                  <Link
-                    key={w.id}
-                    href={`/wholesaler/${encodeURIComponent(w.id)}`}
-                    className="group rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#1E3A8A]/60 hover:shadow-sm p-4 flex flex-col justify-between gap-3 transition-all"
-                  >
+                  <StaggerItem key={w.id} className="h-full">
+                    <Link
+                      href={`/wholesaler/${encodeURIComponent(w.id)}`}
+                      className="group rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-[#1E3A8A]/60 dark:hover:border-[#C9A227]/60 hover:shadow-md hover:-translate-y-0.5 p-4 flex flex-col justify-between gap-3 transition-all duration-200 h-full"
+                    >
                     <div className="flex items-start gap-3">
-                      <Avatar className="w-11 h-11 rounded-xl border border-slate-200 dark:border-zinc-700 shrink-0">
+                      <Avatar className="w-12 h-12 rounded-xl border border-slate-200 dark:border-zinc-800 shrink-0">
                         <AvatarImage src={w.profile_image_url || undefined} alt={w.business_name} />
-                        <AvatarFallback className="rounded-xl bg-[#0F172A] text-[#E5C158] font-bold text-base">
+                        <AvatarFallback className="rounded-xl bg-[#0F172A] text-[#E5C158] font-bold">
                           {w.business_name.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] truncate transition-colors">
+                        <div className="flex items-center gap-1.5">
+                          <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-[#1E3A8A] dark:group-hover:text-[#E5C158] truncate">
                             {w.business_name}
                           </h3>
                           {w.gst_verified && (
-                            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" aria-label="GST Verified" />
+                            <ShieldCheck
+                              className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0"
+                              aria-label="GST Verified"
+                            />
                           )}
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
                           {w.location && (
-                            <span className="inline-flex items-center gap-1 truncate max-w-[120px]">
-                              <MapPin className="w-2.5 h-2.5 shrink-0" />{w.location}
+                            <span className="inline-flex items-center gap-1 truncate">
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              {w.location}
                             </span>
                           )}
                           {w.business_type && (
                             <span className="inline-flex items-center gap-1 truncate">
-                              <Building2 className="w-2.5 h-2.5 shrink-0" />{w.business_type}
+                              <Building2 className="w-3 h-3 shrink-0" />
+                              {w.business_type}
                             </span>
                           )}
                         </div>
-                        {w.categories?.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1.5">
-                            {w.categories.slice(0, 2).map((cat) => (
-                              <span key={cat} className="inline-flex px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] font-medium text-slate-600 dark:text-zinc-400 truncate max-w-[80px]">
-                                {cat}
-                              </span>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     </div>
+
                     <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-3 text-slate-600 dark:text-zinc-400 tabular-nums">
-                        <span>
-                          <strong className="text-slate-900 dark:text-white">{w.active_listings}</strong> listings
-                        </span>
-                        {w.successful_orders > 0 && (
-                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                            {w.successful_orders} fulfilled
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-semibold text-[#1E3A8A] dark:text-[#E5C158] inline-flex items-center gap-0.5 group-hover:gap-1 transition-all">
-                        View <ArrowRight className="w-3 h-3" />
+                      <span className="text-slate-600 dark:text-zinc-400 tabular-nums">
+                        <strong className="text-slate-900 dark:text-white">{w.active_listings}</strong>{' '}
+                        {w.active_listings === 1 ? 'listing' : 'listings'}
+                        {w.successful_orders > 0 && ` · ${w.successful_orders} fulfilled`}
+                      </span>
+                      <span className="font-semibold text-[#1E3A8A] dark:text-[#E5C158] inline-flex items-center gap-1">
+                        View Profile <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
-                  </Link>
+                    </Link>
+                  </StaggerItem>
                 ))}
-              </div>
+              </StaggerGrid>
             )}
           </section>
         )}
@@ -537,11 +540,13 @@ export function BuyerDashboard() {
                 See Newest <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 stagger">
+            <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
               {newlyAddedProducts.map((product) => (
-                <ProductCard key={`new-${product.id}`} product={product} addToCart={addToCart} />
+                <StaggerItem key={`new-${product.id}`} className="h-full">
+                  <ProductCard product={product} addToCart={addToCart} />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           </section>
         )}
 
@@ -650,10 +655,12 @@ export function BuyerDashboard() {
         )}
 
         {/* Market Intelligence Row (renders real Pathway data only) */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <AITradeBrain />
-          <TopWholesalers />
-        </section>
+        <FadeUp>
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <AITradeBrain />
+            <TopWholesalers />
+          </section>
+        </FadeUp>
       </div>
     </div>
   );

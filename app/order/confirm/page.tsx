@@ -6,7 +6,8 @@ import { useAuth } from '@/lib/auth-context';
 import { authFetch } from '@/lib/auth-fetch';
 import { calculateItemPricing } from '@/lib/tax';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { FadeUp } from '@/components/ui/motion-primitives';
 import { QuantitySelector } from '@/components/ui/quantity-selector';
 import {
   ArrowLeft,
@@ -144,14 +145,13 @@ function OrderConfirmContent() {
       ? Math.max(0, Math.floor(product.stock_quantity))
       : undefined;
 
-  const displaySeller = seller || {
-    business_name: 'Verified Wholesaler',
-    name: 'Supplier Partner',
-    location: 'India',
-    gst_verified: false,
-  };
-  const sellerDisplayName = displaySeller.business_name || displaySeller.name || 'Verified Wholesaler';
-  const sellerInitial = sellerDisplayName.charAt(0).toUpperCase() || 'W';
+  const hasSellerProfile = Boolean(seller && (seller.business_name || seller.name));
+  const sellerDisplayName = hasSellerProfile
+    ? seller.business_name || seller.name
+    : 'Wholesaler profile unavailable';
+  const sellerLocation = seller?.location || '';
+  const sellerGstVerified = Boolean(seller?.gst_verified);
+  const sellerInitial = hasSellerProfile ? sellerDisplayName.charAt(0).toUpperCase() : 'W';
 
   const loadRazorpay = () => {
     return new Promise<boolean>((resolve) => {
@@ -286,7 +286,7 @@ function OrderConfirmContent() {
 
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-5">
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
+            <FadeUp className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                 Order Summary
@@ -355,43 +355,43 @@ function OrderConfirmContent() {
                   </div>
                 </div>
               </div>
-            </div>
+            </FadeUp>
 
-            <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
+            <FadeUp delay={0.05} className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-[#1E3A8A] dark:text-blue-400" />
+                  <Building2 className="w-5 h-5 text-[#1E3A8A] dark:text-[#E5C158]" />
                   Supplier Details
                 </h2>
-                {displaySeller.gst_verified && (
-                  <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
-                    GST Verified
-                  </Badge>
+                {sellerGstVerified && (
+                  <StatusBadge label="GST Verified" tone="emerald" />
                 )}
               </div>
 
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] flex items-center justify-center text-white font-bold text-lg shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0F172A] to-[#1E3A8A] flex items-center justify-center text-[#E5C158] font-bold text-lg shrink-0 ring-1 ring-[#C9A227]/30">
                   {sellerInitial}
                 </div>
                 <div>
                   <p className="font-bold text-base text-slate-900 dark:text-white">{sellerDisplayName}</p>
-                  {displaySeller.name && displaySeller.name !== sellerDisplayName && (
-                    <p className="text-sm text-slate-500 dark:text-zinc-400">{displaySeller.name}</p>
+                  {seller?.name && seller.name !== sellerDisplayName && (
+                    <p className="text-sm text-slate-500 dark:text-zinc-400">{seller.name}</p>
                   )}
-                  <div className="flex items-center gap-1 text-xs text-slate-500 mt-1">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {displaySeller.location || 'India'}
-                  </div>
+                  {sellerLocation && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                      <MapPin className="w-3.5 h-3.5 text-[#C9A227]" />
+                      {sellerLocation}
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
+            </FadeUp>
           </div>
 
           <div className="lg:col-span-1">
-            <div className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-blue-200 dark:border-blue-500/20 shadow-sm sticky top-20">
-              <div className="w-11 h-11 bg-[#1E3A8A] rounded-xl flex items-center justify-center mb-4">
-                <ShieldCheck className="w-6 h-6 text-amber-300" />
+            <FadeUp delay={0.08} className="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-[#C9A227]/35 shadow-sm sticky top-20">
+              <div className="w-11 h-11 bg-[#0F172A] border border-[#C9A227]/30 rounded-xl flex items-center justify-center mb-4">
+                <ShieldCheck className="w-6 h-6 text-[#E5C158]" />
               </div>
 
               <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-2">Escrow Protection Active</h3>
@@ -412,8 +412,8 @@ function OrderConfirmContent() {
                 ))}
               </ul>
 
-              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 mb-5">
-                <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300 text-[11px] font-semibold uppercase tracking-wider mb-0.5">
+              <div className="p-3 rounded-xl bg-[#0F172A]/[0.03] dark:bg-[#C9A227]/[0.06] border border-[#1E3A8A]/15 dark:border-[#C9A227]/25 mb-5">
+                <div className="flex items-center gap-1.5 text-[#1E3A8A] dark:text-[#E5C158] text-[11px] font-semibold uppercase tracking-wider mb-0.5">
                   <CreditCard className="w-3.5 h-3.5" />
                   Payment Method
                 </div>
@@ -426,7 +426,7 @@ function OrderConfirmContent() {
                 type="button"
                 onClick={handlePayment}
                 disabled={processing || (maxStock !== undefined && maxStock === 0)}
-                className="w-full h-12 text-base font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                className="w-full h-12 rounded-xl text-base font-bold bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white shadow-sm"
               >
                 {processing ? (
                   <span className="flex items-center gap-2">
@@ -439,7 +439,7 @@ function OrderConfirmContent() {
                   </span>
                 )}
               </Button>
-            </div>
+            </FadeUp>
           </div>
         </div>
       </main>

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { TradigooTrustScore, type TrustScoreApiPayload } from '@/components/ui/tradigoo-trust-score';
 import ProductCard from '@/components/marketplace/product-card';
+import { FadeUp, StaggerGrid, StaggerItem } from '@/components/ui/motion-primitives';
 import {
   ArrowLeft,
   Building2,
@@ -114,11 +115,11 @@ export default function WholesalerProfileClient() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-zinc-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-          <div className="h-44 rounded-2xl skeleton-shimmer" />
-          <div className="h-40 rounded-2xl skeleton-shimmer" />
+          <div className="h-44 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
+          <div className="h-40 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-64 rounded-2xl skeleton-shimmer" />
+              <div key={n} className="h-64 rounded-2xl bg-slate-200 dark:bg-zinc-800 animate-pulse" />
             ))}
           </div>
         </div>
@@ -156,7 +157,7 @@ export default function WholesalerProfileClient() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-14 overflow-x-hidden page-enter">
+    <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 pb-24 md:pb-14 overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {/* Back Breadcrumb */}
         <nav className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
@@ -180,8 +181,13 @@ export default function WholesalerProfileClient() {
         </nav>
 
         {/* Storefront Identity Hero */}
-        <section className="rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 card-lift">
-          <div className="h-24 sm:h-28 bg-gradient-to-r from-[#0F172A] via-[#132245] to-[#1E3A8A] relative border-b-2 border-[#C9A227]" />
+        <section className="rounded-2xl overflow-hidden bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xs">
+          <div className="h-24 sm:h-32 bg-gradient-to-r from-[#0B1220] via-[#132245] to-[#1E3A8A] relative border-b-2 border-[#C9A227]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-64 bg-[radial-gradient(circle_at_right,rgba(201,162,39,0.2)_0%,transparent_70%)]"
+            />
+          </div>
 
           <div className="px-5 sm:px-8 pb-6 sm:pb-7">
             <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-5 -mt-12 sm:-mt-14">
@@ -268,7 +274,8 @@ export default function WholesalerProfileClient() {
         </section>
 
         {/* Credibility + Safe Procurement Note */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <FadeUp>
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className="lg:col-span-8">
             <TradigooTrustScore
               userId={wholesaler.id}
@@ -296,7 +303,8 @@ export default function WholesalerProfileClient() {
               </span>
             </div>
           </div>
-        </section>
+          </section>
+        </FadeUp>
 
         {/* Full Public Product Catalogue */}
         <section className="space-y-4">
@@ -393,11 +401,13 @@ export default function WholesalerProfileClient() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5 stagger">
+            <StaggerGrid className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} addToCart={addToCart} />
+                <StaggerItem key={product.id} className="h-full">
+                  <ProductCard product={product} addToCart={addToCart} />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGrid>
           )}
         </section>
       </div>
