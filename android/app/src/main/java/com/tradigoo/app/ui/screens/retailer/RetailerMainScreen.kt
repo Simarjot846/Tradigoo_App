@@ -284,6 +284,10 @@ fun RetailerMainScreen(
                         },
                         onNavigateToDiscover = { selectedTab = RetailerTab.Discover },
                         onNavigateToOrders = { selectedTab = RetailerTab.Orders },
+                        onSearch = { query ->
+                            viewModel.searchProducts(query)
+                            selectedTab = RetailerTab.Discover
+                        },
                         onProductClick = { prod ->
                             selectedProduct = prod
                             prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
