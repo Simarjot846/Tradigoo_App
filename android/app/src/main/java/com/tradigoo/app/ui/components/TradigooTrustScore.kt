@@ -72,7 +72,7 @@ fun TradigooTrustScore(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(TradigooBrandGradient)
+                    .background(TradigooBackground)
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
@@ -82,7 +82,7 @@ fun TradigooTrustScore(
                     Icon(
                         imageVector = Icons.Default.WorkspacePremium,
                         contentDescription = null,
-                        tint = TradigooGoldLight,
+                        tint = TradigooGoldDark,
                         modifier = Modifier.size(22.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -90,7 +90,7 @@ fun TradigooTrustScore(
                             text = "Tradigoo Trust Score",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = TradigooTextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -98,7 +98,7 @@ fun TradigooTrustScore(
                             Text(
                                 text = backendLabel,
                                 fontSize = 11.5.sp,
-                                color = TradigooGoldLight,
+                                color = TradigooGoldDark,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

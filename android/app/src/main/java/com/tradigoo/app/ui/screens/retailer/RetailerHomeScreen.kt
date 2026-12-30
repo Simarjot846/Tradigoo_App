@@ -85,28 +85,35 @@ fun RetailerHomeScreen(
             .background(TradigooBackground)
             .verticalScroll(scrollState)
     ) {
-        // Hero band — website buyer dashboard: navy gradient, gold eyebrow, search + gold CTA
+        // Light greeting header — matches the website's white dashboard header (no navy band)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TradigooBrandGradient)
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .background(TradigooSurface)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     EyebrowLabel(
                         text = user?.businessName?.takeIf { it.isNotBlank() }?.let { "$it · B2B Storefront" }
                             ?: "Tradigoo B2B Wholesale",
-                        color = TradigooGoldLight
+                        color = TradigooGoldDark
                     )
                     Text(
-                        text = "Source directly, $firstName",
-                        style = MaterialTheme.typography.displaySmall,
-                        color = Color.White,
+                        text = "Welcome back, $firstName",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooTextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                    Text(
+                        text = "Source directly from verified wholesalers.",
+                        fontSize = 13.sp,
+                        color = TradigooTextSecondary,
+                        modifier = Modifier.padding(top = 2.dp)
                     )
                 }
                 IconButton(
@@ -114,88 +121,56 @@ fun RetailerHomeScreen(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+                        .border(1.dp, TradigooCardBorder, RoundedCornerShape(10.dp))
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = TradigooGoldLight, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = TradigooNavy, modifier = Modifier.size(18.dp))
                 }
             }
-
-            OutlinedTextField(
-                value = searchTerm,
-                onValueChange = { searchTerm = it },
-                placeholder = {
-                    Text(
-                        "Search rice, spices, edible oils, suppliers...",
-                        fontSize = 13.5.sp,
-                        color = TradigooTextTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = TradigooTextTertiary, modifier = Modifier.size(18.dp))
-                },
-                trailingIcon = {
-                    if (searchTerm.isNotEmpty()) {
-                        IconButton(onClick = { searchTerm = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = TradigooTextTertiary, modifier = Modifier.size(18.dp))
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch(searchTerm.trim()) }),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = TradigooSurface,
-                    unfocusedContainerColor = TradigooSurface,
-                    focusedBorderColor = TradigooGold,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = TradigooTextPrimary,
-                    unfocusedTextColor = TradigooTextPrimary,
-                    cursorColor = TradigooNavy
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { onSearch(searchTerm.trim()) },
+                    onClick = onNavigateToDiscover,
                     modifier = Modifier
                         .weight(1f)
-                        .height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = TradigooGold, contentColor = TradigooNavy)
+                        .height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy, contentColor = Color.White)
                 ) {
-                    Text("Search Products", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Browse Market", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
                     onClick = onNavigateToOrders,
-                    modifier = Modifier.height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White.copy(alpha = 0.10f), contentColor = Color.White)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, TradigooCardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TradigooTextPrimary)
                 ) {
-                    Icon(Icons.Default.Inventory2, contentDescription = null, tint = TradigooGoldLight, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Inventory2, contentDescription = null, tint = TradigooNavy, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Orders", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("My Orders", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
-            // Buyer protection micro-bar
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                ProtectionLine(Icons.Default.VerifiedUser, Color(0xFF34D399), "Escrow-protected payments")
-                ProtectionLine(Icons.Default.Schedule, TradigooGoldLight, "24-hour inspection window")
-                ProtectionLine(Icons.Default.LocalShipping, Color(0xFF93C5FD), "OTP-verified dispatch & delivery")
+            // Buyer protection chips
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(TradigooBackground)
+                    .border(1.dp, TradigooCardBorder, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                ProtectionLine(Icons.Default.VerifiedUser, TradigooEmerald, "Escrow")
+                ProtectionLine(Icons.Default.Schedule, TradigooGoldDark, "24h inspection")
+                ProtectionLine(Icons.Default.LocalShipping, TradigooNavy, "OTP delivery")
             }
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(TradigooGold)
-        )
+        HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
 
         Column(
             modifier = Modifier
@@ -326,7 +301,7 @@ private fun ProtectionLine(icon: ImageVector, tint: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, fontSize = 12.sp, color = Color(0xFFCBD5E1))
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TradigooTextSecondary)
     }
 }
 

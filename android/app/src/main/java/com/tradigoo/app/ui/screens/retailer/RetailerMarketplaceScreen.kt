@@ -59,75 +59,48 @@ fun RetailerMarketplaceScreen(
             .fillMaxSize()
             .background(TradigooBackground)
     ) {
-        // Navy marketplace header — matches the website's dark hero band with gold underline
+        // Light marketplace header — search lives in the top navbar
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TradigooBrandGradient)
+                .background(TradigooSurface)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column {
-                EyebrowLabel("Wholesale Marketplace", color = TradigooGoldLight)
-                Text(
-                    text = "Source verified inventory",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChanged,
-                placeholder = {
-                    Text(
-                        text = "Search rice, spices, oils, suppliers...",
-                        fontSize = 13.5.sp,
-                        color = TradigooTextTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = TradigooTextTertiary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChanged("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear search",
-                                tint = TradigooTextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = TradigooSurface,
-                    unfocusedContainerColor = TradigooSurface,
-                    focusedBorderColor = TradigooGold,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedTextColor = TradigooTextPrimary,
-                    unfocusedTextColor = TradigooTextPrimary,
-                    cursorColor = TradigooNavy
-                ),
-                modifier = Modifier.fillMaxWidth()
+            EyebrowLabel("Wholesale Marketplace", color = TradigooGoldDark)
+            Text(
+                text = "Source verified inventory",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = TradigooTextPrimary
             )
+            if (searchQuery.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(TradigooGoldBg)
+                        .border(1.dp, TradigooGold.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                        .padding(start = 10.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, contentDescription = null, tint = TradigooNavy, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Results for \"$searchQuery\"",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TradigooNavy,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    IconButton(onClick = { onSearchChanged("") }, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = TradigooNavy, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
         }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(TradigooGold)
-        )
+        HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
 
         LazyColumn(
             modifier = Modifier

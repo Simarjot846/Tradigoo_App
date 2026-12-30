@@ -127,12 +127,13 @@ fun RetailerWholesalerProfileScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                    colors = CardDefaults.cardColors(containerColor = TradigooSurface),
+                    border = BorderStroke(1.dp, TradigooCardBorder)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(TradigooBrandGradient)
+                            .background(TradigooSurface)
                             .padding(18.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,7 +142,7 @@ fun RetailerWholesalerProfileScreen(
                                     modifier = Modifier
                                         .size(56.dp)
                                         .clip(RoundedCornerShape(14.dp))
-                                        .background(Color.White.copy(alpha = 0.14f)),
+                                        .background(TradigooGoldBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (hasSellerName && sellerImageUrl != null) {
@@ -156,7 +157,7 @@ fun RetailerWholesalerProfileScreen(
                                             text = if (hasSellerName) businessName.take(1).uppercase() else "?",
                                             fontSize = 22.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = TradigooGoldLight
+                                            color = TradigooGoldDark
                                         )
                                     }
                                 }
@@ -166,7 +167,7 @@ fun RetailerWholesalerProfileScreen(
                                         text = businessName,
                                         fontSize = 19.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = TradigooTextPrimary,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -181,7 +182,7 @@ fun RetailerWholesalerProfileScreen(
                                         Text(
                                             text = subParts.joinToString(" · "),
                                             fontSize = 12.sp,
-                                            color = Color.White.copy(alpha = 0.88f),
+                                            color = TradigooTextSecondary,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -194,7 +195,7 @@ fun RetailerWholesalerProfileScreen(
                                     text = businessDescription,
                                     fontSize = 12.5.sp,
                                     lineHeight = 18.sp,
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    color = TradigooTextSecondary,
                                     maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -206,7 +207,7 @@ fun RetailerWholesalerProfileScreen(
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(
                                             if (gstVerified) TradigooEmerald.copy(alpha = 0.25f)
-                                            else Color.White.copy(alpha = 0.14f)
+                                            else TradigooGoldBg
                                         )
                                         .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
@@ -214,20 +215,20 @@ fun RetailerWholesalerProfileScreen(
                                         text = if (gstVerified) "GST Verified" else "Verification Pending",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (gstVerified) Color(0xFFBBF7D0) else Color.White
+                                        color = if (gstVerified) TradigooEmeraldDark else TradigooTextPrimary
                                     )
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = 0.14f))
+                                        .background(TradigooGoldBg)
                                         .padding(horizontal = 9.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = "${sellerProducts.size} Active Listings",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = TradigooGoldLight
+                                        color = TradigooGoldDark
                                     )
                                 }
                             }
@@ -236,7 +237,7 @@ fun RetailerWholesalerProfileScreen(
                                 Text(
                                     text = "Deals in: ${categories.joinToString(" · ")}",
                                     fontSize = 11.5.sp,
-                                    color = Color.White.copy(alpha = 0.82f),
+                                    color = TradigooTextSecondary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
