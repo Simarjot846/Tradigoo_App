@@ -190,29 +190,29 @@ export default function LiveSearchTrends({
                 </p>
 
                 {/* Stats Bar */}
-                <div className="grid grid-cols-3 gap-4 mb-6">
-                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800">
-                        <div className="flex items-center gap-2 mb-2">
+                <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-3 sm:p-4 border border-zinc-200 dark:border-zinc-800 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 mb-2">
                             <Search className="w-4 h-4 text-purple-500" />
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">Searches/Min</p>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate">Searches/Min</p>
                         </div>
-                        <p className="text-2xl font-bold text-zinc-900 dark:text-white">{searchesPerMinute}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">{searchesPerMinute}</p>
                     </div>
                     
-                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800">
-                        <div className="flex items-center gap-2 mb-2">
+                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-3 sm:p-4 border border-zinc-200 dark:border-zinc-800 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 mb-2">
                             <TrendingUp className="w-4 h-4 text-orange-500" />
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">Trending Now</p>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate">Trending Now</p>
                         </div>
-                        <p className="text-2xl font-bold text-zinc-900 dark:text-white">{trending.length}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">{trending.length}</p>
                     </div>
                     
-                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-4 border border-zinc-200 dark:border-zinc-800">
-                        <div className="flex items-center gap-2 mb-2">
+                    <div className="bg-white/50 dark:bg-zinc-900/50 rounded-xl p-3 sm:p-4 border border-zinc-200 dark:border-zinc-800 min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 mb-2">
                             <Eye className="w-4 h-4 text-blue-500" />
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400">Total Tracked</p>
+                            <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate">Total Tracked</p>
                         </div>
-                        <p className="text-2xl font-bold text-zinc-900 dark:text-white">{liveSearches.length}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">{liveSearches.length}</p>
                     </div>
                 </div>
 

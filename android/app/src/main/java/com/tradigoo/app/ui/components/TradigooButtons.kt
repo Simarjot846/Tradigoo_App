@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tradigoo.app.ui.theme.TradigooBlue
-import com.tradigoo.app.ui.theme.TradigooBrandGradient
+import com.tradigoo.app.ui.theme.TradigooPrimarySolid
 import com.tradigoo.app.ui.theme.TradigooCardBorder
 import com.tradigoo.app.ui.theme.TradigooTextPrimary
 
@@ -32,7 +32,7 @@ fun TradigooGradientButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     isLoading: Boolean = false,
-    gradient: Brush = TradigooBrandGradient
+    gradient: Brush = TradigooPrimarySolid
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -41,9 +41,9 @@ fun TradigooGradientButton(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(50.dp)
             .scale(scale)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (enabled) gradient else Brush.linearGradient(listOf(Color(0xFFCBD5E1), Color(0xFF94A3B8))))
             .clickable(
                 interactionSource = interactionSource,
@@ -63,8 +63,8 @@ fun TradigooGradientButton(
             Text(
                 text = text,
                 color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
@@ -82,8 +82,8 @@ fun TradigooOutlineButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp),
-        shape = RoundedCornerShape(16.dp),
+            .height(50.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
             contentColor = TradigooTextPrimary
@@ -115,9 +115,9 @@ fun GoogleSignInButton(
         enabled = enabled && !isLoading,
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp)
+            .height(50.dp)
             .scale(scale),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = Color.White,
             contentColor = TradigooTextPrimary,

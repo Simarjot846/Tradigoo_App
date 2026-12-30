@@ -16,17 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
 import com.tradigoo.app.domain.model.Product
-import com.tradigoo.app.domain.model.TaxCalculator
-import com.tradigoo.app.ui.components.ProductThumbnail
-import com.tradigoo.app.ui.components.formatInr
+import com.tradigoo.app.ui.components.EyebrowLabel
+import com.tradigoo.app.ui.components.ProductGridRow
+import com.tradigoo.app.ui.components.categoryIcon
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -54,69 +52,61 @@ fun RetailerMarketplaceScreen(
         "moq-low" to "Lowest MOQ",
         "trust" to "Wholesaler Record"
     )
+    val productRows = remember(products) { products.chunked(2) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(TradigooBackground)
     ) {
-        // Compact pinned search bar; categories, filters, and listings scroll seamlessly below
-        Box(
+        // Light marketplace header — search lives in the top navbar
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .background(TradigooSurface)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = onSearchChanged,
-                placeholder = {
-                    Text(
-                        text = "Search wheat, pulses, oils, supplier...",
-                        fontSize = 13.5.sp,
-                        color = TradigooTextTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Search",
-                        tint = TradigooNavy,
-                        modifier = Modifier.size(19.dp)
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onSearchChanged("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear search",
-                                tint = TradigooTextSecondary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = TradigooSurface,
-                    unfocusedContainerColor = TradigooSurface,
-                    focusedBorderColor = TradigooNavy,
-                    unfocusedBorderColor = TradigooCardBorder,
-                    focusedTextColor = TradigooTextPrimary,
-                    unfocusedTextColor = TradigooTextPrimary
-                ),
-                modifier = Modifier.fillMaxWidth()
+            EyebrowLabel("Wholesale Marketplace", color = TradigooGoldDark)
+            Text(
+                text = "Source verified inventory",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = TradigooTextPrimary
             )
+            if (searchQuery.isNotBlank()) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(TradigooGoldBg)
+                        .border(1.dp, TradigooGold.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                        .padding(start = 10.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, contentDescription = null, tint = TradigooNavy, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Results for \"$searchQuery\"",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TradigooNavy,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    IconButton(onClick = { onSearchChanged("") }, modifier = Modifier.size(30.dp)) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = TradigooNavy, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
         }
+        HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "categories_row") {
@@ -126,7 +116,8 @@ fun RetailerMarketplaceScreen(
                 ) {
                     items(categories) { category ->
                         val isSelected = selectedCategory.equals(category, ignoreCase = true)
-                        Box(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (isSelected) TradigooNavy else TradigooSurface)
@@ -136,8 +127,17 @@ fun RetailerMarketplaceScreen(
                                     RoundedCornerShape(10.dp)
                                 )
                                 .clickable { onCategorySelected(category) }
-                                .padding(horizontal = 13.dp, vertical = 7.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
+                            if (category != "All") {
+                                Icon(
+                                    imageVector = categoryIcon(category),
+                                    contentDescription = null,
+                                    tint = if (isSelected) TradigooGoldLight else TradigooBlue,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                            }
                             Text(
                                 text = category,
                                 fontSize = 12.5.sp,
@@ -169,7 +169,9 @@ fun RetailerMarketplaceScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                             },
+                            shape = RoundedCornerShape(8.dp),
                             colors = FilterChipDefaults.filterChipColors(
+                                containerColor = TradigooSurface,
                                 selectedContainerColor = TradigooEmeraldBg,
                                 selectedLabelColor = TradigooEmeraldDark,
                                 selectedLeadingIconColor = TradigooEmerald
@@ -183,7 +185,9 @@ fun RetailerMarketplaceScreen(
                             selected = isSortActive,
                             onClick = { onSortChanged(key) },
                             label = { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) },
+                            shape = RoundedCornerShape(8.dp),
                             colors = FilterChipDefaults.filterChipColors(
+                                containerColor = TradigooSurface,
                                 selectedContainerColor = TradigooGoldBg,
                                 selectedLabelColor = TradigooNavy
                             )
@@ -199,7 +203,7 @@ fun RetailerMarketplaceScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${products.size} Wholesale Listings",
+                        text = "${products.size} wholesale listings",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = TradigooTextSecondary,
@@ -213,18 +217,12 @@ fun RetailerMarketplaceScreen(
                     ) {
                         Icon(
                             Icons.Default.Refresh,
-                            contentDescription = "Refresh",
+                            contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = TradigooNavy
+                            tint = TradigooBlue
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Refresh",
-                            fontSize = 12.sp,
-                            color = TradigooNavy,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Text("Refresh", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TradigooBlue)
                     }
                 }
             }
@@ -242,294 +240,48 @@ fun RetailerMarketplaceScreen(
                 }
             } else if (products.isEmpty()) {
                 item(key = "empty_state") {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 40.dp),
-                        contentAlignment = Alignment.Center
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(TradigooSurface)
+                            .border(1.dp, TradigooCardBorder, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 20.dp, vertical = 36.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.Inventory2,
-                                contentDescription = null,
-                                tint = TradigooTextTertiary,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "No Products Found",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooTextPrimary
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = if (searchQuery.isNotBlank()) {
-                                    "No matching wholesale commodities for \"$searchQuery\"."
-                                } else {
-                                    "No active wholesale listings match the selected filters."
-                                },
-                                fontSize = 13.sp,
-                                color = TradigooTextSecondary,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Storefront,
+                            contentDescription = null,
+                            tint = TradigooTextTertiary,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "No products found",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TradigooTextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (searchQuery.isNotBlank()) {
+                                "No matching wholesale listings for \"$searchQuery\"."
+                            } else {
+                                "No active wholesale listings match the selected filters."
+                            },
+                            fontSize = 13.sp,
+                            color = TradigooTextSecondary,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             } else {
-                items(products, key = { it.id }) { product ->
-                    val gstSlab = TaxCalculator.getGstRateForCategory(product.category)
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onProductClick(product) },
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.Top,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(modifier = Modifier.weight(1f)) {
-                                    ProductThumbnail(
-                                        imageUrl = product.imageUrl,
-                                        contentDescription = product.name,
-                                        size = 56.dp
-                                    )
-
-                                    Spacer(modifier = Modifier.width(12.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = product.name,
-                                            fontSize = 15.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = TradigooTextPrimary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "${product.category} • $gstSlab% GST",
-                                            fontSize = 12.sp,
-                                            color = TradigooTextSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-
-                                if (product.sellerTrustScore != null && product.sellerTrustScore > 0) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(TradigooGoldBg)
-                                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                                    ) {
-                                        Text(
-                                            text = "Trust ${product.sellerTrustScore}",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = TradigooNavy,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-
-                            // Dedicated Wholesaler Strip — shown consistently on every product card
-                            val displaySellerName = product.sellerBusinessName?.takeIf { it.isNotBlank() }
-                                ?: product.sellerName?.takeIf { it.isNotBlank() }
-                            val hasSellerProfile = !product.sellerId.isNullOrBlank() && displaySellerName != null
-
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(TradigooBackground)
-                                    .border(1.dp, TradigooCardBorder.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (hasSellerProfile) TradigooNavy else TradigooCardBorder),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (hasSellerProfile && !product.sellerImageUrl.isNullOrBlank()) {
-                                            SubcomposeAsyncImage(
-                                                model = product.sellerImageUrl,
-                                                contentDescription = displaySellerName,
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize()
-                                            )
-                                        } else {
-                                            Text(
-                                                text = (displaySellerName ?: "?").take(1).uppercase(),
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (hasSellerProfile) TradigooGoldLight else TradigooTextSecondary
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = displaySellerName ?: "Wholesaler profile unavailable",
-                                                fontSize = 12.sp,
-                                                fontWeight = if (hasSellerProfile) FontWeight.Bold else FontWeight.Normal,
-                                                color = if (hasSellerProfile) TradigooTextPrimary else TradigooTextTertiary,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f, fill = false)
-                                            )
-                                            if (hasSellerProfile && product.sellerGstVerified) {
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Icon(
-                                                    imageVector = Icons.Default.VerifiedUser,
-                                                    contentDescription = "GST Verified",
-                                                    tint = TradigooEmerald,
-                                                    modifier = Modifier.size(13.dp)
-                                                )
-                                            }
-                                        }
-                                        if (hasSellerProfile && !product.sellerLocation.isNullOrBlank()) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    imageVector = Icons.Default.LocationOn,
-                                                    contentDescription = null,
-                                                    tint = TradigooTextTertiary,
-                                                    modifier = Modifier.size(11.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(2.dp))
-                                                Text(
-                                                    text = product.sellerLocation,
-                                                    fontSize = 10.5.sp,
-                                                    color = TradigooTextSecondary,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (hasSellerProfile) {
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "View Wholesaler →",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TradigooNavy,
-                                        maxLines = 1,
-                                        modifier = Modifier
-                                            .clickable { onWholesalerClick(product.sellerId!!) }
-                                            .padding(vertical = 2.dp)
-                                    )
-                                }
-                            }
-
-                            if (product.description.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = product.description,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 17.sp,
-                                    color = TradigooTextSecondary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-                            HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.6f))
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.Bottom) {
-                                        Text(
-                                            text = formatInr(product.basePrice),
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = TradigooTextPrimary,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = "/${product.unit}",
-                                            fontSize = 12.5.sp,
-                                            color = TradigooTextSecondary,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(bottom = 2.dp, start = 2.dp)
-                                        )
-                                    }
-                                    Text(
-                                        text = "MOQ: ${product.minOrderQuantity} ${product.unit}",
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = TradigooTextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = { onProductClick(product) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, TradigooNavy.copy(alpha = 0.35f))
-                                    ) {
-                                        Text(
-                                            text = "Details",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = TradigooNavy,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = { onAddToCart(product, product.minOrderQuantity.coerceAtLeast(1)) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
-                                    ) {
-                                        Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Text(
-                                            text = "Cart",
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                items(productRows, key = { row -> row.joinToString("|") { it.id } }) { row ->
+                    ProductGridRow(
+                        rowItems = row,
+                        onProductClick = onProductClick,
+                        onWholesalerClick = onWholesalerClick,
+                        onAddToCart = { p -> onAddToCart(p, p.minOrderQuantity.coerceAtLeast(1)) }
+                    )
                 }
             }
         }

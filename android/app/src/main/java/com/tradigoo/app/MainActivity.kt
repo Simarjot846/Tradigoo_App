@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
 
                 // Get new FCM registration token
                 val token = task.result
-                Log.d(TAG, "Current FCM Token: $token")
+                if (BuildConfig.DEBUG) Log.d(TAG, "Current FCM Token: $token")
 
                 val sessionManager = SessionManager.getInstance(applicationContext)
                 sessionManager.saveFcmToken(token)

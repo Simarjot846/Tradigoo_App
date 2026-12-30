@@ -74,9 +74,13 @@ export async function createClientWithCookieCollector() {
 
 // Service role client for admin operations (bypasses RLS)
 export function createServiceClient() {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) {
+    throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
+  }
   return createServerClient(
     SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNrY2J6cWJ0amRjdHB4dGdnbGJ2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODA3MzM2MSwiZXhwIjoyMDgzNjQ5MzYxfQ.eaAaQbU7rLXYym6krggSsWODFqC_MzkVdF8dqOy859E',
+    serviceRoleKey,
     {
       cookies: {
         get() { return undefined; },

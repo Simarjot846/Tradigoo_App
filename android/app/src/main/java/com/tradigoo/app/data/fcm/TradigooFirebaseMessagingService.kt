@@ -26,7 +26,7 @@ class TradigooFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Log.d(TAG, "New FCM Token received: $token")
+        if (com.tradigoo.app.BuildConfig.DEBUG) Log.d(TAG, "New FCM Token received: $token")
 
         val sessionManager = SessionManager.getInstance(applicationContext)
         sessionManager.saveFcmToken(token)

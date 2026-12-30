@@ -67,12 +67,13 @@ fun WholesalerHomeScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp)),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            colors = CardDefaults.cardColors(containerColor = TradigooSurface),
+            border = BorderStroke(1.dp, TradigooCardBorder)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(TradigooBrandGradient)
+                    .background(TradigooSurface)
                     .padding(20.dp)
             ) {
                 Column {
@@ -83,7 +84,7 @@ fun WholesalerHomeScreen(
                     ) {
                         Text(
                             text = "SUPPLIER HUB",
-                            color = TradigooGoldLight,
+                            color = TradigooGoldDark,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp
@@ -93,7 +94,7 @@ fun WholesalerHomeScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(Color.White.copy(alpha = 0.14f))
+                                    .background(TradigooGoldBg)
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,14 +102,14 @@ fun WholesalerHomeScreen(
                                         Icon(
                                             imageVector = Icons.Default.Verified,
                                             contentDescription = null,
-                                            tint = TradigooEmeraldLight,
+                                            tint = TradigooEmerald,
                                             modifier = Modifier.size(12.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                     }
                                     Text(
                                         text = if (user?.gstVerified == true) "GST Verified" else "Supplier Account",
-                                        color = Color.White,
+                                        color = TradigooTextPrimary,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -122,7 +123,7 @@ fun WholesalerHomeScreen(
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
                                     contentDescription = "Refresh dashboard",
-                                    tint = Color.White.copy(alpha = 0.85f),
+                                    tint = TradigooTextSecondary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -137,7 +138,7 @@ fun WholesalerHomeScreen(
                             ?: "Wholesale Partner",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = TradigooTextPrimary
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -146,14 +147,14 @@ fun WholesalerHomeScreen(
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = TradigooGoldLight,
+                            tint = TradigooGoldDark,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = user?.location?.takeIf { it.isNotBlank() } ?: "India",
                             fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = TradigooTextSecondary
                         )
                     }
 
@@ -163,39 +164,39 @@ fun WholesalerHomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(TradigooBackground)
                             .padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Order Volume", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "Order Volume", fontSize = 10.5.sp, color = TradigooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = formatInr(totalRevenue),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = TradigooTextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "To Dispatch", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "To Dispatch", fontSize = 10.5.sp, color = TradigooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = "$pendingShipments Orders",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TradigooGoldLight,
+                                color = TradigooGoldDark,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Active SKUs", fontSize = 10.5.sp, color = Color.White.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = "Active SKUs", fontSize = 10.5.sp, color = TradigooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 text = "$activeSkuCount / ${inventory.size}",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = TradigooTextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )

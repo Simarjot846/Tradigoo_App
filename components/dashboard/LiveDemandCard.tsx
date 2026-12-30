@@ -197,31 +197,31 @@ export default function LiveDemandCard({ children }: { children?: React.ReactNod
 
             {/* Enhanced stats grid */}
             {latestValue > 0 && (
-                <div className="grid grid-cols-3 gap-3 mb-4 relative z-10">
-                    <div className="bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 rounded-xl p-3 border border-emerald-500/30">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4 relative z-10">
+                    <div className="bg-gradient-to-br from-emerald-500/20 to-emerald-500/5 rounded-xl p-2.5 sm:p-3 border border-emerald-500/30 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                             <Leaf className="w-4 h-4 text-emerald-400" />
                             <p className="text-xs text-slate-400">Total Saved</p>
                         </div>
-                        <p className="text-2xl font-bold text-emerald-400">{latestValue}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-emerald-400 truncate">{latestValue}</p>
                         <p className="text-xs text-slate-500">kg CO₂</p>
                     </div>
                     
-                    <div className="bg-gradient-to-br from-green-500/20 to-green-500/5 rounded-xl p-3 border border-green-500/30">
+                    <div className="bg-gradient-to-br from-green-500/20 to-green-500/5 rounded-xl p-2.5 sm:p-3 border border-green-500/30 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-lg">🌳</span>
                             <p className="text-xs text-slate-400">Trees</p>
                         </div>
-                        <p className="text-2xl font-bold text-green-400">{treesEquivalent}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-green-400 truncate">{treesEquivalent}</p>
                         <p className="text-xs text-slate-500">planted</p>
                     </div>
                     
-                    <div className="bg-gradient-to-br from-blue-500/20 to-blue-500/5 rounded-xl p-3 border border-blue-500/30">
+                    <div className="bg-gradient-to-br from-blue-500/20 to-blue-500/5 rounded-xl p-2.5 sm:p-3 border border-blue-500/30 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                             <span className="text-lg">🚗</span>
                             <p className="text-xs text-slate-400">Cars</p>
                         </div>
-                        <p className="text-2xl font-bold text-blue-400">{carsAvoided}</p>
+                        <p className="text-xl sm:text-2xl font-bold text-blue-400 truncate">{carsAvoided}</p>
                         <p className="text-xs text-slate-500">trips saved</p>
                     </div>
                 </div>

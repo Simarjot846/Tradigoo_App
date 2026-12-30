@@ -9,14 +9,29 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +54,9 @@ fun TradigooTopBar(
     onNotificationsClick: (() -> Unit)? = null,
     userInitials: String = "T",
     onProfileClick: (() -> Unit)? = null,
-    applyStatusBarInsets: Boolean = true
+    applyStatusBarInsets: Boolean = true,
+    onSearch: ((String) -> Unit)? = null,
+    searchPlaceholder: String = "Search products, suppliers..."
 ) {
     Surface(
         color = TradigooSurface,
@@ -206,7 +223,92 @@ fun TradigooTopBar(
                     }
                 }
             }
+            if (onSearch != null) {
+                TopBarSearchField(
+                    placeholder = searchPlaceholder,
+                    onSearch = onSearch,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp)
+                )
+            }
             HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
+        }
+    }
+}
+
+@Composable
+private fun TopBarSearchField(
+    placeholder: String,
+    onSearch: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    val submit = {
+        onSearch(query.trim())
+        focusManager.clearFocus()
+    }
+
+    Row(
+        modifier = modifier
+            .height(42.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(TradigooBackground)
+            .border(1.dp, TradigooCardBorder, RoundedCornerShape(10.dp))
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = TradigooTextTertiary,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (query.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    fontSize = 13.5.sp,
+                    color = TradigooTextTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 13.5.sp, color = TradigooTextPrimary),
+                cursorBrush = SolidColor(TradigooNavy),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit() }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "Search products" }
+            )
+        }
+        if (query.isNotEmpty()) {
+            IconButton(
+                onClick = {
+                    query = ""
+                    onSearch("")
+                },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Clear search", tint = TradigooTextTertiary, modifier = Modifier.size(16.dp))
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(TradigooNavy)
+                .clickable(onClickLabel = "Search") { submit() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Search, contentDescription = "Search", tint = TradigooGoldLight, modifier = Modifier.size(17.dp))
         }
     }
 }

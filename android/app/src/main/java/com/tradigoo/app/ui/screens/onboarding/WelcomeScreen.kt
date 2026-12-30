@@ -11,8 +11,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.tradigoo.app.ui.components.EyebrowLabel
+import com.tradigoo.app.ui.components.TradigooGoldTextGradient
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,80 +111,73 @@ fun WelcomeScreen(
     }
 
     Scaffold(
-        containerColor = TradigooBackground,
+        containerColor = TradigooNavyDeep,
         contentWindowInsets = WindowInsets.safeDrawing,
         bottomBar = {
-            Surface(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding(),
-                color = TradigooBackground,
-                tonalElevation = 2.dp,
-                shadowElevation = 0.dp
+                    .background(TradigooNavyDeep)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                Button(
+                    onClick = onNavigateToRoleSelection,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 8.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .height(50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TradigooGold, contentColor = TradigooNavy)
                 ) {
-                    TradigooGradientButton(
-                        text = "Get Started",
-                        onClick = onNavigateToRoleSelection
-                    )
+                    Text("Create Trade Account", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
 
-                    GoogleSignInButton(
-                        text = "Continue with Google",
-                        isLoading = isGoogleLoading,
-                        onClick = {
-                            localError = null
-                            isGoogleLoading = true
-                            val role = viewModel.getSelectedRole()
-                            val client = GoogleAuthHelper.getGoogleSignInClient(context)
-                            if (client != null) {
-                                googleLauncher.launch(client.signInIntent)
-                            } else {
-                                GoogleAuthHelper.launchGoogleSignIn(context, role)
-                            }
+                GoogleSignInButton(
+                    text = "Continue with Google",
+                    isLoading = isGoogleLoading,
+                    onClick = {
+                        localError = null
+                        isGoogleLoading = true
+                        val role = viewModel.getSelectedRole()
+                        val client = GoogleAuthHelper.getGoogleSignInClient(context)
+                        if (client != null) {
+                            googleLauncher.launch(client.signInIntent)
+                        } else {
+                            GoogleAuthHelper.launchGoogleSignIn(context, role)
                         }
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Already have an account? ",
-                            fontSize = 14.sp,
-                            color = TradigooTextSecondary
-                        )
-                        Text(
-                            text = "Sign In",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooGoldDark,
-                            modifier = Modifier
-                                .clickable { onNavigateToLogin() }
-                                .padding(horizontal = 4.dp, vertical = 6.dp)
-                        )
                     }
+                )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Already have an account? ", fontSize = 14.sp, color = Color(0xFFCBD5E1))
                     Text(
-                        text = "By continuing, you agree to Tradigoo's Terms of Trade and Escrow Policy.",
-                        fontSize = 11.sp,
-                        color = TradigooTextTertiary,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 15.sp,
+                        text = "Sign In",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TradigooGoldLight,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp)
+                            .clickable { onNavigateToLogin() }
+                            .padding(horizontal = 4.dp, vertical = 6.dp)
                     )
                 }
+
+                Text(
+                    text = "By continuing, you agree to Tradigoo's Terms of Trade and Escrow Policy.",
+                    fontSize = 11.sp,
+                    color = Color(0xFF94A3B8),
+                    textAlign = TextAlign.Center,
+                    lineHeight = 15.sp,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     ) { innerPadding ->
@@ -183,180 +185,200 @@ fun WelcomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .background(TradigooBrandGradient)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Image(
-                painter = painterResource(id = R.drawable.logo_tradigoo),
-                contentDescription = "Tradigoo",
-                modifier = Modifier
-                    .fillMaxWidth(0.68f)
-                    .height(48.dp)
-                    .padding(vertical = 2.dp),
-                contentScale = ContentScale.Fit
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
+            // Thin gold hairline across the top, like the website hero
             Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(TradigooGoldBg)
-                    .border(1.dp, TradigooGold.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "Direct Factory-to-Retail OS",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TradigooNavy
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Welcome to Tradigoo",
-                style = MaterialTheme.typography.displayMedium,
-                color = TradigooTextPrimary,
-                textAlign = TextAlign.Center
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, TradigooGold.copy(alpha = 0.6f), Color.Transparent)))
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Smarter sourcing starts here.",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TradigooNavy,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Discover trusted suppliers, source products confidently and manage your business purchases with automated escrow protection.",
-                fontSize = 14.5.sp,
-                lineHeight = 22.sp,
-                color = TradigooTextSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp)
-            )
-
-            if (localError != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(StatusErrorBg)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = "⚠️ $localError",
-                        color = StatusError,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Verified Feature Card (Backed by genuine platform features)
-            Card(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, TradigooCardBorder, RoundedCornerShape(22.dp)),
-                colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(TradigooSurface)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_tradigoo),
+                        contentDescription = "Tradigoo",
+                        modifier = Modifier
+                            .height(28.dp)
+                            .widthIn(max = 160.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                Spacer(Modifier.height(28.dp))
+
+                EyebrowLabel("B2B Wholesale Commerce & Escrow", color = TradigooGoldLight)
+
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = buildAnnotatedString {
+                        append("Direct wholesale sourcing, ")
+                        withStyle(SpanStyle(brush = TradigooGoldTextGradient)) {
+                            append("protected by escrow.")
+                        }
+                    },
+                    style = MaterialTheme.typography.displayLarge,
+                    color = Color.White
+                )
+
+                Spacer(Modifier.height(14.dp))
+
+                Text(
+                    text = "Connect directly with GST-verified Indian wholesalers and mills, compare transparent MOQ and bulk pricing, and settle securely through Tradigoo Escrow until OTP-verified delivery and inspection.",
+                    fontSize = 15.sp,
+                    lineHeight = 23.sp,
+                    color = Color(0xFFCBD5E1)
+                )
+
+                if (localError != null) {
+                    Spacer(Modifier.height(14.dp))
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(StatusErrorBg)
+                            .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(TradigooEmeraldBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "🛡️", fontSize = 20.sp)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Escrow Protected Payments",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooTextPrimary
-                            )
-                            Text(
-                                text = "Funds held securely until inspection completes",
-                                fontSize = 12.sp,
-                                color = TradigooEmerald
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickMetricBadge(label = "Secure Escrow", value = "Protected", modifier = Modifier.weight(1f))
-                        QuickMetricBadge(label = "Inspection", value = "QR & OTP", modifier = Modifier.weight(1f))
-                        QuickMetricBadge(label = "Direct Sourcing", value = "Zero Middlemen", modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = StatusError, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(localError ?: "", color = StatusError, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(20.dp))
+                Spacer(Modifier.height(22.dp))
+                HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
+                Spacer(Modifier.height(16.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    HeroStat("Escrow Hold", "Released post-inspection", 1f, Modifier.weight(1f))
+                    HeroStat("GST Verified", "Transparent supplier KYC", 0.7f, Modifier.weight(1f))
+                    HeroStat("OTP Delivery", "QR & courier handover", 0.45f, Modifier.weight(1f))
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                TradeFlowPanel()
+
+                Spacer(Modifier.height(12.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun QuickMetricBadge(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(TradigooBackground)
-            .border(1.dp, TradigooCardBorder, RoundedCornerShape(12.dp))
-            .padding(vertical = 10.dp, horizontal = 6.dp),
-        contentAlignment = Alignment.Center
+private fun HeroStat(title: String, caption: String, goldAlpha: Float, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.height(IntrinsicSize.Min)) {
+        Box(
+            Modifier
+                .width(2.dp)
+                .fillMaxHeight()
+                .background(TradigooGold.copy(alpha = goldAlpha))
+        )
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+            Text(caption, fontSize = 11.sp, lineHeight = 14.sp, color = Color(0xFFCBD5E1))
+        }
+    }
+}
+
+private data class FlowStep(val step: String, val icon: ImageVector, val title: String, val desc: String)
+
+private val TradeFlowSteps = listOf(
+    FlowStep("01", Icons.Default.Search, "Discover Verified Inventory", "Filter by category, GST-verified wholesalers, MOQ, and live bulk pricing."),
+    FlowStep("02", Icons.Default.Inventory, "Lock Funds in Escrow", "Category-accurate GST invoicing with payment safeguarded during transit."),
+    FlowStep("03", Icons.Default.LocalShipping, "QR & Delivery OTP Scan", "Confirm dispatch and physical handover before the 24-hour inspection window."),
+    FlowStep("04", Icons.Default.Description, "Automated GST & Payouts", "Guaranteed settlement to wholesalers once inspection closes cleanly.")
+)
+
+@Composable
+private fun TradeFlowPanel() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.05f))
+            .border(1.dp, TradigooGold.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = value,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = TradigooTextPrimary,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = label,
-                fontSize = 10.sp,
-                color = TradigooTextSecondary,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                EyebrowLabel("Tradigoo Trade Flow", color = TradigooGoldLight)
+                Text(
+                    "Protected B2B Settlement",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Color.White,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(TradigooGold.copy(alpha = 0.15f))
+                    .border(1.dp, TradigooGold.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Shield, contentDescription = null, tint = TradigooGoldLight, modifier = Modifier.size(20.dp))
+            }
+        }
+        HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+        TradeFlowSteps.forEach { item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(TradigooNavyDeep.copy(alpha = 0.7f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(TradigooGold.copy(alpha = 0.15f))
+                        .border(1.dp, TradigooGold.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(item.icon, contentDescription = null, tint = TradigooGoldLight, modifier = Modifier.size(17.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            item.title,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(item.step, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TradigooGoldLight.copy(alpha = 0.8f))
+                    }
+                    Text(
+                        item.desc,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = Color(0xFFCBD5E1),
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
     }
 }

@@ -95,7 +95,14 @@ fun RetailerMainScreen(
                     },
                     userInitials = uiState.user?.name ?: "RP",
                     onProfileClick = { selectedTab = RetailerTab.Profile },
-                    applyStatusBarInsets = !isPreview
+                    applyStatusBarInsets = !isPreview,
+                    onSearch = { query ->
+                        viewModel.searchProducts(query)
+                        selectedProduct = null
+                        selectedWholesalerId = null
+                        selectedTab = RetailerTab.Discover
+                    },
+                    searchPlaceholder = "Search rice, spices, oils, suppliers..."
                 )
             }
         },
@@ -284,6 +291,10 @@ fun RetailerMainScreen(
                         },
                         onNavigateToDiscover = { selectedTab = RetailerTab.Discover },
                         onNavigateToOrders = { selectedTab = RetailerTab.Orders },
+                        onSearch = { query ->
+                            viewModel.searchProducts(query)
+                            selectedTab = RetailerTab.Discover
+                        },
                         onProductClick = { prod ->
                             selectedProduct = prod
                             prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }

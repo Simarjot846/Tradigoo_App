@@ -192,6 +192,10 @@ export function Chatbot() {
           className={`fixed ${
             pathname === '/'
               ? 'bottom-5 right-4 sm:bottom-6 sm:right-6'
+              : pathname.startsWith('/product/')
+              ? 'bottom-[calc(8.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 sm:right-6'
+              : pathname === '/cart'
+              ? 'bottom-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 right-4 sm:right-6'
               : isTransactionalPage
               ? 'bottom-[calc(8.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-6'
               : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-3 sm:right-6'

@@ -184,13 +184,13 @@ export default function LandingPage() {
             <ThemeToggle />
             <Link
               href="/auth/login"
-              className="text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] px-3 py-2 rounded-lg transition-colors"
+              className="whitespace-nowrap text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] px-2 sm:px-3 py-2 rounded-lg transition-colors"
             >
               Sign In
             </Link>
             <Button
               asChild
-              className="bg-[#0F172A] hover:bg-[#1E3A8A] dark:bg-[#C9A227] dark:hover:bg-[#E5C158] text-white dark:text-[#0F172A] border border-[#C9A227]/40 rounded-xl px-4 sm:px-5 h-9 sm:h-10 text-sm font-semibold shadow-sm transition-colors"
+              className="bg-[#0F172A] hover:bg-[#1E3A8A] dark:bg-[#C9A227] dark:hover:bg-[#E5C158] text-white dark:text-[#0F172A] border border-[#C9A227]/40 rounded-xl px-3 sm:px-5 h-9 sm:h-10 text-sm font-semibold whitespace-nowrap shadow-sm transition-colors"
             >
               <Link href="/auth/signup">Get Started</Link>
             </Button>
@@ -270,18 +270,18 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.36, delay: 0.22, ease: TRADIGOO_EASE }}
-              className="mt-10 grid grid-cols-3 gap-4 sm:gap-6 max-w-xl mx-auto lg:mx-0 pt-6 border-t border-white/15 text-left"
+              className="mt-10 grid grid-cols-3 gap-2.5 sm:gap-6 max-w-xl mx-auto lg:mx-0 pt-6 border-t border-white/15 text-left"
             >
-              <div className="border-l-2 border-[#C9A227] pl-3">
-                <p className="text-sm font-bold text-white">Escrow Hold</p>
+              <div className="border-l-2 border-[#C9A227] pl-2 sm:pl-3">
+                <p className="text-[13px] sm:text-sm font-bold text-white leading-tight">Escrow Hold</p>
                 <p className="text-xs text-slate-300 mt-0.5">Released post-inspection</p>
               </div>
-              <div className="border-l-2 border-[#C9A227]/70 pl-3">
-                <p className="text-sm font-bold text-white">GST Verified</p>
+              <div className="border-l-2 border-[#C9A227]/70 pl-2 sm:pl-3">
+                <p className="text-[13px] sm:text-sm font-bold text-white leading-tight">GST Verified</p>
                 <p className="text-xs text-slate-300 mt-0.5">Transparent supplier KYC</p>
               </div>
-              <div className="border-l-2 border-[#C9A227]/45 pl-3">
-                <p className="text-sm font-bold text-white">OTP Delivery</p>
+              <div className="border-l-2 border-[#C9A227]/45 pl-2 sm:pl-3">
+                <p className="text-[13px] sm:text-sm font-bold text-white leading-tight">OTP Delivery</p>
                 <p className="text-xs text-slate-300 mt-0.5">QR &amp; courier handover</p>
               </div>
             </motion.div>
