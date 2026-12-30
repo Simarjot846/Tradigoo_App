@@ -1,12 +1,13 @@
 package com.tradigoo.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,8 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
-import com.tradigoo.app.ui.theme.TradigooNavy
-import com.tradigoo.app.ui.theme.TradigooNavyBg
+import com.tradigoo.app.ui.theme.*
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -30,49 +30,86 @@ fun ProductThumbnail(
     imageUrl: String?,
     contentDescription: String,
     size: Dp = 56.dp,
-    cornerRadius: Dp = 14.dp,
+    cornerRadius: Dp = TradigooRadius.md,
     modifier: Modifier = Modifier
 ) {
+    TradigooProductImage(
+        imageUrl = imageUrl,
+        contentDescription = contentDescription,
+        cornerRadius = cornerRadius,
+        placeholderIconSize = (size * 0.38f).coerceIn(18.dp, 36.dp),
+        modifier = modifier.size(size)
+    )
+}
+
+/**
+ * Aspect-ratio-safe product image container that fills whatever dimensions/aspectRatio
+ * the parent layout supplies (e.g. square 1:1 in grids, 56dp thumbnail in rows, hero gallery).
+ */
+@Composable
+fun TradigooProductImage(
+    imageUrl: String?,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = TradigooRadius.md,
+    showBorder: Boolean = true,
+    contentScale: ContentScale = ContentScale.Crop,
+    placeholderIconSize: Dp = 28.dp
+) {
+    val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(TradigooNavyBg),
+            .clip(shape)
+            .background(TradigooImagePlaceholder)
+            .then(
+                if (showBorder) Modifier.border(TradigooBorder.hairline, TradigooDivider, shape)
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (!imageUrl.isNullOrBlank()) {
             SubcomposeAsyncImage(
                 model = imageUrl,
                 contentDescription = contentDescription,
-                contentScale = ContentScale.Crop,
+                contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
                 loading = {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(TradigooImagePlaceholder),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Inventory2,
+                            imageVector = Icons.Outlined.Inventory2,
                             contentDescription = null,
-                            tint = TradigooNavy.copy(alpha = 0.45f),
-                            modifier = Modifier.size(size * 0.45f)
+                            tint = TradigooTextDisabled,
+                            modifier = Modifier.size(placeholderIconSize)
                         )
                     }
                 },
                 error = {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(TradigooImagePlaceholder),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
-                            imageVector = Icons.Default.Inventory2,
+                            imageVector = Icons.Outlined.Inventory2,
                             contentDescription = null,
-                            tint = TradigooNavy.copy(alpha = 0.55f),
-                            modifier = Modifier.size(size * 0.45f)
+                            tint = TradigooTextTertiary.copy(alpha = 0.6f),
+                            modifier = Modifier.size(placeholderIconSize)
                         )
                     }
                 }
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Inventory2,
+                imageVector = Icons.Outlined.Inventory2,
                 contentDescription = contentDescription,
-                tint = TradigooNavy.copy(alpha = 0.6f),
-                modifier = Modifier.size(size * 0.45f)
+                tint = TradigooTextTertiary.copy(alpha = 0.6f),
+                modifier = Modifier.size(placeholderIconSize)
             )
         }
     }
@@ -88,6 +125,15 @@ fun formatInr(amount: Double): String {
     }
 }
 
+fun formatCompactInr(amount: Double): String {
+    return when {
+        amount >= 1_00_00_000 -> String.format(Locale("en", "IN"), "₹%.2fCr", amount / 1_00_00_000.0)
+        amount >= 1_00_000 -> String.format(Locale("en", "IN"), "₹%.2fL", amount / 1_00_000.0)
+        amount >= 1_000 -> formatInr(amount)
+        else -> formatInr(amount)
+    }
+}
+
 fun formatIsoDate(isoString: String?): String {
     if (isoString.isNullOrBlank()) return ""
     return try {
@@ -100,5 +146,20 @@ fun formatIsoDate(isoString: String?): String {
         DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH).format(local)
     } catch (_: Exception) {
         isoString.take(16).replace("T", " ")
+    }
+}
+
+fun formatShortDate(isoString: String?): String {
+    if (isoString.isNullOrBlank()) return ""
+    return try {
+        val instant = try {
+            Instant.parse(isoString)
+        } catch (_: Exception) {
+            OffsetDateTime.parse(isoString).toInstant()
+        }
+        val local = instant.atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH).format(local)
+    } catch (_: Exception) {
+        isoString.take(10)
     }
 }

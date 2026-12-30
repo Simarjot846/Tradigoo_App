@@ -2,19 +2,21 @@ package com.tradigoo.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,7 +27,7 @@ import com.tradigoo.app.ui.theme.*
 
 /**
  * Standardized Tradigoo quantity control: [ − ] [ editable numeric input ] [ + ]
- * Strictly enforces MOQ and optional max stock. No +10 / -10 / +100 shortcuts.
+ * Strictly enforces MOQ and optional max stock.
  */
 @Composable
 fun TradigooQuantitySelector(
@@ -34,6 +36,7 @@ fun TradigooQuantitySelector(
     max: Int = 1_000_000,
     unit: String? = null,
     enabled: Boolean = true,
+    compact: Boolean = false,
     onQuantityChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -41,6 +44,9 @@ fun TradigooQuantitySelector(
     val safeMax = max.coerceAtLeast(safeMin)
     var draftText by remember(quantity) { mutableStateOf(quantity.toString()) }
     var isFocused by remember { mutableStateOf(false) }
+
+    val controlHeight = if (compact) 30.dp else TradigooControlHeight.stepper
+    val btnWidth = if (compact) 30.dp else 34.dp
 
     fun clamp(raw: Int): Int = raw.coerceIn(safeMin, safeMax)
 
@@ -56,54 +62,53 @@ fun TradigooQuantitySelector(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(TradigooRadius.sm))
             .background(TradigooSurface)
-            .border(1.dp, TradigooCardBorder, RoundedCornerShape(10.dp))
-            .height(38.dp)
+            .border(TradigooBorder.standard, TradigooCardBorder, RoundedCornerShape(TradigooRadius.sm))
+            .height(controlHeight)
     ) {
-        TextButton(
-            enabled = enabled && quantity > safeMin,
-            onClick = {
-                val next = clamp(quantity - 1)
-                draftText = next.toString()
-                onQuantityChange(next)
-            },
-            contentPadding = PaddingValues(0.dp),
+        val canDecrement = enabled && quantity > safeMin
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .width(38.dp)
+                .width(btnWidth)
                 .fillMaxHeight()
+                .clickable(enabled = canDecrement) {
+                    val next = clamp(quantity - 1)
+                    draftText = next.toString()
+                    onQuantityChange(next)
+                }
         ) {
             Text(
                 text = "−",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (enabled && quantity > safeMin) TradigooTextPrimary else TradigooTextTertiary
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 15.sp else 17.sp
+                ),
+                color = if (canDecrement) TradigooNavy else TradigooTextDisabled
             )
         }
 
-        VerticalDivider(color = TradigooCardBorder, modifier = Modifier.fillMaxHeight())
+        VerticalDivider(color = TradigooDivider, modifier = Modifier.fillMaxHeight())
 
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .widthIn(min = 56.dp, max = 96.dp)
+                .widthIn(min = if (compact) 42.dp else 52.dp, max = if (compact) 68.dp else 88.dp)
                 .fillMaxHeight()
-                .background(TradigooBackground)
-                .padding(horizontal = 6.dp)
+                .background(TradigooSurfaceSubtle)
+                .padding(horizontal = TradigooSpacing.xs)
         ) {
             BasicTextField(
                 value = draftText,
                 onValueChange = { incoming ->
-                    val digitsOnly = incoming.filter(Char::isDigit).take(7)
-                    draftText = digitsOnly
+                    draftText = incoming.filter(Char::isDigit).take(7)
                 },
                 enabled = enabled,
                 singleLine = true,
-                textStyle = TextStyle(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TradigooTextPrimary,
-                    textAlign = TextAlign.Center
+                textStyle = TradigooTextStyles.numericInput.copy(
+                    textAlign = TextAlign.Center,
+                    fontSize = if (compact) 12.sp else 13.sp
                 ),
                 cursorBrush = SolidColor(TradigooNavy),
                 keyboardOptions = KeyboardOptions(
@@ -124,36 +129,37 @@ fun TradigooQuantitySelector(
             )
         }
 
-        VerticalDivider(color = TradigooCardBorder, modifier = Modifier.fillMaxHeight())
+        VerticalDivider(color = TradigooDivider, modifier = Modifier.fillMaxHeight())
 
-        TextButton(
-            enabled = enabled && quantity < safeMax,
-            onClick = {
-                val next = clamp(quantity + 1)
-                draftText = next.toString()
-                onQuantityChange(next)
-            },
-            contentPadding = PaddingValues(0.dp),
+        val canIncrement = enabled && quantity < safeMax
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .width(38.dp)
+                .width(btnWidth)
                 .fillMaxHeight()
+                .clickable(enabled = canIncrement) {
+                    val next = clamp(quantity + 1)
+                    draftText = next.toString()
+                    onQuantityChange(next)
+                }
         ) {
             Text(
                 text = "+",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (enabled && quantity < safeMax) TradigooTextPrimary else TradigooTextTertiary
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 15.sp else 17.sp
+                ),
+                color = if (canIncrement) TradigooNavy else TradigooTextDisabled
             )
         }
 
         if (!unit.isNullOrBlank()) {
-            VerticalDivider(color = TradigooCardBorder, modifier = Modifier.fillMaxHeight())
+            VerticalDivider(color = TradigooDivider, modifier = Modifier.fillMaxHeight())
             Text(
                 text = unit,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelSmall,
                 color = TradigooTextSecondary,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                modifier = Modifier.padding(horizontal = TradigooSpacing.sm)
             )
         }
     }

@@ -9,8 +9,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +30,7 @@ import com.tradigoo.app.ui.theme.*
 @Composable
 fun TradigooTopBar(
     title: String? = null,
+    subtitle: String? = null,
     canNavigateBack: Boolean = false,
     onNavigateBack: () -> Unit = {},
     userRole: UserRole? = null,
@@ -39,7 +40,8 @@ fun TradigooTopBar(
     onNotificationsClick: (() -> Unit)? = null,
     userInitials: String = "T",
     onProfileClick: (() -> Unit)? = null,
-    applyStatusBarInsets: Boolean = true
+    applyStatusBarInsets: Boolean = true,
+    showBottomDivider: Boolean = true
 ) {
     Surface(
         color = TradigooSurface,
@@ -50,12 +52,11 @@ fun TradigooTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (applyStatusBarInsets) Modifier.statusBarsPadding() else Modifier)
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .heightIn(min = TradigooControlHeight.topBar)
+                    .padding(horizontal = TradigooSpacing.md, vertical = TradigooSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Left side: Back / Brand Logo + Role Badge
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
@@ -63,68 +64,94 @@ fun TradigooTopBar(
                     if (canNavigateBack) {
                         IconButton(
                             onClick = onNavigateBack,
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = TradigooTextPrimary
+                                tint = TradigooTextPrimary,
+                                modifier = Modifier.size(TradigooIconSize.lg)
                             )
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(TradigooSpacing.xs))
                     }
 
                     if (title != null) {
-                        Text(
-                            text = title,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooTextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_tradigoo),
-                            contentDescription = "Tradigoo",
-                            modifier = Modifier
-                                .height(26.dp)
-                                .widthIn(min = 84.dp, max = 108.dp),
-                            contentScale = ContentScale.Fit
-                        )
-
-                        if (userRole != null) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            val isWholesaler = userRole == UserRole.WHOLESALER
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isWholesaler) TradigooEmeraldBg else TradigooGoldBg)
-                                    .border(
-                                        1.dp,
-                                        if (isWholesaler) TradigooEmerald.copy(alpha = 0.3f) else TradigooGold.copy(alpha = 0.4f),
-                                        RoundedCornerShape(6.dp)
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TradigooTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!subtitle.isNullOrBlank()) {
                                 Text(
-                                    text = userRole.displayName.uppercase(),
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isWholesaler) TradigooEmeraldDark else TradigooNavy,
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TradigooTextSecondary,
                                     maxLines = 1,
-                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    } else {
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.logo_tradigoo),
+                                    contentDescription = "Tradigoo",
+                                    modifier = Modifier
+                                        .height(23.dp)
+                                        .widthIn(min = 76.dp, max = 98.dp),
+                                    contentScale = ContentScale.Fit
+                                )
+
+                                if (userRole != null) {
+                                    Spacer(modifier = Modifier.width(TradigooSpacing.sm))
+                                    val isWholesaler = userRole == UserRole.WHOLESALER
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(TradigooRadius.xs))
+                                            .background(if (isWholesaler) TradigooEmeraldBg else TradigooGoldBg)
+                                            .border(
+                                                TradigooBorder.hairline,
+                                                if (isWholesaler) TradigooEmeraldBorder else TradigooGoldBorder,
+                                                RoundedCornerShape(TradigooRadius.xs)
+                                            )
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = userRole.displayName.uppercase(),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.sp,
+                                                letterSpacing = 0.5.sp
+                                            ),
+                                            color = if (isWholesaler) TradigooEmeraldDark else TradigooGoldDark,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (!subtitle.isNullOrBlank()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TradigooTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 1.dp)
                                 )
                             }
                         }
                     }
                 }
 
-                // Right actions: Notifications + Cart + Profile Avatar
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     if (onNotificationsClick != null) {
                         BadgedBox(
@@ -136,7 +163,8 @@ fun TradigooTopBar(
                                     ) {
                                         Text(
                                             text = if (unreadNotificationCount > 99) "99+" else unreadNotificationCount.toString(),
-                                            fontSize = 10.sp
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                            color = Color.White
                                         )
                                     }
                                 }
@@ -144,13 +172,13 @@ fun TradigooTopBar(
                         ) {
                             IconButton(
                                 onClick = onNotificationsClick,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Notifications,
+                                    imageVector = Icons.Outlined.Notifications,
                                     contentDescription = "Notifications",
                                     tint = TradigooNavy,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(TradigooIconSize.lg)
                                 )
                             }
                         }
@@ -165,7 +193,8 @@ fun TradigooTopBar(
                                     ) {
                                         Text(
                                             text = if (cartCount > 99) "99+" else cartCount.toString(),
-                                            fontSize = 10.sp
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                            color = Color.White
                                         )
                                     }
                                 }
@@ -173,40 +202,45 @@ fun TradigooTopBar(
                         ) {
                             IconButton(
                                 onClick = onCartClick,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(36.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.ShoppingCart,
+                                    imageVector = Icons.Outlined.ShoppingCart,
                                     contentDescription = "Cart",
                                     tint = TradigooNavy,
-                                    modifier = Modifier.size(21.dp)
+                                    modifier = Modifier.size(TradigooIconSize.lg)
                                 )
                             }
                         }
                     }
 
                     if (onProfileClick != null) {
+                        Spacer(modifier = Modifier.width(TradigooSpacing.xs))
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
                                 .background(TradigooNavy)
-                                .border(1.5.dp, TradigooGold, CircleShape)
+                                .border(TradigooBorder.standard, TradigooGold, CircleShape)
                                 .clickable { onProfileClick() },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = userInitials.trim().take(2).ifBlank { "T" }.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                ),
                                 color = TradigooGoldLight,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
                                 maxLines = 1
                             )
                         }
                     }
                 }
             }
-            HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
+            if (showBottomDivider) {
+                HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+            }
         }
     }
 }

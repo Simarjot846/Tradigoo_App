@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,9 +14,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.R
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.data.repository.AuthRepository
@@ -39,7 +38,7 @@ fun SplashScreen(
     var startAnimation by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
-        targetValue = if (startAnimation) 1.0f else 0.9f,
+        targetValue = if (startAnimation) 1.0f else 0.94f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -49,13 +48,13 @@ fun SplashScreen(
 
     val alpha by animateFloatAsState(
         targetValue = if (startAnimation) 1.0f else 0.0f,
-        animationSpec = tween(durationMillis = 600),
+        animationSpec = tween(durationMillis = 500),
         label = "logo_alpha"
     )
 
     LaunchedEffect(key1 = true) {
         startAnimation = true
-        delay(1200)
+        delay(1100)
 
         if (sessionManager.isLoggedIn()) {
             val verifiedRole = when (val profileResult = authRepository.refreshProfile()) {
@@ -94,34 +93,32 @@ fun SplashScreen(
             modifier = Modifier
                 .scale(scale)
                 .alpha(alpha)
-                .padding(32.dp)
+                .padding(TradigooSpacing.xxxl)
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_tradigoo_app_icon),
                 contentDescription = "Tradigoo",
-                modifier = Modifier.size(92.dp),
+                modifier = Modifier.size(84.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
             Image(
                 painter = painterResource(id = R.drawable.logo_tradigoo),
                 contentDescription = "Tradigoo",
                 modifier = Modifier
-                    .width(180.dp)
-                    .height(42.dp),
+                    .width(168.dp)
+                    .height(40.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.sm))
 
             Text(
                 text = "Smarter Sourcing. Safer Transactions.",
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = TradigooTextSecondary,
-                letterSpacing = 0.2.sp
+                style = MaterialTheme.typography.bodyMedium,
+                color = TradigooTextSecondary
             )
         }
 
@@ -129,14 +126,13 @@ fun SplashScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp)
+                .padding(bottom = TradigooSpacing.xl)
                 .alpha(alpha)
         ) {
             Text(
                 text = "Escrow-Protected B2B Wholesale Platform",
-                fontSize = 12.sp,
-                color = TradigooNavy.copy(alpha = 0.7f),
-                fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.labelSmall,
+                color = TradigooNavy.copy(alpha = 0.65f)
             )
         }
     }

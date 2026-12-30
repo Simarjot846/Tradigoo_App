@@ -4,15 +4,21 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,11 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.domain.model.Order
-import com.tradigoo.app.ui.components.StatusBadge
-import com.tradigoo.app.ui.components.formatInr
-import com.tradigoo.app.ui.components.formatIsoDate
+import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -41,6 +44,7 @@ fun RetailerOrdersScreen(
     onConfirmQuality: (String) -> Unit,
     onRaiseDispute: (String, String, Uri?) -> Unit
 ) {
+    var selectedFilter by remember { mutableStateOf("All") }
     var otpTargetOrder by remember { mutableStateOf<Order?>(null) }
     var otpInput by remember { mutableStateOf("") }
 
@@ -54,298 +58,327 @@ fun RetailerOrdersScreen(
         selectedEvidenceUri = uri
     }
 
+    val filterTabs = listOf("All", "Active", "Inspection", "Completed", "Disputed")
+    val filteredOrders = remember(orders, selectedFilter) {
+        when (selectedFilter) {
+            "Active" -> orders.filter {
+                it.normalizedStatus() in setOf("payment_pending", "payment_in_escrow", "shipped", "courier_verified", "delivered")
+            }
+            "Inspection" -> orders.filter { it.normalizedStatus() == "inspection" }
+            "Completed" -> orders.filter { it.normalizedStatus() == "completed" }
+            "Disputed" -> orders.filter { it.normalizedStatus() == "disputed" }
+            else -> orders
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(TradigooBackground)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Slim Header + Filter Chips
+        Surface(
+            color = TradigooSurface,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "My Wholesale Orders",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TradigooTextPrimary
-                )
-                Text(
-                    text = "${orders.size} active escrow & past shipments",
-                    fontSize = 13.sp,
-                    color = TradigooTextSecondary
-                )
-            }
-            IconButton(onClick = onRefresh) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh orders", tint = TradigooNavy)
-            }
-        }
-
-        if (isLoading && orders.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = TradigooNavy)
-            }
-        } else if (orders.isEmpty()) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(top = TradigooSpacing.md, bottom = TradigooSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Default.ReceiptLong,
-                        contentDescription = null,
-                        tint = TradigooTextTertiary,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "No orders placed yet",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TradigooTextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Explore wholesale products directly from verified suppliers.",
-                        fontSize = 13.sp,
-                        color = TradigooTextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = onExploreMarketplace,
-                        colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
-                    ) {
-                        Text("Browse Marketplace")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = TradigooSpacing.screenHorizontal),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "My Orders",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = TradigooTextPrimary
+                        )
+                        Text(
+                            text = "${orders.size} wholesale shipment${if (orders.size == 1) "" else "s"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TradigooTextSecondary
+                        )
+                    }
+                    IconButton(onClick = onRefresh, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Refresh orders",
+                            tint = TradigooNavy,
+                            modifier = Modifier.size(TradigooIconSize.lg)
+                        )
+                    }
+                }
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = TradigooSpacing.screenHorizontal),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(filterTabs) { tab ->
+                        val isSelected = selectedFilter == tab
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(TradigooRadius.pill))
+                                .background(if (isSelected) TradigooNavy else TradigooSurfaceSubtle)
+                                .border(
+                                    TradigooBorder.hairline,
+                                    if (isSelected) TradigooNavy else TradigooCardBorder,
+                                    RoundedCornerShape(TradigooRadius.pill)
+                                )
+                                .clickable { selectedFilter = tab }
+                                .padding(horizontal = TradigooSpacing.md, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = tab,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (isSelected) Color.White else TradigooTextSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
+            HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+        }
+
+        if (isLoading && orders.isEmpty()) {
+            ProductListSkeleton(
+                count = 4,
+                modifier = Modifier.padding(TradigooSpacing.screenHorizontal)
+            )
+        } else if (filteredOrders.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                TradigooEmptyState(
+                    icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                    title = if (orders.isEmpty()) "No orders placed yet" else "No orders in \"$selectedFilter\"",
+                    message = if (orders.isEmpty()) {
+                        "Explore wholesale products directly from verified suppliers."
+                    } else {
+                        "Switch filters to see your other orders."
+                    },
+                    actionLabel = if (orders.isEmpty()) "Browse Marketplace" else "Show All",
+                    onActionClick = {
+                        if (orders.isEmpty()) onExploreMarketplace() else selectedFilter = "All"
+                    }
+                )
+            }
         } else {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 92.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize()
+                contentPadding = PaddingValues(
+                    start = TradigooSpacing.screenHorizontal,
+                    end = TradigooSpacing.screenHorizontal,
+                    top = TradigooSpacing.md,
+                    bottom = 84.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(TradigooSpacing.listGap),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
             ) {
-                items(orders, key = { it.id }) { order ->
+                items(filteredOrders, key = { it.id }) { order ->
                     val status = order.normalizedStatus()
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, TradigooCardBorder)
+                    TradigooCard(
+                        cornerRadius = TradigooRadius.lg,
+                        contentPadding = PaddingValues(TradigooSpacing.cardPadding)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "#${order.id.take(8).uppercase()}",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TradigooTextSecondary
-                                    )
-                                    Text(
-                                        text = formatIsoDate(order.createdAt),
-                                        fontSize = 11.5.sp,
-                                        color = TradigooTextTertiary
-                                    )
-                                }
-
-                                StatusBadge(status = order.status)
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
+                        // Top Meta Row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = order.productName,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooTextPrimary
+                                text = "#${order.id.take(8).uppercase()} · ${formatShortDate(order.createdAt)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TradigooTextSecondary
                             )
+                            StatusBadge(status = order.status)
+                        }
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(TradigooSpacing.sm))
 
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Product Thumbnail + Core Info
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TradigooProductImage(
+                                imageUrl = order.imageUrl,
+                                contentDescription = order.productName,
+                                cornerRadius = TradigooRadius.md,
+                                placeholderIconSize = 20.dp,
+                                modifier = Modifier.size(56.dp)
+                            )
+                            Spacer(modifier = Modifier.width(TradigooSpacing.md))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Supplier: ${order.sellerBusinessName ?: "Supplier"}",
-                                    fontSize = 13.sp,
-                                    color = TradigooTextSecondary
+                                    text = order.productName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = TradigooTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                if (order.sellerGstVerified) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Icon(
-                                        imageVector = Icons.Default.VerifiedUser,
-                                        contentDescription = "GST Verified",
-                                        tint = TradigooEmerald,
-                                        modifier = Modifier.size(14.dp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = order.sellerBusinessName ?: "Supplier",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TradigooTextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (order.sellerGstVerified) {
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Icon(
+                                            imageVector = Icons.Default.VerifiedUser,
+                                            contentDescription = "GST Verified",
+                                            tint = TradigooEmerald,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "${order.quantity} ${order.unit} × ${formatInr(order.unitPrice)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TradigooTextTertiary
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(TradigooSpacing.sm))
+                            Text(
+                                text = formatInr(order.totalAmount),
+                                style = TradigooTextStyles.priceCompact,
+                                color = TradigooNavy,
+                                maxLines = 1
+                            )
+                        }
+
+                        // Compact Escrow Lifecycle Stepper
+                        if (status !in setOf("disputed", "cancelled", "refunded")) {
+                            Spacer(modifier = Modifier.height(TradigooSpacing.md))
+                            TradigooOrderStepper(normalizedStatus = status)
+                        }
+
+                        Spacer(modifier = Modifier.height(TradigooSpacing.sm))
+
+                        when (status) {
+                            "payment_in_escrow", "payment_pending" -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooNavyBg,
+                                    fg = TradigooNavy,
+                                    text = buildString {
+                                        append("Held in escrow awaiting dispatch.")
+                                        if (!order.otp.isNullOrBlank()) append(" Delivery OTP: ${order.otp}")
+                                    }
+                                )
+                            }
+                            "shipped", "courier_verified", "delivered" -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooGoldBg,
+                                    fg = TradigooNavy,
+                                    text = buildString {
+                                        append("Verify 6-digit delivery OTP to start 24h inspection.")
+                                        if (!order.otp.isNullOrBlank()) append(" OTP: ${order.otp}")
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(TradigooSpacing.sm))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
+                                ) {
+                                    TradigooCompactButton(
+                                        text = "Verify OTP",
+                                        enabled = !isActionLoading,
+                                        onClick = {
+                                            otpInput = order.otp ?: ""
+                                            otpTargetOrder = order
+                                        },
+                                        modifier = Modifier.weight(1f).height(TradigooControlHeight.inlineButton)
+                                    )
+                                    TradigooCompactButton(
+                                        text = "Dispute",
+                                        outlined = true,
+                                        contentColor = StatusError,
+                                        enabled = !isActionLoading,
+                                        onClick = {
+                                            disputeReason = ""
+                                            selectedEvidenceUri = null
+                                            disputeTargetOrder = order
+                                        },
+                                        modifier = Modifier.height(TradigooControlHeight.inlineButton)
                                     )
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.6f))
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column {
-                                    Text(
-                                        text = "Quantity: ${order.quantity} ${order.unit}",
-                                        fontSize = 12.sp,
-                                        color = TradigooTextSecondary
+                            "inspection" -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooAmberBg,
+                                    fg = TradigooAmber,
+                                    text = buildString {
+                                        append("OTP verified — inspect goods before confirming.")
+                                        if (!order.inspectionDeadline.isNullOrBlank()) {
+                                            append(" Ends: ${formatIsoDate(order.inspectionDeadline)}")
+                                        }
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(TradigooSpacing.sm))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
+                                ) {
+                                    TradigooCompactButton(
+                                        text = "Confirm Quality",
+                                        containerColor = TradigooEmerald,
+                                        enabled = !isActionLoading,
+                                        onClick = { onConfirmQuality(order.id) },
+                                        modifier = Modifier.weight(1f).height(TradigooControlHeight.inlineButton)
                                     )
-                                    Text(
-                                        text = "${formatInr(order.unitPrice)}/${order.unit}",
-                                        fontSize = 12.sp,
-                                        color = TradigooTextSecondary
-                                    )
-                                }
-
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = "Total Settlement",
-                                        fontSize = 11.sp,
-                                        color = TradigooTextSecondary
-                                    )
-                                    Text(
-                                        text = formatInr(order.totalAmount),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = TradigooNavy
+                                    TradigooCompactButton(
+                                        text = "Dispute",
+                                        outlined = true,
+                                        contentColor = StatusError,
+                                        enabled = !isActionLoading,
+                                        onClick = {
+                                            disputeReason = ""
+                                            selectedEvidenceUri = null
+                                            disputeTargetOrder = order
+                                        },
+                                        modifier = Modifier.height(TradigooControlHeight.inlineButton)
                                     )
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            when (status) {
-                                "payment_in_escrow", "payment_pending" -> {
-                                    OrderNoticeBox(
-                                        bg = TradigooNavyBg,
-                                        textColor = TradigooNavy,
-                                        text = buildString {
-                                            append("Funds held in Tradigoo Escrow awaiting dispatch.")
-                                            if (!order.otp.isNullOrBlank()) {
-                                                append(" Delivery OTP: ${order.otp}")
-                                            }
-                                        }
-                                    )
-                                }
-                                "shipped", "courier_verified", "delivered" -> {
-                                    OrderNoticeBox(
-                                        bg = TradigooGoldBg,
-                                        textColor = TradigooNavy,
-                                        text = buildString {
-                                            append("Shipment in transit / arrived. Verify 6-digit OTP to start 24h inspection.")
-                                            if (!order.otp.isNullOrBlank()) {
-                                                append(" Your OTP: ${order.otp}")
-                                            }
-                                        }
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Button(
-                                            enabled = !isActionLoading,
-                                            onClick = {
-                                                otpInput = order.otp ?: ""
-                                                otpTargetOrder = order
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
-                                        ) {
-                                            Text("Verify OTP", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        OutlinedButton(
-                                            enabled = !isActionLoading,
-                                            onClick = {
-                                                disputeReason = ""
-                                                selectedEvidenceUri = null
-                                                disputeTargetOrder = order
-                                            },
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                            shape = RoundedCornerShape(10.dp)
-                                        ) {
-                                            Text("Dispute", fontSize = 12.sp, color = StatusError, maxLines = 1, softWrap = false)
-                                        }
-                                    }
-                                }
-                                "inspection" -> {
-                                    OrderNoticeBox(
-                                        bg = TradigooAmberBg,
-                                        textColor = TradigooAmber,
-                                        text = buildString {
-                                            append("OTP verified — inspect goods carefully before confirming.")
-                                            if (!order.inspectionDeadline.isNullOrBlank()) {
-                                                append(" Window ends: ${formatIsoDate(order.inspectionDeadline)}")
-                                            }
-                                        }
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Button(
-                                            enabled = !isActionLoading,
-                                            onClick = { onConfirmQuality(order.id) },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(10.dp),
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = TradigooEmerald)
-                                        ) {
-                                            Text("Confirm Quality", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        OutlinedButton(
-                                            enabled = !isActionLoading,
-                                            onClick = {
-                                                disputeReason = ""
-                                                selectedEvidenceUri = null
-                                                disputeTargetOrder = order
-                                            },
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                            shape = RoundedCornerShape(10.dp)
-                                        ) {
-                                            Text("Dispute", fontSize = 12.sp, color = StatusError, maxLines = 1, softWrap = false)
-                                        }
-                                    }
-                                }
-                                "disputed" -> {
-                                    OrderNoticeBox(
-                                        bg = StatusErrorBg,
-                                        textColor = StatusError,
-                                        text = "Dispute under Operations Review" +
-                                            (order.disputeReason?.let { ": $it" } ?: ".")
-                                    )
-                                }
-                                "completed" -> {
-                                    OrderNoticeBox(
-                                        bg = TradigooEmeraldBg,
-                                        textColor = TradigooEmeraldDark,
-                                        text = "Quality confirmed and order completed. Settlement status is tracked by Tradigoo Escrow."
-                                    )
-                                }
-                                else -> {
-                                    OrderNoticeBox(
-                                        bg = TradigooSurfaceElevated,
-                                        textColor = TradigooTextSecondary,
-                                        text = "Order status: ${order.status}"
-                                    )
-                                }
+                            "disputed" -> {
+                                OrderNoticeStrip(
+                                    bg = StatusErrorBg,
+                                    fg = StatusError,
+                                    text = "Dispute under review" + (order.disputeReason?.let { ": $it" } ?: ".")
+                                )
+                            }
+                            "completed" -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooEmeraldBg,
+                                    fg = TradigooEmeraldDark,
+                                    text = "Quality confirmed and order completed."
+                                )
+                            }
+                            else -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooSurfaceElevated,
+                                    fg = TradigooTextSecondary,
+                                    text = "Status: ${order.status.replace("_", " ").replaceFirstChar { it.uppercase() }}"
+                                )
                             }
                         }
                     }
@@ -359,20 +392,23 @@ fun RetailerOrdersScreen(
         val target = otpTargetOrder!!
         AlertDialog(
             onDismissRequest = { otpTargetOrder = null },
-            title = { Text("Verify Delivery OTP", fontWeight = FontWeight.Bold) },
+            containerColor = TradigooSurface,
+            title = {
+                Text("Verify Delivery OTP", style = MaterialTheme.typography.titleLarge)
+            },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        text = "Enter the 6-digit delivery OTP for ${target.productName} to begin your 24-hour inspection window.",
-                        fontSize = 13.sp,
-                        color = TradigooTextSecondary
+                        text = "Enter the 6-digit OTP for ${target.productName} to begin your 24-hour inspection window.",
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(TradigooSpacing.md))
                     OutlinedTextField(
                         value = otpInput,
                         onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) otpInput = it },
                         label = { Text("6-Digit OTP") },
                         singleLine = true,
+                        shape = RoundedCornerShape(TradigooRadius.lg),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -385,9 +421,10 @@ fun RetailerOrdersScreen(
                         onVerifyOtp(target.id, otpInput)
                         otpTargetOrder = null
                     },
+                    shape = RoundedCornerShape(TradigooRadius.sm),
                     colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
                 ) {
-                    Text("Verify OTP")
+                    Text("Verify OTP", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 }
             },
             dismissButton = {
@@ -401,33 +438,36 @@ fun RetailerOrdersScreen(
         val target = disputeTargetOrder!!
         AlertDialog(
             onDismissRequest = { disputeTargetOrder = null },
-            title = { Text("Raise Escrow Dispute", fontWeight = FontWeight.Bold, color = StatusError) },
+            containerColor = TradigooSurface,
+            title = {
+                Text("Raise Escrow Dispute", style = MaterialTheme.typography.titleLarge, color = StatusError)
+            },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        text = "Describe the quality or quantity issue for ${target.productName}. Escrow stays frozen until Tradigoo Operations resolves your claim.",
-                        fontSize = 12.5.sp,
-                        color = TradigooTextSecondary
+                        text = "Describe the quality or quantity issue for ${target.productName}. Escrow stays frozen until Operations resolves your claim.",
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(TradigooSpacing.md))
                     OutlinedTextField(
                         value = disputeReason,
                         onValueChange = { disputeReason = it },
-                        label = { Text("Issue Details (min 10 chars)") },
+                        label = { Text("Issue details (min 10 chars)") },
+                        shape = RoundedCornerShape(TradigooRadius.lg),
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(TradigooSpacing.md))
                     OutlinedButton(
                         onClick = { evidencePicker.launch("image/*") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(TradigooRadius.sm)
                     ) {
                         Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (selectedEvidenceUri != null) "Photo Attached ✓" else "Attach Photo Evidence (Optional)",
-                            fontSize = 12.5.sp
+                            text = if (selectedEvidenceUri != null) "Photo attached" else "Attach photo evidence (optional)",
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
@@ -439,9 +479,10 @@ fun RetailerOrdersScreen(
                         onRaiseDispute(target.id, disputeReason, selectedEvidenceUri)
                         disputeTargetOrder = null
                     },
+                    shape = RoundedCornerShape(TradigooRadius.sm),
                     colors = ButtonDefaults.buttonColors(containerColor = StatusError)
                 ) {
-                    Text("Submit Dispute", color = Color.White)
+                    Text("Submit Dispute", style = MaterialTheme.typography.labelLarge, color = Color.White)
                 }
             },
             dismissButton = {
@@ -452,24 +493,22 @@ fun RetailerOrdersScreen(
 }
 
 @Composable
-private fun OrderNoticeBox(
+private fun OrderNoticeStrip(
     bg: Color,
-    textColor: Color,
+    fg: Color,
     text: String
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(TradigooRadius.sm))
             .background(bg)
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = TradigooSpacing.sm, vertical = 6.dp)
     ) {
         Text(
             text = text,
-            fontSize = 12.sp,
-            color = textColor,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Medium
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            color = fg
         )
     }
 }

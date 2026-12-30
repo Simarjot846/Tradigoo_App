@@ -1,10 +1,21 @@
 package com.tradigoo.app.ui.screens.wholesaler
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -12,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
@@ -34,6 +44,13 @@ fun WholesalerMainScreen(
     var showNotifications by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    BackHandler(enabled = showNotifications || selectedTab != WholesalerTab.Home) {
+        when {
+            showNotifications -> showNotifications = false
+            selectedTab != WholesalerTab.Home -> selectedTab = WholesalerTab.Home
+        }
+    }
+
     LaunchedEffect(uiState.error, uiState.actionMessage) {
         val message = uiState.error ?: uiState.actionMessage
         if (!message.isNullOrBlank()) {
@@ -42,140 +59,239 @@ fun WholesalerMainScreen(
         }
     }
 
+    val businessSubtitle = remember(uiState.user?.businessName, uiState.user?.location) {
+        val biz = uiState.user?.businessName?.takeIf { it.isNotBlank() }
+        val loc = uiState.user?.location?.takeIf { it.isNotBlank() }
+        when {
+            biz != null && loc != null -> "$biz · $loc"
+            biz != null -> biz
+            loc != null -> loc
+            else -> null
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            Column {
-                if (isPreview) {
-                    Surface(
-                        color = TradigooGoldBg,
-                        border = BorderStroke(1.dp, TradigooGold.copy(alpha = 0.45f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+            if (!showNotifications) {
+                Column {
+                    if (isPreview) {
+                        Surface(
+                            color = TradigooGoldBg,
+                            border = BorderStroke(TradigooBorder.hairline, TradigooGoldBorder),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "ADMIN PREVIEW MODE (FOUNDER)",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooNavy,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (onExitPreview != null) {
-                                TextButton(onClick = onExitPreview) {
-                                    Text(
-                                        text = "Exit Preview",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TradigooNavy
-                                    )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .statusBarsPadding()
+                                    .padding(horizontal = TradigooSpacing.lg, vertical = TradigooSpacing.xs),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ADMIN PREVIEW (FOUNDER)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TradigooNavy,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (onExitPreview != null) {
+                                    TextButton(
+                                        onClick = onExitPreview,
+                                        contentPadding = PaddingValues(horizontal = TradigooSpacing.sm, vertical = 0.dp)
+                                    ) {
+                                        Text(
+                                            text = "Exit",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TradigooNavy
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                TradigooTopBar(
-                    userRole = UserRole.WHOLESALER,
-                    unreadNotificationCount = uiState.unreadNotificationCount,
-                    onNotificationsClick = {
-                        viewModel.loadNotifications()
-                        showNotifications = true
-                    },
-                    userInitials = uiState.user?.name ?: "WP",
-                    onProfileClick = { selectedTab = WholesalerTab.Profile },
-                    applyStatusBarInsets = !isPreview
-                )
+                    TradigooTopBar(
+                        subtitle = if (selectedTab == WholesalerTab.Home) businessSubtitle else null,
+                        userRole = UserRole.WHOLESALER,
+                        unreadNotificationCount = uiState.unreadNotificationCount,
+                        onNotificationsClick = {
+                            viewModel.loadNotifications()
+                            showNotifications = true
+                        },
+                        userInitials = uiState.user?.name ?: "WP",
+                        onProfileClick = { selectedTab = WholesalerTab.Profile },
+                        applyStatusBarInsets = !isPreview
+                    )
+                }
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAiAssistant = true },
-                containerColor = TradigooNavy,
-                contentColor = TradigooGoldLight,
-                shape = CircleShape,
-                modifier = Modifier.size(50.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = "Tradigoo Trade Assistant",
-                    modifier = Modifier.size(22.dp)
-                )
+            if (!showNotifications && selectedTab != WholesalerTab.AddProduct) {
+                FloatingActionButton(
+                    onClick = { showAiAssistant = true },
+                    containerColor = TradigooNavy,
+                    contentColor = TradigooGoldLight,
+                    shape = CircleShape,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = TradigooElevation.floating,
+                        pressedElevation = TradigooElevation.raised
+                    ),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = "Tradigoo Trade Assistant",
+                        modifier = Modifier.size(TradigooIconSize.lg)
+                    )
+                }
             }
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
-                NavigationBar(
-                    containerColor = TradigooSurface,
-                    tonalElevation = 0.dp,
-                    windowInsets = NavigationBarDefaults.windowInsets
-                ) {
-                    val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = TradigooNavy,
-                        selectedTextColor = TradigooNavy,
-                        indicatorColor = TradigooGoldBg,
-                        unselectedIconColor = TradigooTextTertiary,
-                        unselectedTextColor = TradigooTextTertiary
-                    )
+            if (!showNotifications) {
+                Column {
+                    HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+                    NavigationBar(
+                        containerColor = TradigooSurface,
+                        tonalElevation = TradigooElevation.none,
+                        windowInsets = NavigationBarDefaults.windowInsets,
+                        modifier = Modifier.heightIn(min = TradigooControlHeight.bottomBar)
+                    ) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = TradigooNavy,
+                            selectedTextColor = TradigooNavy,
+                            indicatorColor = TradigooGoldBg,
+                            unselectedIconColor = TradigooTextTertiary,
+                            unselectedTextColor = TradigooTextTertiary
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == WholesalerTab.Home,
-                        onClick = { selectedTab = WholesalerTab.Home },
-                        icon = { Icon(Icons.Default.Dashboard, contentDescription = "Home") },
-                        label = {
-                            Text("Home", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isHome = selectedTab == WholesalerTab.Home
+                        NavigationBarItem(
+                            selected = isHome,
+                            onClick = { selectedTab = WholesalerTab.Home },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isHome) Icons.Filled.Dashboard else Icons.Outlined.Dashboard,
+                                    contentDescription = "Home",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Home",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isHome) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == WholesalerTab.Inventory,
-                        onClick = { selectedTab = WholesalerTab.Inventory },
-                        icon = { Icon(Icons.Default.Inventory2, contentDescription = "Inventory") },
-                        label = {
-                            Text("Inventory", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isInventory = selectedTab == WholesalerTab.Inventory
+                        NavigationBarItem(
+                            selected = isInventory,
+                            onClick = { selectedTab = WholesalerTab.Inventory },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isInventory) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2,
+                                    contentDescription = "Inventory",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Inventory",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isInventory) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == WholesalerTab.AddProduct,
-                        onClick = { selectedTab = WholesalerTab.AddProduct },
-                        icon = { Icon(Icons.Default.AddCircle, contentDescription = "Add SKU") },
-                        label = {
-                            Text("Add SKU", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isAdd = selectedTab == WholesalerTab.AddProduct
+                        NavigationBarItem(
+                            selected = isAdd,
+                            onClick = { selectedTab = WholesalerTab.AddProduct },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isAdd) Icons.Filled.AddCircle else Icons.Outlined.AddCircleOutline,
+                                    contentDescription = "Add SKU",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Add SKU",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isAdd) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == WholesalerTab.Orders,
-                        onClick = { selectedTab = WholesalerTab.Orders },
-                        icon = { Icon(Icons.Default.LocalShipping, contentDescription = "Orders") },
-                        label = {
-                            Text("Orders", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isOrders = selectedTab == WholesalerTab.Orders
+                        NavigationBarItem(
+                            selected = isOrders,
+                            onClick = { selectedTab = WholesalerTab.Orders },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isOrders) Icons.Filled.LocalShipping else Icons.Outlined.LocalShipping,
+                                    contentDescription = "Orders",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Orders",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isOrders) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == WholesalerTab.Profile,
-                        onClick = { selectedTab = WholesalerTab.Profile },
-                        icon = { Icon(Icons.Default.Business, contentDescription = "Business") },
-                        label = {
-                            Text("Business", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isProfile = selectedTab == WholesalerTab.Profile
+                        NavigationBarItem(
+                            selected = isProfile,
+                            onClick = { selectedTab = WholesalerTab.Profile },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isProfile) Icons.Filled.Business else Icons.Outlined.Business,
+                                    contentDescription = "Business",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Business",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isProfile) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
+                    }
                 }
             }
         },

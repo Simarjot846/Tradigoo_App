@@ -11,27 +11,29 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tradigoo.app.R
 import com.tradigoo.app.data.auth.GoogleAuthEvent
 import com.tradigoo.app.data.auth.GoogleAuthHelper
 import com.tradigoo.app.domain.model.UserRole
-import com.tradigoo.app.ui.components.GoogleSignInButton
-import com.tradigoo.app.ui.components.TradigooGradientButton
-import com.tradigoo.app.ui.components.TradigooOutlineButton
+import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.screens.auth.AuthViewModel
 import com.tradigoo.app.ui.theme.*
 
@@ -49,7 +51,6 @@ fun WelcomeScreen(
     var isGoogleLoading by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
 
-    // Google Sign-In Activity Launcher for Play Services flow
     val googleLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -60,7 +61,6 @@ fun WelcomeScreen(
         }
     }
 
-    // Observe global Google Auth Events (from Play Services or OAuth deep links)
     LaunchedEffect(Unit) {
         GoogleAuthHelper.events.collect { event ->
             when (event) {
@@ -109,72 +109,69 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding(),
-                color = TradigooBackground,
-                tonalElevation = 2.dp,
-                shadowElevation = 0.dp
+                color = TradigooSurface,
+                shadowElevation = TradigooElevation.bar
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 8.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    TradigooGradientButton(
-                        text = "Get Started",
-                        onClick = onNavigateToRoleSelection
-                    )
-
-                    GoogleSignInButton(
-                        text = "Continue with Google",
-                        isLoading = isGoogleLoading,
-                        onClick = {
-                            localError = null
-                            isGoogleLoading = true
-                            val role = viewModel.getSelectedRole()
-                            val client = GoogleAuthHelper.getGoogleSignInClient(context)
-                            if (client != null) {
-                                googleLauncher.launch(client.signInIntent)
-                            } else {
-                                GoogleAuthHelper.launchGoogleSignIn(context, role)
-                            }
-                        }
-                    )
-
-                    Row(
+                Column {
+                    HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = TradigooSpacing.xl, vertical = TradigooSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = "Already have an account? ",
-                            fontSize = 14.sp,
-                            color = TradigooTextSecondary
+                        TradigooPrimaryButton(
+                            text = "Get Started",
+                            onClick = onNavigateToRoleSelection
                         )
-                        Text(
-                            text = "Sign In",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooGoldDark,
+
+                        GoogleSignInButton(
+                            text = "Continue with Google",
+                            isLoading = isGoogleLoading,
+                            onClick = {
+                                localError = null
+                                isGoogleLoading = true
+                                val role = viewModel.getSelectedRole()
+                                val client = GoogleAuthHelper.getGoogleSignInClient(context)
+                                if (client != null) {
+                                    googleLauncher.launch(client.signInIntent)
+                                } else {
+                                    GoogleAuthHelper.launchGoogleSignIn(context, role)
+                                }
+                            }
+                        )
+
+                        Row(
                             modifier = Modifier
-                                .clickable { onNavigateToLogin() }
-                                .padding(horizontal = 4.dp, vertical = 6.dp)
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Already have an account? ",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TradigooTextSecondary
+                            )
+                            Text(
+                                text = "Sign In",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = TradigooGoldDark,
+                                modifier = Modifier
+                                    .clickable { onNavigateToLogin() }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "By continuing, you agree to Tradigoo's Terms of Trade and Escrow Policy.",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal),
+                            color = TradigooTextTertiary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
-
-                    Text(
-                        text = "By continuing, you agree to Tradigoo's Terms of Trade and Escrow Policy.",
-                        fontSize = 11.sp,
-                        color = TradigooTextTertiary,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 15.sp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp)
-                    )
                 }
             }
         }
@@ -184,178 +181,148 @@ fun WelcomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = TradigooSpacing.xl, vertical = TradigooSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
 
             Image(
                 painter = painterResource(id = R.drawable.logo_tradigoo),
                 contentDescription = "Tradigoo",
                 modifier = Modifier
-                    .fillMaxWidth(0.68f)
-                    .height(48.dp)
-                    .padding(vertical = 2.dp),
+                    .fillMaxWidth(0.58f)
+                    .height(44.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(TradigooRadius.pill))
                     .background(TradigooGoldBg)
-                    .border(1.dp, TradigooGold.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .border(TradigooBorder.hairline, TradigooGoldBorder, RoundedCornerShape(TradigooRadius.pill))
+                    .padding(horizontal = TradigooSpacing.md, vertical = 5.dp)
             ) {
                 Text(
-                    text = "Direct Factory-to-Retail OS",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TradigooNavy
+                    text = "DIRECT FACTORY-TO-RETAIL B2B",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TradigooGoldDark
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
             Text(
-                text = "Welcome to Tradigoo",
+                text = "Smarter wholesale sourcing starts here.",
                 style = MaterialTheme.typography.displayMedium,
                 color = TradigooTextPrimary,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.sm))
 
             Text(
-                text = "Smarter sourcing starts here.",
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TradigooNavy,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Discover trusted suppliers, source products confidently and manage your business purchases with automated escrow protection.",
-                fontSize = 14.5.sp,
-                lineHeight = 22.sp,
+                text = "Discover verified wholesale suppliers, compare MOQs and transact confidently with escrow protection.",
+                style = MaterialTheme.typography.bodyLarge,
                 color = TradigooTextSecondary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = TradigooSpacing.sm)
             )
 
             if (localError != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(StatusErrorBg)
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        text = "⚠️ $localError",
-                        color = StatusError,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                Spacer(modifier = Modifier.height(TradigooSpacing.md))
+                TradigooInfoStrip(
+                    icon = Icons.Outlined.ErrorOutline,
+                    text = localError!!,
+                    containerColor = StatusErrorBg,
+                    borderColor = StatusErrorBorder,
+                    contentColor = StatusError,
+                    iconTint = StatusError
+                )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
 
-            // Verified Feature Card (Backed by genuine platform features)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .border(1.dp, TradigooCardBorder, RoundedCornerShape(22.dp)),
-                colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+            // Clean Platform Assurance Card (vector icons, zero emojis)
+            TradigooCard(
+                cornerRadius = TradigooRadius.xl,
+                contentPadding = PaddingValues(TradigooSpacing.cardPaddingLarge),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(TradigooEmeraldBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "🛡️", fontSize = 20.sp)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Escrow Protected Payments",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooTextPrimary
-                            )
-                            Text(
-                                text = "Funds held securely until inspection completes",
-                                fontSize = 12.sp,
-                                color = TradigooEmerald
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        QuickMetricBadge(label = "Secure Escrow", value = "Protected", modifier = Modifier.weight(1f))
-                        QuickMetricBadge(label = "Inspection", value = "QR & OTP", modifier = Modifier.weight(1f))
-                        QuickMetricBadge(label = "Direct Sourcing", value = "Zero Middlemen", modifier = Modifier.weight(1f))
-                    }
-                }
+                AssuranceRow(
+                    icon = Icons.Outlined.Shield,
+                    iconBg = TradigooEmeraldBg,
+                    iconTint = TradigooEmerald,
+                    title = "Escrow Protected Payments",
+                    subtitle = "Funds held securely until OTP & 24h inspection complete."
+                )
+                HorizontalDivider(
+                    color = TradigooDivider,
+                    modifier = Modifier.padding(vertical = TradigooSpacing.md)
+                )
+                AssuranceRow(
+                    icon = Icons.Outlined.QrCode2,
+                    iconBg = TradigooNavyBg,
+                    iconTint = TradigooNavy,
+                    title = "OTP Delivery Verification",
+                    subtitle = "Confirm received stock quality before payout release."
+                )
+                HorizontalDivider(
+                    color = TradigooDivider,
+                    modifier = Modifier.padding(vertical = TradigooSpacing.md)
+                )
+                AssuranceRow(
+                    icon = Icons.Outlined.VerifiedUser,
+                    iconBg = TradigooGoldBg,
+                    iconTint = TradigooGoldDark,
+                    title = "Verified Business Identity",
+                    subtitle = "Direct supplier profiles backed by real order history."
+                )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
         }
     }
 }
 
 @Composable
-private fun QuickMetricBadge(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun AssuranceRow(
+    icon: ImageVector,
+    iconBg: androidx.compose.ui.graphics.Color,
+    iconTint: androidx.compose.ui.graphics.Color,
+    title: String,
+    subtitle: String
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(TradigooBackground)
-            .border(1.dp, TradigooCardBorder, RoundedCornerShape(12.dp))
-            .padding(vertical = 10.dp, horizontal = 6.dp),
-        contentAlignment = Alignment.Center
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = value,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = TradigooTextPrimary,
-                textAlign = TextAlign.Center
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(TradigooRadius.md))
+                .background(iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(TradigooIconSize.lg)
             )
-            Spacer(modifier = Modifier.height(2.dp))
+        }
+        Spacer(modifier = Modifier.width(TradigooSpacing.md))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = label,
-                fontSize = 10.sp,
-                color = TradigooTextSecondary,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = TradigooTextPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = TradigooTextSecondary
             )
         }
     }

@@ -3,17 +3,14 @@ package com.tradigoo.app.ui.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -35,20 +32,20 @@ fun TradigooTextField(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelMedium,
             color = if (isError) StatusError else TradigooTextSecondary,
-            modifier = Modifier.padding(bottom = 6.dp)
+            modifier = Modifier.padding(bottom = TradigooSpacing.xs)
         )
 
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            textStyle = MaterialTheme.typography.bodyLarge,
             placeholder = {
                 Text(
                     text = placeholder,
-                    color = TradigooTextTertiary,
-                    fontSize = 14.sp
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TradigooTextTertiary
                 )
             },
             leadingIcon = leadingIcon?.let {
@@ -56,7 +53,8 @@ fun TradigooTextField(
                     Icon(
                         imageVector = it,
                         contentDescription = null,
-                        tint = if (isError) StatusError else TradigooTextSecondary
+                        tint = if (isError) StatusError else TradigooTextTertiary,
+                        modifier = Modifier.size(TradigooIconSize.md)
                     )
                 }
             },
@@ -66,7 +64,7 @@ fun TradigooTextField(
             isError = isError,
             singleLine = singleLine,
             maxLines = maxLines,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(TradigooRadius.lg),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = TradigooSurface,
                 unfocusedContainerColor = TradigooSurface,
@@ -74,7 +72,8 @@ fun TradigooTextField(
                 unfocusedBorderColor = TradigooCardBorder,
                 errorBorderColor = StatusError,
                 focusedTextColor = TradigooTextPrimary,
-                unfocusedTextColor = TradigooTextPrimary
+                unfocusedTextColor = TradigooTextPrimary,
+                cursorColor = TradigooNavy
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -82,9 +81,9 @@ fun TradigooTextField(
         if (isError && !errorMessage.isNullOrEmpty()) {
             Text(
                 text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
                 color = StatusError,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                modifier = Modifier.padding(start = TradigooSpacing.xs, top = TradigooSpacing.xs)
             )
         }
     }

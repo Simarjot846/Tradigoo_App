@@ -4,41 +4,34 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tradigoo.app.R
 import com.tradigoo.app.data.auth.GoogleAuthEvent
 import com.tradigoo.app.data.auth.GoogleAuthHelper
 import com.tradigoo.app.domain.model.UserRole
-import com.tradigoo.app.ui.components.GoogleSignInButton
-import com.tradigoo.app.ui.components.TradigooGradientButton
-import com.tradigoo.app.ui.components.TradigooTextField
-import com.tradigoo.app.ui.components.TradigooTopBar
+import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -125,58 +118,46 @@ fun LoginScreen(
                 .padding(paddingValues)
                 .imePadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = TradigooSpacing.xl, vertical = TradigooSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
-
             Image(
                 painter = painterResource(id = R.drawable.logo_tradigoo),
                 contentDescription = "Tradigoo",
                 modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(44.dp)
-                    .padding(vertical = 2.dp),
+                    .fillMaxWidth(0.48f)
+                    .height(38.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Text(
                 text = "Welcome back",
                 style = MaterialTheme.typography.displayMedium,
                 color = TradigooTextPrimary,
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 26.sp
+                modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
+            Spacer(modifier = Modifier.height(TradigooSpacing.xs))
             Text(
-                text = "Sign in to access your B2B transactions & orders.",
-                fontSize = 14.sp,
+                text = "Sign in to manage your B2B sourcing and orders.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = TradigooTextSecondary,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
 
             if (uiState.error != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(StatusErrorBg)
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = uiState.error!!,
-                        color = StatusError,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+                TradigooInfoStrip(
+                    icon = Icons.Outlined.ErrorOutline,
+                    text = uiState.error!!,
+                    containerColor = StatusErrorBg,
+                    borderColor = StatusErrorBorder,
+                    contentColor = StatusError,
+                    iconTint = StatusError
+                )
+                Spacer(modifier = Modifier.height(TradigooSpacing.md))
             }
 
             GoogleSignInButton(
@@ -195,23 +176,22 @@ fun LoginScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooCardBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooDivider)
                 Text(
                     text = "  or continue with email  ",
-                    fontSize = 12.sp,
-                    color = TradigooTextTertiary,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TradigooTextTertiary
                 )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooCardBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooDivider)
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             TradigooTextField(
                 value = email,
@@ -219,13 +199,13 @@ fun LoginScreen(
                     email = it
                     viewModel.clearError()
                 },
-                label = "EMAIL ADDRESS",
+                label = "Email Address",
                 placeholder = "name@business.com",
-                leadingIcon = Icons.Default.Email,
+                leadingIcon = Icons.Outlined.Email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
             TradigooTextField(
                 value = password,
@@ -233,49 +213,48 @@ fun LoginScreen(
                     password = it
                     viewModel.clearError()
                 },
-                label = "PASSWORD",
+                label = "Password",
                 placeholder = "Enter your password",
-                leadingIcon = Icons.Default.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                            imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                             contentDescription = if (passwordVisible) "Hide password" else "Show password",
-                            tint = TradigooTextSecondary
+                            tint = TradigooTextSecondary,
+                            modifier = Modifier.size(TradigooIconSize.md)
                         )
                     }
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = TradigooSpacing.xs),
+                horizontalArrangement = Arrangement.End
             ) {
                 Text(
                     text = "Forgot password?",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.labelMedium,
                     color = TradigooNavy,
                     modifier = Modifier
                         .clickable { onNavigateToForgotPassword() }
-                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                        .padding(horizontal = TradigooSpacing.xs, vertical = TradigooSpacing.sm)
                 )
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
-            TradigooGradientButton(
-                text = "Sign In to Tradigoo",
+            TradigooPrimaryButton(
+                text = "Sign In",
                 isLoading = uiState.isLoading,
                 onClick = { viewModel.signIn(email, password) }
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -284,21 +263,18 @@ fun LoginScreen(
             ) {
                 Text(
                     text = "Don't have an account yet? ",
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TradigooTextSecondary
                 )
                 Text(
-                    text = "Register here",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Register",
+                    style = MaterialTheme.typography.labelLarge,
                     color = TradigooGoldDark,
                     modifier = Modifier
                         .clickable { onNavigateToRegister() }
-                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }

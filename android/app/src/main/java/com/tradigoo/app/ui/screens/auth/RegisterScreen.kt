@@ -12,7 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,16 +27,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tradigoo.app.R
 import com.tradigoo.app.data.auth.GoogleAuthEvent
 import com.tradigoo.app.data.auth.GoogleAuthHelper
 import com.tradigoo.app.domain.model.UserRole
-import com.tradigoo.app.ui.components.GoogleSignInButton
-import com.tradigoo.app.ui.components.TradigooGradientButton
-import com.tradigoo.app.ui.components.TradigooTextField
-import com.tradigoo.app.ui.components.TradigooTopBar
+import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -63,8 +59,6 @@ fun RegisterScreen(
 
     val isRetailer = role == UserRole.RETAILER
     val primaryColor = if (isRetailer) TradigooNavy else TradigooEmerald
-    val gradient = if (isRetailer) TradigooBrandGradient else TradigooEmeraldGradient
-
     val scrollState = rememberScrollState()
 
     val googleLauncher = rememberLauncherForActivityResult(
@@ -136,44 +130,43 @@ fun RegisterScreen(
                 .padding(paddingValues)
                 .imePadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 24.dp, vertical = 16.dp),
+                .padding(horizontal = TradigooSpacing.xl, vertical = TradigooSpacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
-
             Image(
                 painter = painterResource(id = R.drawable.logo_tradigoo),
                 contentDescription = "Tradigoo",
                 modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(44.dp)
-                    .padding(vertical = 2.dp),
+                    .fillMaxWidth(0.48f)
+                    .height(38.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
+            // Role Switcher
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFE2E8F0).copy(alpha = 0.6f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .clip(RoundedCornerShape(TradigooRadius.lg))
+                    .background(TradigooSurfaceElevated)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isRetailer) Color.White else Color.Transparent)
+                        .clip(RoundedCornerShape(TradigooRadius.md))
+                        .background(if (isRetailer) TradigooSurface else Color.Transparent)
                         .clickable { role = UserRole.RETAILER }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Retailer (Buyer)",
-                        fontSize = 13.sp,
-                        fontWeight = if (isRetailer) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (isRetailer) FontWeight.Bold else FontWeight.Medium
+                        ),
                         color = if (isRetailer) TradigooNavy else TradigooTextSecondary
                     )
                 }
@@ -181,62 +174,54 @@ fun RegisterScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (!isRetailer) Color.White else Color.Transparent)
+                        .clip(RoundedCornerShape(TradigooRadius.md))
+                        .background(if (!isRetailer) TradigooSurface else Color.Transparent)
                         .clickable { role = UserRole.WHOLESALER }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Wholesaler (Seller)",
-                        fontSize = 13.sp,
-                        fontWeight = if (!isRetailer) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (!isRetailer) FontWeight.Bold else FontWeight.Medium
+                        ),
                         color = if (!isRetailer) TradigooEmeraldDark else TradigooTextSecondary
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Text(
                 text = if (isRetailer) "Join Tradigoo Retail" else "Join Tradigoo Supplier",
-                style = MaterialTheme.typography.displayMedium,
+                style = MaterialTheme.typography.displaySmall,
                 color = TradigooTextPrimary,
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 24.sp
+                modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
+            Spacer(modifier = Modifier.height(TradigooSpacing.xs))
             Text(
                 text = if (isRetailer) {
-                    "Eliminate middlemen and buy directly with escrow protection."
+                    "Buy directly from verified wholesalers with escrow protection."
                 } else {
-                    "Expand your wholesale network across India with guaranteed payouts."
+                    "Reach retail buyers nationwide with transparent escrow payouts."
                 },
-                fontSize = 14.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = TradigooTextSecondary,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             if (uiState.error != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(StatusErrorBg)
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = uiState.error!!,
-                        color = StatusError,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
+                TradigooInfoStrip(
+                    icon = Icons.Outlined.ErrorOutline,
+                    text = uiState.error!!,
+                    containerColor = StatusErrorBg,
+                    borderColor = StatusErrorBorder,
+                    contentColor = StatusError,
+                    iconTint = StatusError
+                )
+                Spacer(modifier = Modifier.height(TradigooSpacing.md))
             }
 
             GoogleSignInButton(
@@ -254,124 +239,114 @@ fun RegisterScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooCardBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooDivider)
                 Text(
                     text = "  or register with email  ",
-                    fontSize = 12.sp,
-                    color = TradigooTextTertiary,
-                    fontWeight = FontWeight.Medium
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TradigooTextTertiary
                 )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooCardBorder)
+                HorizontalDivider(modifier = Modifier.weight(1f), color = TradigooDivider)
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
-            TradigooTextField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    viewModel.clearError()
-                },
-                label = if (isRetailer) "FULL NAME" else "OWNER / CONTACT NAME",
-                placeholder = "e.g., Rajesh Sharma",
-                leadingIcon = Icons.Default.Person
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            TradigooTextField(
-                value = businessName,
-                onValueChange = {
-                    businessName = it
-                    viewModel.clearError()
-                },
-                label = "BUSINESS NAME",
-                placeholder = if (isRetailer) "e.g., Sharma Kirana Store" else "e.g., Bharat Agro Processing Ltd",
-                leadingIcon = Icons.Default.Business
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            TradigooTextField(
-                value = email,
-                onValueChange = {
-                    email = it
-                    viewModel.clearError()
-                },
-                label = "BUSINESS EMAIL",
-                placeholder = "rajesh@store.com",
-                leadingIcon = Icons.Default.Email,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            TradigooTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = "PHONE NUMBER",
-                placeholder = "+91 98765 43210",
-                leadingIcon = Icons.Default.Phone,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            TradigooTextField(
-                value = location,
-                onValueChange = { location = it },
-                label = if (isRetailer) "BUSINESS CITY / LOCATION" else "FACTORY / WAREHOUSE ADDRESS",
-                placeholder = if (isRetailer) "e.g., Jaipur, Rajasthan" else "e.g., MIDC Industrial Area, Nagpur",
-                leadingIcon = Icons.Default.LocationOn
-            )
-
-            if (!isRetailer) {
-                Spacer(modifier = Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(TradigooSpacing.md)) {
+                TradigooTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        viewModel.clearError()
+                    },
+                    label = if (isRetailer) "Full Name" else "Owner / Contact Name",
+                    placeholder = "e.g., Rajesh Sharma",
+                    leadingIcon = Icons.Outlined.Person
+                )
 
                 TradigooTextField(
-                    value = gstin,
-                    onValueChange = { gstin = it.uppercase() },
-                    label = "GSTIN (OPTIONAL FOR PRE-VERIFICATION)",
-                    placeholder = "27AAAAA0000A1Z5",
-                    leadingIcon = Icons.Default.Verified
+                    value = businessName,
+                    onValueChange = {
+                        businessName = it
+                        viewModel.clearError()
+                    },
+                    label = "Business Name",
+                    placeholder = if (isRetailer) "e.g., Sharma Kirana Store" else "e.g., Bharat Agro Processing Ltd",
+                    leadingIcon = Icons.Outlined.Business
+                )
+
+                TradigooTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        viewModel.clearError()
+                    },
+                    label = "Business Email",
+                    placeholder = "name@business.com",
+                    leadingIcon = Icons.Outlined.Email,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                )
+
+                TradigooTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = "Phone Number",
+                    placeholder = "+91 98765 43210",
+                    leadingIcon = Icons.Outlined.Phone,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+                )
+
+                TradigooTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = if (isRetailer) "City / State" else "Warehouse / Factory Location",
+                    placeholder = if (isRetailer) "e.g., Jaipur, Rajasthan" else "e.g., MIDC Area, Nagpur",
+                    leadingIcon = Icons.Outlined.LocationOn
+                )
+
+                if (!isRetailer) {
+                    TradigooTextField(
+                        value = gstin,
+                        onValueChange = { gstin = it.uppercase() },
+                        label = "GSTIN (Optional)",
+                        placeholder = "27AAAAA0000A1Z5",
+                        leadingIcon = Icons.Outlined.VerifiedUser
+                    )
+                }
+
+                TradigooTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        viewModel.clearError()
+                    },
+                    label = "Password (min. 6 characters)",
+                    placeholder = "Create a secure password",
+                    leadingIcon = Icons.Outlined.Lock,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                                contentDescription = "Toggle password visibility",
+                                tint = TradigooTextSecondary,
+                                modifier = Modifier.size(TradigooIconSize.md)
+                            )
+                        }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.xl))
 
-            TradigooTextField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    viewModel.clearError()
-                },
-                label = "PASSWORD (MIN. 6 CHARACTERS)",
-                placeholder = "Create a secure password",
-                leadingIcon = Icons.Default.Lock,
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = "Toggle password visibility",
-                            tint = TradigooTextSecondary
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            TradigooGradientButton(
+            TradigooPrimaryButton(
                 text = if (isRetailer) "Create Retailer Account" else "Create Wholesaler Account",
-                gradient = gradient,
+                containerColor = primaryColor,
                 isLoading = uiState.isLoading,
                 onClick = {
                     viewModel.signUp(
@@ -387,7 +362,7 @@ fun RegisterScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -395,22 +370,21 @@ fun RegisterScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Already registered on Tradigoo? ",
-                    fontSize = 14.sp,
+                    text = "Already registered? ",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TradigooTextSecondary
                 )
                 Text(
                     text = "Sign in",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelLarge,
                     color = primaryColor,
                     modifier = Modifier
                         .clickable { onNavigateToLogin() }
-                        .padding(horizontal = 6.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.lg))
         }
     }
 }

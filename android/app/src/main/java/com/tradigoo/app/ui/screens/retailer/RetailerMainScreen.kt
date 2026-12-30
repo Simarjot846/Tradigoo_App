@@ -1,10 +1,21 @@
 package com.tradigoo.app.ui.screens.retailer
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,6 +50,17 @@ fun RetailerMainScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val cartCount = uiState.cartItems.size
+    val isInDetailView = selectedProduct != null || selectedWholesalerId != null || showNotifications
+
+    // Clean system back-stack handling for sub-screens and non-home tabs
+    BackHandler(enabled = showNotifications || selectedWholesalerId != null || selectedProduct != null || selectedTab != RetailerTab.Home) {
+        when {
+            showNotifications -> showNotifications = false
+            selectedWholesalerId != null -> selectedWholesalerId = null
+            selectedProduct != null -> selectedProduct = null
+            selectedTab != RetailerTab.Home -> selectedTab = RetailerTab.Home
+        }
+    }
 
     LaunchedEffect(uiState.error, uiState.actionMessage) {
         val msg = uiState.error ?: uiState.actionMessage
@@ -48,172 +70,257 @@ fun RetailerMainScreen(
         }
     }
 
+    val businessSubtitle = remember(uiState.user?.businessName, uiState.user?.location) {
+        val biz = uiState.user?.businessName?.takeIf { it.isNotBlank() }
+        val loc = uiState.user?.location?.takeIf { it.isNotBlank() }
+        when {
+            biz != null && loc != null -> "$biz · $loc"
+            biz != null -> biz
+            loc != null -> loc
+            else -> null
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            Column {
-                if (isPreview) {
-                    Surface(
-                        color = TradigooGoldBg,
-                        border = BorderStroke(1.dp, TradigooGold.copy(alpha = 0.4f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+            if (!isInDetailView) {
+                Column {
+                    if (isPreview) {
+                        Surface(
+                            color = TradigooGoldBg,
+                            border = BorderStroke(TradigooBorder.hairline, TradigooGoldBorder),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "ADMIN PREVIEW MODE (FOUNDER)",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooNavy,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (onExitPreview != null) {
-                                TextButton(onClick = onExitPreview) {
-                                    Text("Exit Preview", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TradigooNavy)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .statusBarsPadding()
+                                    .padding(horizontal = TradigooSpacing.lg, vertical = TradigooSpacing.xs),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ADMIN PREVIEW (FOUNDER)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TradigooNavy,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (onExitPreview != null) {
+                                    TextButton(
+                                        onClick = onExitPreview,
+                                        contentPadding = PaddingValues(horizontal = TradigooSpacing.sm, vertical = 0.dp)
+                                    ) {
+                                        Text(
+                                            text = "Exit",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TradigooNavy
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                TradigooTopBar(
-                    userRole = UserRole.RETAILER,
-                    cartCount = cartCount,
-                    onCartClick = { selectedTab = RetailerTab.Cart },
-                    unreadNotificationCount = uiState.unreadNotificationCount,
-                    onNotificationsClick = {
-                        viewModel.loadNotifications()
-                        showNotifications = true
-                    },
-                    userInitials = uiState.user?.name ?: "RP",
-                    onProfileClick = { selectedTab = RetailerTab.Profile },
-                    applyStatusBarInsets = !isPreview
-                )
+                    TradigooTopBar(
+                        subtitle = if (selectedTab == RetailerTab.Home) businessSubtitle else null,
+                        userRole = UserRole.RETAILER,
+                        // Cart already has a dedicated bottom navigation tab with badge — avoid duplicate badge.
+                        unreadNotificationCount = uiState.unreadNotificationCount,
+                        onNotificationsClick = {
+                            viewModel.loadNotifications()
+                            showNotifications = true
+                        },
+                        userInitials = uiState.user?.name ?: "RP",
+                        onProfileClick = { selectedTab = RetailerTab.Profile },
+                        applyStatusBarInsets = !isPreview
+                    )
+                }
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAiAssistant = true },
-                containerColor = TradigooNavy,
-                contentColor = TradigooGoldLight,
-                shape = CircleShape,
-                modifier = Modifier.size(50.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = "Tradigoo Trade Assistant",
-                    modifier = Modifier.size(22.dp)
-                )
+            if (!isInDetailView && selectedTab != RetailerTab.Cart) {
+                FloatingActionButton(
+                    onClick = { showAiAssistant = true },
+                    containerColor = TradigooNavy,
+                    contentColor = TradigooGoldLight,
+                    shape = CircleShape,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = TradigooElevation.floating,
+                        pressedElevation = TradigooElevation.raised
+                    ),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = "Tradigoo Trade Assistant",
+                        modifier = Modifier.size(TradigooIconSize.lg)
+                    )
+                }
             }
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = TradigooCardBorder, thickness = 1.dp)
-                NavigationBar(
-                    containerColor = TradigooSurface,
-                    tonalElevation = 0.dp,
-                    windowInsets = NavigationBarDefaults.windowInsets
-                ) {
-                    val navColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = TradigooNavy,
-                        selectedTextColor = TradigooNavy,
-                        indicatorColor = TradigooGoldBg,
-                        unselectedIconColor = TradigooTextTertiary,
-                        unselectedTextColor = TradigooTextTertiary
-                    )
+            if (!isInDetailView) {
+                Column {
+                    HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+                    NavigationBar(
+                        containerColor = TradigooSurface,
+                        tonalElevation = TradigooElevation.none,
+                        windowInsets = NavigationBarDefaults.windowInsets,
+                        modifier = Modifier.heightIn(min = TradigooControlHeight.bottomBar)
+                    ) {
+                        val navColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = TradigooNavy,
+                            selectedTextColor = TradigooNavy,
+                            indicatorColor = TradigooGoldBg,
+                            unselectedIconColor = TradigooTextTertiary,
+                            unselectedTextColor = TradigooTextTertiary
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Home && selectedProduct == null && selectedWholesalerId == null,
-                        onClick = {
-                            selectedProduct = null
-                            selectedWholesalerId = null
-                            selectedTab = RetailerTab.Home
-                        },
-                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                        label = {
-                            Text("Home", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isHome = selectedTab == RetailerTab.Home
+                        NavigationBarItem(
+                            selected = isHome,
+                            onClick = { selectedTab = RetailerTab.Home },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isHome) Icons.Filled.Home else Icons.Outlined.Home,
+                                    contentDescription = "Home",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Home",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isHome) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Discover && selectedProduct == null && selectedWholesalerId == null,
-                        onClick = {
-                            selectedProduct = null
-                            selectedWholesalerId = null
-                            selectedTab = RetailerTab.Discover
-                        },
-                        icon = { Icon(Icons.Default.Storefront, contentDescription = "Market") },
-                        label = {
-                            Text("Market", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isMarket = selectedTab == RetailerTab.Discover
+                        NavigationBarItem(
+                            selected = isMarket,
+                            onClick = { selectedTab = RetailerTab.Discover },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isMarket) Icons.Filled.Storefront else Icons.Outlined.Storefront,
+                                    contentDescription = "Market",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Market",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isMarket) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Orders && selectedProduct == null && selectedWholesalerId == null,
-                        onClick = {
-                            selectedProduct = null
-                            selectedWholesalerId = null
-                            selectedTab = RetailerTab.Orders
-                        },
-                        icon = { Icon(Icons.Default.ReceiptLong, contentDescription = "Orders") },
-                        label = {
-                            Text("Orders", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
-
-                    NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Cart && selectedProduct == null && selectedWholesalerId == null,
-                        onClick = {
-                            selectedProduct = null
-                            selectedWholesalerId = null
-                            selectedTab = RetailerTab.Cart
-                        },
-                        icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (cartCount > 0) {
-                                        Badge(
-                                            containerColor = TradigooGoldDark,
-                                            contentColor = Color.White
-                                        ) {
-                                            Text(text = if (cartCount > 99) "99+" else cartCount.toString())
+                        val isCart = selectedTab == RetailerTab.Cart
+                        NavigationBarItem(
+                            selected = isCart,
+                            onClick = { selectedTab = RetailerTab.Cart },
+                            icon = {
+                                BadgedBox(
+                                    badge = {
+                                        if (cartCount > 0) {
+                                            Badge(
+                                                containerColor = TradigooGoldDark,
+                                                contentColor = Color.White
+                                            ) {
+                                                Text(
+                                                    text = if (cartCount > 99) "99+" else cartCount.toString(),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                                    color = Color.White
+                                                )
+                                            }
                                         }
                                     }
+                                ) {
+                                    Icon(
+                                        imageVector = if (isCart) Icons.Filled.ShoppingCart else Icons.Outlined.ShoppingCart,
+                                        contentDescription = "Cart",
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                 }
-                            ) {
-                                Icon(Icons.Default.ShoppingCart, contentDescription = "Cart")
-                            }
-                        },
-                        label = {
-                            Text("Cart", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                            },
+                            label = {
+                                Text(
+                                    text = "Cart",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isCart) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
 
-                    NavigationBarItem(
-                        selected = selectedTab == RetailerTab.Profile && selectedProduct == null && selectedWholesalerId == null,
-                        onClick = {
-                            selectedProduct = null
-                            selectedWholesalerId = null
-                            selectedTab = RetailerTab.Profile
-                        },
-                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                        label = {
-                            Text("Profile", fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                        },
-                        colors = navColors
-                    )
+                        val isOrders = selectedTab == RetailerTab.Orders
+                        NavigationBarItem(
+                            selected = isOrders,
+                            onClick = { selectedTab = RetailerTab.Orders },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isOrders) Icons.AutoMirrored.Filled.ReceiptLong else Icons.AutoMirrored.Outlined.ReceiptLong,
+                                    contentDescription = "Orders",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Orders",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isOrders) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
+
+                        val isProfile = selectedTab == RetailerTab.Profile
+                        NavigationBarItem(
+                            selected = isProfile,
+                            onClick = { selectedTab = RetailerTab.Profile },
+                            icon = {
+                                Icon(
+                                    imageVector = if (isProfile) Icons.Filled.Person else Icons.Outlined.Person,
+                                    contentDescription = "Profile",
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = "Profile",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (isProfile) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = navColors
+                        )
+                    }
                 }
             }
         },
@@ -292,9 +399,7 @@ fun RetailerMainScreen(
                             selectedWholesalerId = sid
                         },
                         onAddToCart = { product ->
-                            viewModel.addToCart(product) {
-                                selectedTab = RetailerTab.Cart
-                            }
+                            viewModel.addToCart(product)
                         }
                     )
                 }

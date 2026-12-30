@@ -1,7 +1,7 @@
 package com.tradigoo.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,22 +10,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.outlined.Storefront
+import androidx.compose.material.icons.outlined.Warehouse
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.theme.*
 
@@ -37,7 +34,6 @@ fun RoleCard(
     modifier: Modifier = Modifier
 ) {
     val isRetailer = role == UserRole.RETAILER
-
     val primaryColor = if (isRetailer) TradigooNavy else TradigooEmerald
     val lightBgColor = if (isRetailer) TradigooNavyBg else TradigooEmeraldBg
 
@@ -46,60 +42,47 @@ fun RoleCard(
         label = "border_color"
     )
 
-    val scale by animateFloatAsState(
-        targetValue = if (isSelected) 1.02f else 1.0f,
-        label = "card_scale"
-    )
-
     val title = if (isRetailer) "Join as a Retailer" else "Join as a Wholesaler"
-    val subtitle = if (isRetailer) "Buy for your business" else "Sell wholesale inventory"
+    val subtitle = if (isRetailer) "Buy wholesale for your retail store" else "List & sell bulk inventory"
     val description = if (isRetailer) {
-        "Discover products, compare suppliers and source stock for your retail business with escrow safety."
+        "Discover products, compare verified suppliers and source stock with escrow protection."
     } else {
-        "Connect with verified retailers, showcase your product catalog and manage wholesale supply orders."
+        "Reach retail buyers, showcase your catalog and manage wholesale fulfillment."
     }
 
     val features = if (isRetailer) {
         listOf(
-            "Direct sourcing from verified wholesale suppliers",
-            "Escrow protection until delivery is verified",
-            "QR-based parcel inspection & OTP confirmation",
-            "Transparent wholesale pricing & order tracking",
-            "Dedicated dispute resolution support"
+            "Direct sourcing from wholesale suppliers",
+            "Escrow protection until OTP & inspection",
+            "Transparent pricing & order tracking"
         )
     } else {
         listOf(
             "Direct access to registered retail buyers",
-            "Automated escrow release upon delivery verification",
-            "Manage catalog, inventory & minimum order quantities",
-            "Digital order management & dispatch tracking",
-            "Build buyer credibility with Tradigoo Trust Score"
+            "Escrow-protected payout release workflow",
+            "Track listings, MOQs & Trust Score"
         )
     }
 
     val ctaText = if (isRetailer) "Continue as Retailer" else "Continue as Wholesaler"
 
-    Card(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .scale(scale)
-            .clip(RoundedCornerShape(22.dp))
-            .border(
-                width = if (isSelected) 2.5.dp else 1.5.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(22.dp)
-            )
+            .clip(RoundedCornerShape(TradigooRadius.xl))
             .clickable { onSelect() },
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) lightBgColor.copy(alpha = 0.5f) else TradigooSurface
+        shape = RoundedCornerShape(TradigooRadius.xl),
+        color = if (isSelected) lightBgColor.copy(alpha = 0.45f) else TradigooSurface,
+        border = BorderStroke(
+            width = if (isSelected) TradigooBorder.emphasis else TradigooBorder.standard,
+            color = borderColor
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp)
+        shadowElevation = TradigooElevation.none
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp)
+                .padding(TradigooSpacing.cardPaddingLarge)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -112,42 +95,42 @@ fun RoleCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(13.dp))
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(TradigooRadius.md))
                             .background(lightBgColor),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (isRetailer) "🏪" else "🏭",
-                            fontSize = 22.sp
+                        Icon(
+                            imageVector = if (isRetailer) Icons.Outlined.Storefront else Icons.Outlined.Warehouse,
+                            contentDescription = null,
+                            tint = primaryColor,
+                            modifier = Modifier.size(TradigooIconSize.lg)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(TradigooSpacing.md))
 
                     Column {
                         Text(
                             text = title,
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
                             color = TradigooTextPrimary
                         )
                         Text(
                             text = subtitle,
-                            fontSize = 12.5.sp,
-                            color = primaryColor,
-                            fontWeight = FontWeight.Medium
+                            style = MaterialTheme.typography.bodySmall,
+                            color = primaryColor
                         )
                     }
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .border(
-                            width = 2.dp,
-                            color = if (isSelected) primaryColor else TradigooCardBorder,
+                            width = if (isSelected) 0.dp else TradigooBorder.emphasis,
+                            color = if (isSelected) primaryColor else TradigooBorderStrong,
                             shape = CircleShape
                         )
                         .background(if (isSelected) primaryColor else Color.Transparent),
@@ -157,73 +140,68 @@ fun RoleCard(
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Selected",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
+                            tint = TradigooSurface,
+                            modifier = Modifier.size(TradigooIconSize.xs)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.sm))
 
             Text(
                 text = description,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
+                style = MaterialTheme.typography.bodyMedium,
                 color = TradigooTextSecondary
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)) {
                 features.forEach { feature ->
                     Row(
-                        verticalAlignment = Alignment.Top,
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(18.dp)
+                                .size(16.dp)
                                 .clip(CircleShape)
-                                .background(primaryColor.copy(alpha = 0.15f)),
+                                .background(primaryColor.copy(alpha = 0.12f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
                                 tint = primaryColor,
-                                modifier = Modifier.size(12.dp)
+                                modifier = Modifier.size(11.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(TradigooSpacing.sm))
                         Text(
                             text = feature,
-                            fontSize = 12.5.sp,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = TradigooTextPrimary,
-                            fontWeight = FontWeight.Normal,
-                            lineHeight = 17.sp,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(TradigooSpacing.md))
 
-            // Non-nested visual indicator (Card is clickable)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .height(TradigooControlHeight.inlineButton)
+                    .clip(RoundedCornerShape(TradigooRadius.md))
                     .background(if (isSelected) primaryColor else lightBgColor),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = ctaText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) Color.White else primaryColor
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) TradigooSurface else primaryColor
                 )
             }
         }

@@ -1,7 +1,7 @@
 package com.tradigoo.app.ui.screens.employee
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,9 +11,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,16 +23,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.data.api.ApiSupportTicket
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.data.repository.AuthRepository
 import com.tradigoo.app.data.repository.SupportTicketRepository
 import com.tradigoo.app.domain.model.Resource
-import com.tradigoo.app.ui.components.formatIsoDate
+import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -66,9 +65,7 @@ fun EmployeePortalScreen(
         loadError = null
         coroutineScope.launch {
             when (val res = repository.getTickets()) {
-                is Resource.Success -> {
-                    tickets = res.data
-                }
+                is Resource.Success -> tickets = res.data
                 is Resource.Error -> {
                     loadError = res.message
                     snackbarHostState.showSnackbar(res.message)
@@ -79,9 +76,7 @@ fun EmployeePortalScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        refreshTickets()
-    }
+    LaunchedEffect(Unit) { refreshTickets() }
 
     val filteredTickets = remember(tickets, selectedFilter) {
         if (selectedFilter == "ALL") tickets
@@ -97,42 +92,54 @@ fun EmployeePortalScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets.statusBars,
-                title = {
-                    Column {
-                        Text(
-                            text = "Tradigoo Operations Hub",
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooTextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Operations • ${currentUser?.email ?: "Support Team"}",
-                            fontSize = 11.5.sp,
-                            color = TradigooNavy,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { refreshTickets() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = TradigooNavy)
-                    }
-                    IconButton(
-                        onClick = {
-                            authRepository.logout()
-                            onLogout()
+            Column {
+                TopAppBar(
+                    windowInsets = WindowInsets.statusBars,
+                    title = {
+                        Column {
+                            Text(
+                                text = "Operations Hub",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TradigooTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = currentUser?.email ?: "Support Team",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TradigooTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    ) {
-                        Icon(Icons.Default.ExitToApp, contentDescription = "Sign Out", tint = TradigooError)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = TradigooSurface)
-            )
+                    },
+                    actions = {
+                        IconButton(onClick = { refreshTickets() }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh",
+                                tint = TradigooNavy,
+                                modifier = Modifier.size(TradigooIconSize.lg)
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                authRepository.logout()
+                                onLogout()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                contentDescription = "Sign Out",
+                                tint = StatusError,
+                                modifier = Modifier.size(TradigooIconSize.lg)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = TradigooSurface)
+                )
+                HorizontalDivider(color = TradigooDivider, thickness = TradigooBorder.hairline)
+            }
         },
         containerColor = TradigooBackground
     ) { padding ->
@@ -141,99 +148,81 @@ fun EmployeePortalScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = TradigooSpacing.screenHorizontal, vertical = TradigooSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(TradigooSpacing.md)
         ) {
+            // Compact Ticket Count Strip
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
             ) {
                 MetricChip(label = "New", count = newCount, color = TradigooNavy, modifier = Modifier.weight(1f))
-                MetricChip(label = "In Progress", count = inProgressCount, color = TradigooWarning, modifier = Modifier.weight(1f))
-                MetricChip(label = "Escalated", count = escalatedCount, color = TradigooError, modifier = Modifier.weight(1f))
+                MetricChip(label = "Active", count = inProgressCount, color = TradigooAmber, modifier = Modifier.weight(1f))
+                MetricChip(label = "Escalated", count = escalatedCount, color = StatusError, modifier = Modifier.weight(1f))
                 MetricChip(label = "Resolved", count = resolvedCount, color = TradigooEmeraldDark, modifier = Modifier.weight(1f))
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
+            // Pill Filter Bar
             val filterOptions = listOf("ALL", "NEW", "ASSIGNED", "IN_PROGRESS", "ESCALATED", "RESOLVED")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(filterOptions) { opt ->
-                    FilterChip(
-                        selected = selectedFilter == opt,
-                        onClick = { selectedFilter = opt },
-                        label = { Text(opt.replace("_", " "), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-                    )
+                    val selected = selectedFilter == opt
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(TradigooRadius.pill))
+                            .background(if (selected) TradigooNavy else TradigooSurface)
+                            .border(
+                                TradigooBorder.hairline,
+                                if (selected) TradigooNavy else TradigooCardBorder,
+                                RoundedCornerShape(TradigooRadius.pill)
+                            )
+                            .clickable { selectedFilter = opt }
+                            .padding(horizontal = TradigooSpacing.md, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = opt.replace("_", " "),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            ),
+                            color = if (selected) Color.White else TradigooTextSecondary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
             if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = TradigooNavy)
-                }
+                ProductListSkeleton(count = 4)
             } else if (loadError != null && tickets.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = loadError ?: "Unable to load support queue.",
-                            fontSize = 14.sp,
-                            color = TradigooError,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Button(
-                            onClick = { refreshTickets() },
-                            colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
-                        ) {
-                            Text("Retry")
-                        }
-                    }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    TradigooEmptyState(
+                        icon = Icons.Outlined.ErrorOutline,
+                        iconTint = StatusError,
+                        iconBackground = StatusErrorBg,
+                        title = "Couldn't load tickets",
+                        message = loadError ?: "Unable to reach support queue.",
+                        actionLabel = "Retry",
+                        onActionClick = { refreshTickets() }
+                    )
                 }
             } else if (filteredTickets.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = TradigooEmerald,
-                            modifier = Modifier.size(52.dp)
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = "No tickets in this queue",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = TradigooTextPrimary
-                        )
-                        Text(
-                            text = "All customer inquiries for this filter are up to date.",
-                            fontSize = 13.sp,
-                            color = TradigooTextSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    TradigooEmptyState(
+                        icon = Icons.Outlined.CheckCircle,
+                        iconTint = TradigooEmerald,
+                        iconBackground = TradigooEmeraldBg,
+                        title = "No tickets in this queue",
+                        message = "All customer inquiries for this filter are up to date."
+                    )
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    contentPadding = PaddingValues(bottom = TradigooSpacing.xl),
+                    verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
                 ) {
                     items(filteredTickets, key = { it.id }) { ticket ->
-                        TicketCard(
-                            ticket = ticket,
-                            onClick = { selectedTicket = ticket }
-                        )
+                        TicketCard(ticket = ticket, onClick = { selectedTicket = ticket })
                     }
                 }
             }
@@ -244,6 +233,7 @@ fun EmployeePortalScreen(
         val ticket = selectedTicket!!
         AlertDialog(
             onDismissRequest = { selectedTicket = null },
+            containerColor = TradigooSurface,
             title = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -251,93 +241,84 @@ fun EmployeePortalScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${ticket.ticketNumber} • ${ticket.category}",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = "${ticket.ticketNumber} · ${ticket.category}",
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(TradigooSpacing.sm))
                     TicketStatusBadge(status = ticket.status)
                 }
             },
             text = {
-                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                    Text(text = ticket.subject, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TradigooTextPrimary)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(text = "Customer: ${ticket.customerName} (${ticket.customerEmail})", fontSize = 12.sp, color = TradigooTextSecondary)
-                    if (!ticket.createdAt.isNullOrBlank()) {
-                        Text(text = "Opened: ${formatIsoDate(ticket.createdAt)}", fontSize = 11.sp, color = TradigooTextTertiary)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(text = ticket.subject, style = MaterialTheme.typography.titleSmall, color = TradigooTextPrimary)
+                    Text(text = "Customer: ${ticket.customerName} (${ticket.customerEmail})", style = MaterialTheme.typography.bodySmall)
+                    if (ticket.createdAt.isNotBlank()) {
+                        Text(text = "Opened: ${formatIsoDate(ticket.createdAt)}", style = MaterialTheme.typography.labelSmall, color = TradigooTextTertiary)
                     }
                     if (ticket.orderId != null) {
-                        Text(text = "Related Order: #${ticket.orderId.take(8).uppercase()}", fontSize = 12.sp, color = TradigooNavy)
+                        Text(text = "Order: #${ticket.orderId.take(8).uppercase()}", style = MaterialTheme.typography.bodySmall, color = TradigooNavy)
                     }
                     if (ticket.assignedTo != null) {
-                        Text(text = "Assigned To: ${ticket.assignedTo}", fontSize = 12.sp, color = TradigooTextSecondary)
+                        Text(text = "Assigned: ${ticket.assignedTo}", style = MaterialTheme.typography.bodySmall)
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = TradigooCardBorder)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = TradigooDivider, modifier = Modifier.padding(vertical = TradigooSpacing.xs))
 
-                    Text(text = "Internal Notes (${ticket.internalNotes.size})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text(text = "Internal Notes (${ticket.internalNotes.size})", style = MaterialTheme.typography.labelMedium)
                     if (ticket.internalNotes.isEmpty()) {
-                        Text(text = "No internal notes yet.", fontSize = 11.sp, color = TradigooTextTertiary)
+                        Text(text = "No internal notes yet.", style = MaterialTheme.typography.bodySmall, color = TradigooTextTertiary)
                     } else {
                         ticket.internalNotes.forEach { note ->
-                            Text(text = "• $note", fontSize = 11.sp, color = TradigooTextSecondary)
+                            Text(text = "• $note", style = MaterialTheme.typography.bodySmall)
                         }
                     }
 
                     if (!ticket.resolutionNotes.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Resolution: ${ticket.resolutionNotes}",
-                            fontSize = 12.sp,
-                            color = TradigooEmeraldDark,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = TradigooEmeraldDark
                         )
                     }
                 }
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(
+                    TradigooCompactButton(
+                        text = "Note",
                         onClick = {
                             actionType = "NOTE"
                             showActionDialog = true
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy)
-                    ) {
-                        Text("Note", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                    }
-                    Button(
+                        }
+                    )
+                    TradigooCompactButton(
+                        text = "Reply",
+                        containerColor = TradigooEmerald,
                         onClick = {
                             actionType = "REPLY"
                             showActionDialog = true
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = TradigooEmeraldDark)
-                    ) {
-                        Text("Reply", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                    }
-                    Button(
+                        }
+                    )
+                    TradigooCompactButton(
+                        text = "Status",
+                        containerColor = TradigooGoldDark,
                         onClick = {
                             actionType = "STATUS"
                             newStatusChoice = ticket.status
                             showActionDialog = true
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = TradigooGoldDark)
-                    ) {
-                        Text("Status", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                    }
+                        }
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { selectedTicket = null }) {
-                    Text("Close")
-                }
+                TextButton(onClick = { selectedTicket = null }) { Text("Close") }
             }
         )
     }
@@ -346,6 +327,7 @@ fun EmployeePortalScreen(
         val ticket = selectedTicket!!
         AlertDialog(
             onDismissRequest = { if (!isUpdatingTicket) showActionDialog = false },
+            containerColor = TradigooSurface,
             title = {
                 Text(
                     text = when (actionType) {
@@ -354,7 +336,7 @@ fun EmployeePortalScreen(
                         "STATUS" -> "Change Ticket Status"
                         else -> "Update Ticket"
                     },
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
@@ -365,6 +347,7 @@ fun EmployeePortalScreen(
                                 value = actionNoteText,
                                 onValueChange = { actionNoteText = it },
                                 placeholder = { Text("Enter internal investigation note...") },
+                                shape = RoundedCornerShape(TradigooRadius.lg),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -373,6 +356,7 @@ fun EmployeePortalScreen(
                                 value = actionReplyText,
                                 onValueChange = { actionReplyText = it },
                                 placeholder = { Text("Type official response to customer...") },
+                                shape = RoundedCornerShape(TradigooRadius.lg),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -383,12 +367,12 @@ fun EmployeePortalScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { newStatusChoice = st }
-                                        .padding(vertical = 4.dp),
+                                        .padding(vertical = 2.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(selected = newStatusChoice == st, onClick = { newStatusChoice = st })
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(st.replace("_", " "), fontSize = 13.sp)
+                                    Text(st.replace("_", " "), style = MaterialTheme.typography.bodyMedium, color = TradigooTextPrimary)
                                 }
                             }
                         }
@@ -403,6 +387,7 @@ fun EmployeePortalScreen(
                 }
                 Button(
                     enabled = canSubmit,
+                    shape = RoundedCornerShape(TradigooRadius.sm),
                     colors = ButtonDefaults.buttonColors(containerColor = TradigooNavy),
                     onClick = {
                         coroutineScope.launch {
@@ -435,21 +420,21 @@ fun EmployeePortalScreen(
                                     snackbarHostState.showSnackbar("Ticket ${ticket.ticketNumber} updated.")
                                     refreshTickets()
                                 }
-                                is Resource.Error -> {
-                                    snackbarHostState.showSnackbar(result.message)
-                                }
+                                is Resource.Error -> snackbarHostState.showSnackbar(result.message)
                                 else -> {}
                             }
                         }
                     }
                 ) {
-                    Text(if (isUpdatingTicket) "Updating..." else "Apply")
+                    Text(
+                        text = if (isUpdatingTicket) "Updating..." else "Apply",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White
+                    )
                 }
             },
             dismissButton = {
-                TextButton(enabled = !isUpdatingTicket, onClick = { showActionDialog = false }) {
-                    Text("Cancel")
-                }
+                TextButton(enabled = !isUpdatingTicket, onClick = { showActionDialog = false }) { Text("Cancel") }
             }
         )
     }
@@ -457,46 +442,23 @@ fun EmployeePortalScreen(
 
 @Composable
 private fun TicketCard(ticket: ApiSupportTicket, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-        border = BorderStroke(1.dp, TradigooCardBorder)
+    TradigooCard(
+        cornerRadius = TradigooRadius.lg,
+        contentPadding = PaddingValues(TradigooSpacing.cardPadding),
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = ticket.ticketNumber,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TradigooNavy
-                )
-                TicketStatusBadge(status = ticket.status)
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = ticket.subject,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TradigooTextPrimary
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "By ${ticket.customerName} • ${ticket.category}",
-                fontSize = 12.sp,
-                color = TradigooTextSecondary
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = ticket.ticketNumber, style = MaterialTheme.typography.labelSmall, color = TradigooNavy)
+            TicketStatusBadge(status = ticket.status)
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(text = ticket.subject, style = MaterialTheme.typography.titleSmall, color = TradigooTextPrimary)
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(text = "${ticket.customerName} · ${ticket.category}", style = MaterialTheme.typography.bodySmall, color = TradigooTextSecondary)
     }
 }
 
@@ -504,38 +466,52 @@ private fun TicketCard(ticket: ApiSupportTicket, onClick: () -> Unit) {
 private fun TicketStatusBadge(status: String) {
     val (bg, fg) = when (status.uppercase()) {
         "NEW" -> Pair(TradigooNavyBg, TradigooNavy)
-        "ASSIGNED", "IN_PROGRESS", "WAITING_FOR_CUSTOMER" -> Pair(TradigooWarningBg, TradigooWarning)
-        "ESCALATED" -> Pair(TradigooErrorBg, TradigooError)
+        "ASSIGNED", "IN_PROGRESS", "WAITING_FOR_CUSTOMER" -> Pair(TradigooAmberBg, TradigooAmber)
+        "ESCALATED" -> Pair(StatusErrorBg, StatusError)
         "RESOLVED", "CLOSED" -> Pair(TradigooEmeraldBg, TradigooEmeraldDark)
         else -> Pair(TradigooSurfaceElevated, TradigooTextSecondary)
     }
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(TradigooRadius.xs))
             .background(bg)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = TradigooSpacing.sm, vertical = 2.dp)
     ) {
-        Text(text = status.replace("_", " "), color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = status.replace("_", " "),
+            style = MaterialTheme.typography.labelSmall,
+            color = fg,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
 @Composable
 private fun MetricChip(label: String, count: Int, color: Color, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-        border = BorderStroke(1.dp, TradigooCardBorder)
+    TradigooCard(
+        cornerRadius = TradigooRadius.lg,
+        contentPadding = PaddingValues(vertical = TradigooSpacing.sm, horizontal = TradigooSpacing.xs),
+        modifier = modifier
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = count.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
-            Text(text = label, fontSize = 10.sp, color = TradigooTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = count.toString(),
+                style = TradigooTextStyles.kpiValue,
+                color = color,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = TradigooTextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

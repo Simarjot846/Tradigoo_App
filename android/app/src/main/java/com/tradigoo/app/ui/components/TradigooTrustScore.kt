@@ -1,19 +1,21 @@
 package com.tradigoo.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,13 +33,14 @@ import com.tradigoo.app.ui.theme.*
 import kotlin.math.roundToInt
 
 /**
- * Dedicated Wholesaler-ONLY Tradigoo Trust Score card.
+ * Dedicated Wholesaler-ONLY Tradigoo Trust Score component.
  *
  * Strictly renders the authoritative backend payload from /api/trust-score/{userId}:
  * - Never fabricates a maximum score denominator (no /1000).
- * - Never adds arbitrary bonus points.
+ * - Never modifies score calculation or +50 eligible completed-order reward logic.
  * - Circular ring represents the real fulfillment ratio (completedOrders / totalOrders).
- * - Rule: +50 points for every successfully completed eligible order.
+ *
+ * Pass [compact] = true for dashboard summaries (keeps Home clean and scannable).
  */
 @Composable
 fun TradigooTrustScore(
@@ -45,6 +48,7 @@ fun TradigooTrustScore(
     activeListings: Int? = null,
     gstVerifiedFallback: Boolean = false,
     completedOrdersFallback: Int = 0,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val backendScore = trustScore?.score
@@ -61,207 +65,185 @@ fun TradigooTrustScore(
     }
     val sweepAngle = if (totalOrders > 0) (fulfillmentRate / 100f) * 360f else 0f
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = TradigooSurface),
-        border = BorderStroke(1.dp, TradigooCardBorder)
+    var showBreakdown by remember(compact) { mutableStateOf(!compact) }
+
+    TradigooCard(
+        cornerRadius = TradigooRadius.lg,
+        contentPadding = PaddingValues(TradigooSpacing.cardPaddingLarge),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // Navy & Gold Header Band
+        // Top Header + Ring Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (compact) Modifier.clickable { showBreakdown = !showBreakdown }
+                    else Modifier
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.md)
+        ) {
+            // Crisp Gold Fulfillment Ring
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(TradigooBrandGradient)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                modifier = Modifier.size(if (compact) 62.dp else 78.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.WorkspacePremium,
-                        contentDescription = null,
-                        tint = TradigooGoldLight,
-                        modifier = Modifier.size(22.dp)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val strokePx = (if (compact) 5.5.dp else 6.5.dp).toPx()
+                    drawArc(
+                        color = TradigooDivider,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Tradigoo Trust Score",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    if (sweepAngle > 0f) {
+                        drawArc(
+                            brush = Brush.sweepGradient(
+                                colors = listOf(TradigooGoldDark, TradigooGold, TradigooGoldLight, TradigooGoldDark)
+                            ),
+                            startAngle = -90f,
+                            sweepAngle = sweepAngle,
+                            useCenter = false,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
                         )
-                        if (backendLabel != null) {
-                            Text(
-                                text = backendLabel,
-                                fontSize = 11.5.sp,
-                                color = TradigooGoldLight,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
                     }
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = (backendScore ?: 0).toString(),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = if (compact) 15.sp else 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = TradigooNavy,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "pts",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = TradigooGoldDark
+                    )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                // Circular Fulfillment Ring + Backend Score
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(96.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val strokePx = 8.dp.toPx()
-                            drawArc(
-                                color = Color(0xFFE2E8F0),
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                            )
-                            if (sweepAngle > 0f) {
-                                drawArc(
-                                    brush = Brush.sweepGradient(
-                                        colors = listOf(TradigooGoldDark, TradigooGold, TradigooGoldLight, TradigooGoldDark)
-                                    ),
-                                    startAngle = -90f,
-                                    sweepAngle = sweepAngle,
-                                    useCenter = false,
-                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
-                                )
-                            }
-                        }
-
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Trust Score",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TradigooTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (backendLabel != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(TradigooRadius.xs))
+                                .background(TradigooGoldBg)
+                                .border(TradigooBorder.hairline, TradigooGoldBorder, RoundedCornerShape(TradigooRadius.xs))
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        ) {
                             Text(
-                                text = (backendScore ?: 0).toString(),
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = TradigooTextPrimary,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = "points",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TradigooGoldDark
+                                text = backendLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = TradigooGoldDark,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Verified reliability record",
-                            fontSize = 11.5.sp,
-                            color = TradigooTextSecondary
-                        )
-                        Text(
-                            text = if (totalOrders > 0) {
-                                "$fulfillmentRate% fulfillment ($completedOrders/$totalOrders orders)"
-                            } else {
-                                "No completed orders yet"
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TradigooTextPrimary
-                        )
-                        if (totalOrders > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color(0xFFE2E8F0))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(fulfillmentRate / 100f)
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(TradigooGoldGradient)
-                                )
-                            }
-                        }
-                        Text(
-                            text = trustScore?.methodology
-                                ?: "Exactly +50 points for every successfully completed eligible order. Other orders award 0 points.",
-                            fontSize = 11.sp,
-                            color = TradigooTextTertiary,
-                            lineHeight = 15.sp
-                        )
                     }
                 }
 
-                HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.7f))
+                Text(
+                    text = if (totalOrders > 0) {
+                        "$fulfillmentRate% fulfillment ($completedOrders/$totalOrders orders)"
+                    } else {
+                        "No completed orders yet"
+                    },
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = TradigooTextSecondary
+                )
 
-                // Hairline-divided verified factors
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Verified account record",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TradigooTextSecondary
-                    )
+                Text(
+                    text = trustScore?.methodology
+                        ?: "+50 pts per eligible completed order. Pending, cancelled or disputed earn 0.",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Normal,
+                        lineHeight = 14.sp
+                    ),
+                    color = TradigooTextTertiary,
+                    maxLines = if (compact) 2 else 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
 
+            if (compact) {
+                Icon(
+                    imageVector = if (showBreakdown) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = "Toggle score details",
+                    tint = TradigooTextTertiary,
+                    modifier = Modifier.size(TradigooIconSize.lg)
+                )
+            }
+        }
+
+        AnimatedVisibility(visible = showBreakdown) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = TradigooSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
+            ) {
+                HorizontalDivider(color = TradigooDivider)
+
+                TrustFactorRow(
+                    icon = Icons.Outlined.CheckCircle,
+                    iconTint = if (completedOrders > 0) TradigooEmerald else TradigooTextTertiary,
+                    label = "Completed orders",
+                    note = "+50 pts per eligible order",
+                    value = completedOrders.toString(),
+                    valueColor = if (completedOrders > 0) TradigooEmeraldDark else TradigooTextPrimary
+                )
+
+                TrustFactorRow(
+                    icon = if (gstVerified) Icons.Outlined.VerifiedUser else Icons.Outlined.Schedule,
+                    iconTint = if (gstVerified) TradigooEmerald else TradigooGoldDark,
+                    label = "GST verification",
+                    note = "Informational · 0 bonus pts",
+                    value = if (gstVerified) "Verified" else "Pending",
+                    valueColor = if (gstVerified) TradigooEmeraldDark else TradigooGoldDark
+                )
+
+                TrustFactorRow(
+                    icon = Icons.Outlined.ReportProblem,
+                    iconTint = if (disputedOrders > 0) StatusError else TradigooTextTertiary,
+                    label = "Disputed orders",
+                    note = "Disputed orders earn 0 pts",
+                    value = disputedOrders.toString(),
+                    valueColor = if (disputedOrders > 0) StatusError else TradigooTextPrimary
+                )
+
+                if (activeListings != null) {
                     TrustFactorRow(
-                        icon = Icons.Default.CheckCircle,
-                        iconTint = if (completedOrders > 0) TradigooEmerald else TradigooTextTertiary,
-                        label = "Completed orders",
-                        note = "+50 pts per completed order",
-                        value = completedOrders.toString(),
-                        valueColor = if (completedOrders > 0) TradigooEmeraldDark else TradigooTextPrimary
+                        icon = Icons.Outlined.Inventory2,
+                        iconTint = TradigooNavy,
+                        label = "Active listings",
+                        note = "Live catalog · 0 bonus pts",
+                        value = activeListings.coerceAtLeast(0).toString(),
+                        valueColor = TradigooTextPrimary
                     )
-
-                    HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.5f))
-
-                    TrustFactorRow(
-                        icon = if (gstVerified) Icons.Default.VerifiedUser else Icons.Default.Schedule,
-                        iconTint = if (gstVerified) TradigooEmerald else TradigooGoldDark,
-                        label = "GST verification",
-                        note = "Informational · 0 bonus pts",
-                        value = if (gstVerified) "Verified" else "Pending",
-                        valueColor = if (gstVerified) TradigooEmeraldDark else TradigooGoldDark
-                    )
-
-                    HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.5f))
-
-                    TrustFactorRow(
-                        icon = Icons.Default.Warning,
-                        iconTint = if (disputedOrders > 0) StatusError else TradigooTextTertiary,
-                        label = "Disputed orders",
-                        note = "Disputed orders earn 0 pts",
-                        value = disputedOrders.toString(),
-                        valueColor = if (disputedOrders > 0) StatusError else TradigooTextPrimary
-                    )
-
-                    if (activeListings != null) {
-                        HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.5f))
-                        TrustFactorRow(
-                            icon = Icons.Default.Inventory2,
-                            iconTint = TradigooBlue,
-                            label = "Active listings",
-                            note = "Live catalog · 0 bonus pts",
-                            value = activeListings.coerceAtLeast(0).toString(),
-                            valueColor = TradigooTextPrimary
-                        )
-                    }
                 }
             }
         }
@@ -285,37 +267,38 @@ private fun TrustFactorRow(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(TradigooIconSize.sm)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = label,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = TradigooTextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = note,
-                    fontSize = 10.5.sp,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 9.5.sp
+                    ),
                     color = TradigooTextTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(TradigooSpacing.sm))
         Text(
             text = value,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
             color = valueColor,
             maxLines = 1
         )

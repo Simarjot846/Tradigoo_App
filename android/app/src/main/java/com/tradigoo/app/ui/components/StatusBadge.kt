@@ -2,16 +2,17 @@ package com.tradigoo.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.tradigoo.app.ui.theme.*
 
 @Composable
@@ -21,48 +22,66 @@ fun StatusBadge(
 ) {
     val normalized = status.trim().lowercase()
 
-    val (bgColor, textColor, borderColor, displayLabel) = when {
-        normalized == "payment_in_escrow" || normalized == "payment_held" ->
-            Quad(TradigooNavyBg, TradigooNavy, TradigooNavy.copy(alpha = 0.25f), "In Escrow")
-        normalized == "payment_pending" || normalized == "order_created" ->
-            Quad(TradigooAmberBg, TradigooAmber, TradigooAmber.copy(alpha = 0.3f), "Payment Pending")
-        normalized == "shipped" || normalized == "courier_verified" ->
-            Quad(TradigooGoldBg, TradigooGoldDark, TradigooGold.copy(alpha = 0.35f), if (normalized == "courier_verified") "Courier Verified" else "Shipped")
-        normalized == "delivered" ->
-            Quad(TradigooBlueBg, TradigooBlue, TradigooBlue.copy(alpha = 0.3f), "Delivered (Verify OTP)")
-        normalized == "inspection" || normalized == "inspection_pending" ->
-            Quad(TradigooAmberBg, TradigooAmber, TradigooAmber.copy(alpha = 0.3f), "24h Inspection")
-        normalized == "completed" || normalized == "payment_released" ->
-            Quad(TradigooEmeraldBg, TradigooEmeraldDark, TradigooEmerald.copy(alpha = 0.3f), "Completed")
-        normalized == "disputed" ->
-            Quad(StatusErrorBg, StatusError, StatusError.copy(alpha = 0.3f), "Disputed")
-        normalized == "refunded" ->
-            Quad(TradigooSurfaceElevated, TradigooTextSecondary, TradigooCardBorder, "Refunded")
-        normalized == "cancelled" ->
-            Quad(StatusErrorBg, StatusError, StatusError.copy(alpha = 0.3f), "Cancelled")
+    val style = when (normalized) {
+        "payment_in_escrow", "payment_held" ->
+            BadgeStyle(TradigooNavyBg, TradigooNavy, TradigooNavyMuted, TradigooNavy, "In Escrow")
+        "payment_pending", "order_created" ->
+            BadgeStyle(TradigooAmberBg, TradigooAmber, TradigooAmberBorder, TradigooAmber, "Pending")
+        "shipped" ->
+            BadgeStyle(TradigooGoldBg, TradigooGoldDark, TradigooGoldBorder, TradigooGoldDark, "Shipped")
+        "courier_verified" ->
+            BadgeStyle(TradigooGoldBg, TradigooGoldDark, TradigooGoldBorder, TradigooGoldDark, "Courier Verified")
+        "delivered" ->
+            BadgeStyle(TradigooBlueBg, TradigooBlue, TradigooBlue.copy(alpha = 0.22f), TradigooBlue, "Verify OTP")
+        "inspection", "inspection_pending", "otp_confirmed" ->
+            BadgeStyle(TradigooAmberBg, TradigooAmber, TradigooAmberBorder, TradigooAmber, "24h Inspection")
+        "completed", "payment_released" ->
+            BadgeStyle(TradigooEmeraldBg, TradigooEmeraldDark, TradigooEmeraldBorder, TradigooEmerald, "Completed")
+        "disputed" ->
+            BadgeStyle(StatusErrorBg, StatusError, StatusErrorBorder, StatusError, "Disputed")
+        "refunded" ->
+            BadgeStyle(TradigooSurfaceElevated, TradigooTextSecondary, TradigooCardBorder, TradigooTextTertiary, "Refunded")
+        "cancelled" ->
+            BadgeStyle(StatusErrorBg, StatusError, StatusErrorBorder, StatusError, "Cancelled")
         else ->
-            Quad(
+            BadgeStyle(
                 TradigooNavyBg,
                 TradigooNavy,
-                TradigooNavy.copy(alpha = 0.25f),
+                TradigooNavyMuted,
+                TradigooNavy,
                 normalized.replace("_", " ").replaceFirstChar { it.uppercase() }
             )
     }
 
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(TradigooRadius.xs))
+            .background(style.bg)
+            .border(TradigooBorder.hairline, style.border, RoundedCornerShape(TradigooRadius.xs))
+            .padding(horizontal = TradigooSpacing.sm, vertical = 3.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(style.dot)
+        )
         Text(
-            text = displayLabel,
-            color = textColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold
+            text = style.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = style.fg,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
 
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+private data class BadgeStyle(
+    val bg: Color,
+    val fg: Color,
+    val border: Color,
+    val dot: Color,
+    val label: String
+)

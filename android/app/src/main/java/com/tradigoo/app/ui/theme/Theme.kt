@@ -29,8 +29,11 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = TradigooSurfaceElevated,
     onSurfaceVariant = TradigooTextSecondary,
     outline = TradigooCardBorder,
+    outlineVariant = TradigooDivider,
     error = StatusError,
-    onError = TradigooSurface
+    onError = TradigooSurface,
+    errorContainer = StatusErrorBg,
+    onErrorContainer = StatusError
 )
 
 @Composable
@@ -38,6 +41,7 @@ fun TradigooTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
+    // Brand currently ships with a light-first clean commerce surface system.
     val colorScheme = if (darkTheme) LightColorScheme else LightColorScheme
 
     val view = LocalView.current
@@ -45,7 +49,9 @@ fun TradigooTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = true
             }
         }
     }
@@ -53,6 +59,7 @@ fun TradigooTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = TradigooTypography,
+        shapes = TradigooShapes,
         content = content
     )
 }
