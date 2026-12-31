@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tradigoo.app.domain.model.UserRole
+import com.tradigoo.app.ui.components.ChatMessage
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
 import com.tradigoo.app.ui.components.TradigooTopBar
 import com.tradigoo.app.ui.navigation.WholesalerTab
@@ -42,6 +43,7 @@ fun WholesalerMainScreen(
     var selectedTab by remember { mutableStateOf<WholesalerTab>(WholesalerTab.Home) }
     var showAiAssistant by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
+    val chatHistory = remember { mutableStateListOf<ChatMessage>() }
     val snackbarHostState = remember { SnackbarHostState() }
 
     BackHandler(enabled = showNotifications || selectedTab != WholesalerTab.Home) {
@@ -367,7 +369,8 @@ fun WholesalerMainScreen(
     if (showAiAssistant) {
         TradigooAiAssistantDialog(
             role = UserRole.WHOLESALER,
-            onDismiss = { showAiAssistant = false }
+            onDismiss = { showAiAssistant = false },
+            conversationHistory = chatHistory
         )
     }
 

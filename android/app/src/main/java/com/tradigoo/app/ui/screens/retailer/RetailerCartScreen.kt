@@ -56,7 +56,7 @@ fun RetailerCartScreen(
                 )
                 Text(
                     text = if (cartItems.isEmpty()) "No items staged"
-                    else "${cartItems.size} item${if (cartItems.size == 1) "" else "s"} ready for escrow checkout",
+                    else "${cartItems.size} item${if (cartItems.size == 1) "" else "s"} ready for checkout",
                     style = MaterialTheme.typography.bodySmall,
                     color = TradigooTextSecondary
                 )
@@ -277,7 +277,7 @@ fun RetailerCartScreen(
                         }
 
                         TradigooPrimaryButton(
-                            text = "Place Escrow Order",
+                            text = "Proceed to Checkout",
                             isLoading = isActionLoading,
                             height = 44.dp,
                             onClick = onCheckout,

@@ -42,7 +42,8 @@ fun RetailerOrdersScreen(
     onExploreMarketplace: () -> Unit,
     onVerifyOtp: (String, String) -> Unit,
     onConfirmQuality: (String) -> Unit,
-    onRaiseDispute: (String, String, Uri?) -> Unit
+    onRaiseDispute: (String, String, Uri?) -> Unit,
+    onOrderClick: (Order) -> Unit = {}
 ) {
     var selectedFilter by remember { mutableStateOf("All") }
     var otpTargetOrder by remember { mutableStateOf<Order?>(null) }
@@ -193,7 +194,8 @@ fun RetailerOrdersScreen(
                     val status = order.normalizedStatus()
                     TradigooCard(
                         cornerRadius = TradigooRadius.lg,
-                        contentPadding = PaddingValues(TradigooSpacing.cardPadding)
+                        contentPadding = PaddingValues(TradigooSpacing.cardPadding),
+                        onClick = { onOrderClick(order) }
                     ) {
                         // Top Meta Row
                         Row(
@@ -275,7 +277,17 @@ fun RetailerOrdersScreen(
                         Spacer(modifier = Modifier.height(TradigooSpacing.sm))
 
                         when (status) {
-                            "payment_in_escrow", "payment_pending" -> {
+                            "payment_pending" -> {
+                                OrderNoticeStrip(
+                                    bg = TradigooAmberBg,
+                                    fg = TradigooAmber,
+                                    text = buildString {
+                                        append("Payment pending verification — not marked as paid.")
+                                        if (!order.otp.isNullOrBlank()) append(" Delivery OTP: ${order.otp}")
+                                    }
+                                )
+                            }
+                            "payment_in_escrow" -> {
                                 OrderNoticeStrip(
                                     bg = TradigooNavyBg,
                                     fg = TradigooNavy,

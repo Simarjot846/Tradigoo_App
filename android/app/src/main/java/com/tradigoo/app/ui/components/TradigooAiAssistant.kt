@@ -2,6 +2,7 @@ package com.tradigoo.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -9,12 +10,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +44,8 @@ data class ChatMessage(
     val sender: String,
     val text: String,
     val isUser: Boolean,
+    val isError: Boolean = false,
+    val retryPrompt: String? = null,
     val sources: List<String> = emptyList(),
     val timestamp: Long = System.currentTimeMillis()
 )
@@ -46,7 +54,8 @@ data class ChatMessage(
 @Composable
 fun TradigooAiAssistantDialog(
     role: UserRole,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    conversationHistory: MutableList<ChatMessage>? = null
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
@@ -64,10 +73,17 @@ fun TradigooAiAssistantDialog(
         "Hello! I am Tradigoo's Sourcing Assistant. Ask about bulk sourcing, escrow protection, or 24-hour delivery inspection."
     }
 
-    val messages = remember {
+    val fallbackMessages = remember {
         mutableStateListOf(
             ChatMessage(sender = "Tradigoo Assistant", text = initialMessage, isUser = false)
         )
+    }
+    val messages = conversationHistory ?: fallbackMessages
+
+    LaunchedEffect(Unit) {
+        if (messages.isEmpty()) {
+            messages.add(ChatMessage(sender = "Tradigoo Assistant", text = initialMessage, isUser = false))
+        }
     }
 
     val samplePrompts = if (role == UserRole.WHOLESALER) {
@@ -92,18 +108,24 @@ fun TradigooAiAssistantDialog(
         }
     }
 
-    fun sendMessage(prompt: String) {
+    fun sendMessage(prompt: String, appendUserBubble: Boolean = true) {
         val clean = prompt.trim()
         if (clean.isEmpty() || isLoading) return
 
-        val history = messages.drop(1).takeLast(6).map { msg ->
-            ApiChatHistoryItem(
-                role = if (msg.isUser) "user" else "assistant",
-                content = msg.text
-            )
-        }
+        val history = messages
+            .drop(1)
+            .filter { !it.isError }
+            .takeLast(6)
+            .map { msg ->
+                ApiChatHistoryItem(
+                    role = if (msg.isUser) "user" else "assistant",
+                    content = msg.text
+                )
+            }
 
-        messages.add(ChatMessage(sender = "You", text = clean, isUser = true))
+        if (appendUserBubble) {
+            messages.add(ChatMessage(sender = "You", text = clean, isUser = true))
+        }
         isLoading = true
         coroutineScope.launch {
             when (val result = repository.askAssistant(clean, history)) {
@@ -118,7 +140,15 @@ fun TradigooAiAssistantDialog(
                     )
                 }
                 is Resource.Error -> {
-                    messages.add(ChatMessage(sender = "Tradigoo Assistant", text = result.message, isUser = false))
+                    messages.add(
+                        ChatMessage(
+                            sender = "Tradigoo Assistant",
+                            text = result.message,
+                            isUser = false,
+                            isError = true,
+                            retryPrompt = clean
+                        )
+                    )
                 }
                 else -> {}
             }
@@ -128,12 +158,12 @@ fun TradigooAiAssistantDialog(
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val screenHeight = configuration.screenHeightDp.dp
-    val targetSheetHeight = (screenHeight * if (isExpanded) 0.85f else 0.58f).coerceAtLeast(320.dp)
+    val targetSheetHeight = (screenHeight * if (isExpanded) 0.85f else 0.62f).coerceAtLeast(340.dp)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = TradigooRadius.sheet, topEnd = TradigooRadius.sheet),
         containerColor = TradigooSurface,
         contentColor = TradigooTextPrimary,
         dragHandle = {
@@ -159,7 +189,7 @@ fun TradigooAiAssistantDialog(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = TradigooSpacing.lg, vertical = TradigooSpacing.sm),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -169,31 +199,30 @@ fun TradigooAiAssistantDialog(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
-                            .background(TradigooBrandGradient),
+                            .background(TradigooNavy),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
                             tint = TradigooGoldLight,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(TradigooSpacing.sm))
                     Column {
                         Text(
-                            text = "Tradigoo Trade Assistant",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = "Tradigoo Assistant",
+                            style = MaterialTheme.typography.titleMedium,
                             color = TradigooTextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Verified Knowledge-Base Only",
-                            fontSize = 11.5.sp,
+                            text = "Verified Knowledge-Base & Live Catalog",
+                            style = MaterialTheme.typography.bodySmall,
                             color = TradigooTextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -204,18 +233,18 @@ fun TradigooAiAssistantDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = { isExpanded = !isExpanded },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.CloseFullscreen else Icons.Default.OpenInFull,
-                            contentDescription = if (isExpanded) "Compact view" else "Expand full height",
+                            contentDescription = if (isExpanded) "Compact view" else "Expand",
                             tint = TradigooTextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
@@ -227,29 +256,29 @@ fun TradigooAiAssistantDialog(
                 }
             }
 
-            HorizontalDivider(color = TradigooCardBorder)
+            HorizontalDivider(color = TradigooDivider)
 
             // Horizontally Scrollable Suggested Prompts
             LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(TradigooSpacing.sm),
+                contentPadding = PaddingValues(horizontal = TradigooSpacing.lg, vertical = TradigooSpacing.sm),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(samplePrompts) { prompt ->
                     Surface(
                         onClick = { sendMessage(prompt) },
-                        shape = RoundedCornerShape(10.dp),
+                        enabled = !isLoading,
+                        shape = RoundedCornerShape(TradigooRadius.pill),
                         color = TradigooNavyBg,
-                        border = BorderStroke(1.dp, TradigooNavy.copy(alpha = 0.18f))
+                        border = BorderStroke(TradigooBorder.hairline, TradigooNavyMuted)
                     ) {
                         Text(
                             text = prompt,
-                            fontSize = 11.5.sp,
+                            style = MaterialTheme.typography.labelSmall,
                             color = TradigooNavy,
-                            fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = TradigooSpacing.md, vertical = 6.dp)
                         )
                     }
                 }
@@ -261,11 +290,21 @@ fun TradigooAiAssistantDialog(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(horizontal = TradigooSpacing.lg, vertical = TradigooSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(TradigooSpacing.sm)
             ) {
                 items(messages) { msg ->
-                    ChatBubble(message = msg)
+                    ChatBubble(
+                        message = msg,
+                        canRetry = !isLoading && msg.isError && !msg.retryPrompt.isNullOrBlank(),
+                        onRetry = {
+                            val retryText = msg.retryPrompt
+                            if (!retryText.isNullOrBlank()) {
+                                messages.remove(msg)
+                                sendMessage(retryText, appendUserBubble = false)
+                            }
+                        }
+                    )
                 }
 
                 if (isLoading) {
@@ -279,10 +318,10 @@ fun TradigooAiAssistantDialog(
                                 strokeWidth = 2.dp,
                                 color = TradigooNavy
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(TradigooSpacing.sm))
                             Text(
-                                text = "Fetching Tradigoo trade guidance...",
-                                fontSize = 12.sp,
+                                text = "Fetching verified Tradigoo answer...",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = TradigooTextSecondary
                             )
                         }
@@ -290,43 +329,56 @@ fun TradigooAiAssistantDialog(
                 }
             }
 
-            // Bottom Input Composer (Always visible above keyboard & nav bar)
+            // Bottom Input Composer
             Surface(
                 color = TradigooSurface,
-                tonalElevation = 2.dp,
+                tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    HorizontalDivider(color = TradigooCardBorder)
+                    HorizontalDivider(color = TradigooDivider)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = TradigooSpacing.md, vertical = TradigooSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedTextField(
                             value = inputText,
                             onValueChange = { inputText = it },
+                            textStyle = MaterialTheme.typography.bodyLarge,
                             placeholder = {
                                 Text(
                                     text = "Ask about escrow, orders, or products...",
-                                    fontSize = 13.sp,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TradigooTextTertiary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             },
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(TradigooRadius.lg),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(
+                                onSend = {
+                                    val prompt = inputText.trim()
+                                    if (prompt.isNotEmpty() && !isLoading) {
+                                        inputText = ""
+                                        sendMessage(prompt)
+                                    }
+                                }
+                            ),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = TradigooNavy,
                                 unfocusedBorderColor = TradigooCardBorder,
-                                focusedContainerColor = TradigooBackground,
-                                unfocusedContainerColor = TradigooBackground
+                                focusedContainerColor = TradigooSurfaceSubtle,
+                                unfocusedContainerColor = TradigooSurfaceSubtle,
+                                cursorColor = TradigooNavy
                             ),
                             maxLines = 3
                         )
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(TradigooSpacing.sm))
 
                         IconButton(
                             enabled = inputText.isNotBlank() && !isLoading,
@@ -338,17 +390,17 @@ fun TradigooAiAssistantDialog(
                                 }
                             },
                             modifier = Modifier
-                                .size(46.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (inputText.isNotBlank() && !isLoading) TradigooNavy else TradigooCardBorder
+                                    if (inputText.isNotBlank() && !isLoading) TradigooNavy else TradigooBorderStrong
                                 )
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "Send",
                                 tint = if (inputText.isNotBlank() && !isLoading) TradigooGoldLight else Color.White,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -359,10 +411,27 @@ fun TradigooAiAssistantDialog(
 }
 
 @Composable
-private fun ChatBubble(message: ChatMessage) {
+private fun ChatBubble(
+    message: ChatMessage,
+    canRetry: Boolean = false,
+    onRetry: () -> Unit = {}
+) {
     val alignment = if (message.isUser) Alignment.End else Alignment.Start
-    val bg = if (message.isUser) TradigooNavy else TradigooSurfaceElevated
-    val textColor = if (message.isUser) Color.White else TradigooTextPrimary
+    val bg = when {
+        message.isUser -> TradigooNavy
+        message.isError -> StatusErrorBg
+        else -> TradigooSurfaceSubtle
+    }
+    val border = when {
+        message.isUser -> null
+        message.isError -> BorderStroke(TradigooBorder.hairline, StatusErrorBorder)
+        else -> BorderStroke(TradigooBorder.hairline, TradigooCardBorder)
+    }
+    val textColor = when {
+        message.isUser -> Color.White
+        message.isError -> StatusError
+        else -> TradigooTextPrimary
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -370,48 +439,84 @@ private fun ChatBubble(message: ChatMessage) {
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (message.isUser) 16.dp else 4.dp,
-                bottomEnd = if (message.isUser) 4.dp else 16.dp
+                topStart = TradigooRadius.lg,
+                topEnd = TradigooRadius.lg,
+                bottomStart = if (message.isUser) TradigooRadius.lg else TradigooRadius.xs,
+                bottomEnd = if (message.isUser) TradigooRadius.xs else TradigooRadius.lg
             ),
             color = bg,
-            border = if (!message.isUser) BorderStroke(1.dp, TradigooCardBorder) else null,
-            modifier = Modifier.widthIn(max = 300.dp)
+            border = border,
+            modifier = Modifier.widthIn(max = 304.dp)
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
+            Column(modifier = Modifier.padding(TradigooSpacing.md)) {
                 if (!message.isUser) {
-                    Text(
-                        text = message.sender,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TradigooGoldDark
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (message.isError) {
+                            Icon(
+                                imageVector = Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = StatusError,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Text(
+                            text = if (message.isError) "Assistant Error" else message.sender,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (message.isError) StatusError else TradigooGoldDark
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(3.dp))
                 }
                 Text(
                     text = message.text,
-                    fontSize = 13.sp,
-                    color = textColor,
-                    lineHeight = 18.sp
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = textColor
                 )
-                if (!message.isUser && message.sources.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    HorizontalDivider(color = TradigooCardBorder.copy(alpha = 0.6f))
-                    Spacer(modifier = Modifier.height(6.dp))
+                if (canRetry) {
+                    Spacer(modifier = Modifier.height(TradigooSpacing.sm))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(TradigooRadius.sm))
+                            .background(TradigooSurface)
+                            .clickable { onRetry() }
+                            .padding(horizontal = TradigooSpacing.sm, vertical = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = "Retry",
+                            tint = TradigooNavy,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "Retry",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TradigooNavy
+                        )
+                    }
+                }
+                if (!message.isUser && !message.isError && message.sources.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(TradigooSpacing.sm))
+                    HorizontalDivider(color = TradigooDivider)
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Sources:",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                         color = TradigooTextTertiary
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     message.sources.take(3).forEach { source ->
                         Text(
                             text = "• $source",
-                            fontSize = 10.5.sp,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 10.sp
+                            ),
                             color = TradigooNavy,
-                            lineHeight = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

@@ -26,8 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tradigoo.app.domain.model.Order
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.UserRole
+import com.tradigoo.app.ui.components.ChatMessage
 import com.tradigoo.app.ui.components.TradigooAiAssistantDialog
 import com.tradigoo.app.ui.components.TradigooTopBar
 import com.tradigoo.app.ui.navigation.RetailerTab
@@ -45,20 +47,51 @@ fun RetailerMainScreen(
     var selectedTab by remember { mutableStateOf<RetailerTab>(RetailerTab.Home) }
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
     var selectedWholesalerId by remember { mutableStateOf<String?>(null) }
+    var checkoutTarget by remember { mutableStateOf<CheckoutTarget?>(null) }
+    var confirmedOrders by remember { mutableStateOf<List<Order>?>(null) }
+    var selectedOrderId by remember { mutableStateOf<String?>(null) }
+    var selectedOrderFallback by remember { mutableStateOf<Order?>(null) }
     var showAiAssistant by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
+    val chatHistory = remember { mutableStateListOf<ChatMessage>() }
+
+    val selectedOrder = selectedOrderId?.let { id ->
+        uiState.orders.firstOrNull { it.id == id } ?: selectedOrderFallback?.takeIf { it.id == id }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val cartCount = uiState.cartItems.size
-    val isInDetailView = selectedProduct != null || selectedWholesalerId != null || showNotifications
+    val isInDetailView = selectedProduct != null ||
+        selectedWholesalerId != null ||
+        checkoutTarget != null ||
+        confirmedOrders != null ||
+        selectedOrder != null ||
+        showNotifications
 
     // Clean system back-stack handling for sub-screens and non-home tabs
-    BackHandler(enabled = showNotifications || selectedWholesalerId != null || selectedProduct != null || selectedTab != RetailerTab.Home) {
+    BackHandler(
+        enabled = showNotifications ||
+            confirmedOrders != null ||
+            checkoutTarget != null ||
+            selectedWholesalerId != null ||
+            selectedOrder != null ||
+            selectedProduct != null ||
+            selectedTab != RetailerTab.Home
+    ) {
         when {
             showNotifications -> showNotifications = false
+            confirmedOrders != null -> {
+                confirmedOrders = null
+                selectedTab = RetailerTab.Orders
+            }
+            checkoutTarget != null -> checkoutTarget = null
             selectedWholesalerId != null -> {
                 selectedWholesalerId = null
                 viewModel.clearWholesalerProfile()
+            }
+            selectedOrder != null -> {
+                selectedOrderId = null
+                selectedOrderFallback = null
             }
             selectedProduct != null -> {
                 selectedProduct = null
@@ -89,7 +122,14 @@ fun RetailerMainScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(
+                    bottom = if (checkoutTarget != null || selectedProduct != null) 76.dp else 0.dp
+                )
+            )
+        },
         topBar = {
             if (!isInDetailView) {
                 Column {
@@ -337,7 +377,61 @@ fun RetailerMainScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            if (selectedWholesalerId != null) {
+            if (confirmedOrders != null) {
+                val placed = confirmedOrders!!
+                RetailerOrderConfirmationScreen(
+                    orders = placed,
+                    onViewOrderDetail = { order ->
+                        confirmedOrders = null
+                        checkoutTarget = null
+                        selectedProduct = null
+                        viewModel.clearProductDetail()
+                        selectedOrderFallback = order
+                        selectedOrderId = order.id
+                        selectedTab = RetailerTab.Orders
+                    },
+                    onGoToMyOrders = {
+                        confirmedOrders = null
+                        checkoutTarget = null
+                        selectedProduct = null
+                        viewModel.clearProductDetail()
+                        selectedOrderId = null
+                        selectedOrderFallback = null
+                        selectedTab = RetailerTab.Orders
+                    },
+                    onContinueShopping = {
+                        confirmedOrders = null
+                        checkoutTarget = null
+                        selectedProduct = null
+                        viewModel.clearProductDetail()
+                        selectedOrderId = null
+                        selectedOrderFallback = null
+                        selectedTab = RetailerTab.Home
+                    }
+                )
+            } else if (checkoutTarget != null) {
+                val currentTarget = checkoutTarget!!
+                RetailerCheckoutScreen(
+                    target = currentTarget,
+                    user = uiState.user,
+                    isActionLoading = uiState.isActionLoading,
+                    onBack = { checkoutTarget = null },
+                    onPlaceDirectOrder = { prod, qty ->
+                        viewModel.placeDirectOrder(prod, qty) { createdOrder ->
+                            checkoutTarget = null
+                            selectedProduct = null
+                            viewModel.clearProductDetail()
+                            confirmedOrders = listOf(createdOrder)
+                        }
+                    },
+                    onPlaceCartOrders = {
+                        viewModel.checkoutFromCart { createdList ->
+                            checkoutTarget = null
+                            confirmedOrders = createdList
+                        }
+                    }
+                )
+            } else if (selectedWholesalerId != null) {
                 val sellerId = selectedWholesalerId!!
                 LaunchedEffect(sellerId) {
                     viewModel.loadWholesalerProfile(sellerId)
@@ -364,6 +458,21 @@ fun RetailerMainScreen(
                         viewModel.addToCart(prod, prod.minOrderQuantity.coerceAtLeast(1))
                     }
                 )
+            } else if (selectedOrder != null) {
+                RetailerOrderDetailScreen(
+                    order = selectedOrder,
+                    isActionLoading = uiState.isActionLoading,
+                    onBack = {
+                        selectedOrderId = null
+                        selectedOrderFallback = null
+                    },
+                    onOpenWholesaler = { sid ->
+                        selectedWholesalerId = sid
+                    },
+                    onVerifyOtp = { orderId, code -> viewModel.verifyOrderOtp(orderId, code) },
+                    onConfirmQuality = { orderId -> viewModel.confirmOrderQuality(orderId) },
+                    onRaiseDispute = { orderId, reason, uri -> viewModel.raiseDispute(orderId, reason, uri) }
+                )
             } else if (selectedProduct != null) {
                 val baseProd = selectedProduct!!
                 val displayProd = uiState.productDetailOverride?.takeIf { it.id == baseProd.id } ?: baseProd
@@ -381,11 +490,7 @@ fun RetailerMainScreen(
                     },
                     onAddToCart = { p, qty -> viewModel.addToCart(p, qty) },
                     onBuyNow = { p, qty ->
-                        viewModel.addToCart(p, qty, mode = "set") {
-                            selectedProduct = null
-                            viewModel.clearProductDetail()
-                            selectedTab = RetailerTab.Cart
-                        }
+                        checkoutTarget = CheckoutTarget.DirectProduct(p, qty)
                     },
                     onOpenWholesaler = { sid ->
                         selectedWholesalerId = sid
@@ -456,7 +561,11 @@ fun RetailerMainScreen(
                         onExploreMarketplace = { selectedTab = RetailerTab.Discover },
                         onVerifyOtp = { orderId, code -> viewModel.verifyOrderOtp(orderId, code) },
                         onConfirmQuality = { orderId -> viewModel.confirmOrderQuality(orderId) },
-                        onRaiseDispute = { orderId, reason, uri -> viewModel.raiseDispute(orderId, reason, uri) }
+                        onRaiseDispute = { orderId, reason, uri -> viewModel.raiseDispute(orderId, reason, uri) },
+                        onOrderClick = { order ->
+                            selectedOrderFallback = order
+                            selectedOrderId = order.id
+                        }
                     )
                 }
                 RetailerTab.Cart -> {
@@ -466,8 +575,8 @@ fun RetailerMainScreen(
                         onUpdateQuantity = { id, qty -> viewModel.updateCartQuantity(id, qty) },
                         onRemoveItem = { id -> viewModel.removeFromCart(id) },
                         onCheckout = {
-                            viewModel.checkout {
-                                selectedTab = RetailerTab.Orders
+                            if (uiState.cartItems.isNotEmpty()) {
+                                checkoutTarget = CheckoutTarget.FromCart(uiState.cartItems)
                             }
                         },
                         onExploreProducts = { selectedTab = RetailerTab.Discover }
@@ -494,7 +603,8 @@ fun RetailerMainScreen(
     if (showAiAssistant) {
         TradigooAiAssistantDialog(
             role = UserRole.RETAILER,
-            onDismiss = { showAiAssistant = false }
+            onDismiss = { showAiAssistant = false },
+            conversationHistory = chatHistory
         )
     }
 

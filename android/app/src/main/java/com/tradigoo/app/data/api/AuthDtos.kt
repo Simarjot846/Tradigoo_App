@@ -220,7 +220,8 @@ data class ApiNestedProfile(
 data class CreateOrderRequest(
     @SerializedName("seller_id") val sellerId: String,
     @SerializedName("product_id") val productId: String,
-    @SerializedName("quantity") val quantity: Int
+    @SerializedName("quantity") val quantity: Int,
+    @SerializedName("payment_mode") val paymentMode: String = "payment_pending"
 )
 
 data class UpdateOrderStatusRequest(

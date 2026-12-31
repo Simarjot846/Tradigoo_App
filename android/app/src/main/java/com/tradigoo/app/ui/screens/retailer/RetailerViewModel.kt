@@ -64,6 +64,7 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     private val sessionManager = SessionManager.getInstance(application)
     private val inFlightCartProductIds = mutableSetOf<String>()
     private val inFlightQualityOrderIds = mutableSetOf<String>()
+    private var isCheckoutInFlight = false
 
     private val _uiState = MutableStateFlow(RetailerUiState())
     val uiState: StateFlow<RetailerUiState> = _uiState.asStateFlow()
@@ -466,36 +467,158 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun checkout(onSuccess: () -> Unit) {
-        val items = _uiState.value.cartItems
-        if (items.isEmpty()) {
+    fun placeDirectOrder(
+        product: Product,
+        quantity: Int,
+        onSuccess: (Order) -> Unit
+    ) {
+        if (isCheckoutInFlight) return
+        val sellerId = product.sellerId?.trim().orEmpty()
+        if (sellerId.isBlank()) {
+            _uiState.value = _uiState.value.copy(error = "Supplier information is missing for this product. Please refresh and try again.")
+            return
+        }
+        val activeUser = _uiState.value.user ?: sessionManager.getUser()
+        if (activeUser != null && sellerId == activeUser.id) {
+            _uiState.value = _uiState.value.copy(error = "You cannot place an order for your own product listing.")
+            return
+        }
+        val moq = product.minOrderQuantity.coerceAtLeast(1)
+        if (quantity < moq) {
+            _uiState.value = _uiState.value.copy(error = "Quantity must be at least MOQ ($moq ${product.unit}).")
+            return
+        }
+
+        isCheckoutInFlight = true
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
+                when (val result = orderRepository.createOrder(sellerId, product.id, quantity)) {
+                    is Resource.Success -> {
+                        val raw = result.data
+                        val enriched = raw.copy(
+                            productName = if (raw.productName == "Wholesale Consignment") product.name else raw.productName,
+                            sellerBusinessName = raw.sellerBusinessName?.takeIf { it.isNotBlank() && it != "Supplier" }
+                                ?: product.sellerBusinessName
+                                ?: product.sellerName
+                                ?: raw.sellerBusinessName,
+                            sellerLocation = raw.sellerLocation ?: product.sellerLocation,
+                            sellerGstVerified = raw.sellerGstVerified || product.sellerGstVerified,
+                            unit = raw.unit.ifBlank { product.unit },
+                            category = raw.category ?: product.category,
+                            imageUrl = raw.imageUrl ?: product.imageUrl
+                        )
+                        val updatedOrders = listOf(enriched) + _uiState.value.orders.filterNot { it.id == enriched.id }
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            orderPlacedSuccess = true,
+                            orders = updatedOrders,
+                            actionMessage = "Order #${enriched.id.take(8).uppercase()} placed (${enriched.status.replace('_', ' ')})."
+                        )
+                        loadData()
+                        onSuccess(enriched)
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            error = result.message
+                        )
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
+                }
+            } finally {
+                isCheckoutInFlight = false
+            }
+        }
+    }
+
+    fun checkoutFromCart(onSuccess: (List<Order>) -> Unit) {
+        if (isCheckoutInFlight) return
+        val itemsSnapshot = _uiState.value.cartItems.toList()
+        if (itemsSnapshot.isEmpty()) {
             _uiState.value = _uiState.value.copy(error = "Your cart is empty.")
             return
         }
 
+        isCheckoutInFlight = true
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
-            when (val result = cartRepository.checkout()) {
-                is Resource.Success -> {
-                    _uiState.value = _uiState.value.copy(
-                        isActionLoading = false,
-                        orderPlacedSuccess = true,
-                        actionMessage = "Escrow order(s) placed (${result.data.size} shipment${if (result.data.size == 1) "" else "s"})."
-                    )
-                    loadData()
-                    onSuccess()
+            try {
+                _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
+                when (val result = cartRepository.checkout()) {
+                    is Resource.Success -> {
+                        val orderIds = result.data
+                        val activeUser = _uiState.value.user ?: sessionManager.getUser()
+                        val fetchedOrders = if (activeUser != null) {
+                            when (val ordRes = orderRepository.getOrders(activeUser.id, UserRole.RETAILER)) {
+                                is Resource.Success -> ordRes.data
+                                else -> emptyList()
+                            }
+                        } else emptyList()
+
+                        val matchedOrders = if (orderIds.isNotEmpty()) {
+                            fetchedOrders.filter { it.id in orderIds }
+                        } else emptyList()
+
+                        val createdOrders = if (matchedOrders.isNotEmpty()) {
+                            matchedOrders
+                        } else {
+                            // Map strictly from server-returned real order IDs + cart snapshot metadata
+                            orderIds.mapIndexed { idx, oid ->
+                                val item = itemsSnapshot.getOrNull(idx)
+                                val pricing = item?.let {
+                                    TaxCalculator.calculateItemPricing(it.basePrice, it.quantity, it.category)
+                                }
+                                Order(
+                                    id = oid,
+                                    buyerId = activeUser?.id.orEmpty(),
+                                    sellerId = item?.sellerId.orEmpty(),
+                                    productId = item?.productId.orEmpty(),
+                                    productName = item?.productName ?: "Wholesale Order",
+                                    quantity = item?.quantity ?: 1,
+                                    unitPrice = item?.basePrice ?: 0.0,
+                                    totalAmount = pricing?.totalAmount ?: item?.totalPrice ?: 0.0,
+                                    status = "payment_pending",
+                                    createdAt = java.time.Instant.now().toString(),
+                                    sellerBusinessName = item?.sellerBusinessName ?: "Supplier",
+                                    unit = item?.unit ?: "unit",
+                                    category = item?.category,
+                                    imageUrl = item?.imageUrl
+                                )
+                            }
+                        }
+
+                        val mergedOrders = if (fetchedOrders.isNotEmpty()) fetchedOrders
+                        else (createdOrders + _uiState.value.orders).distinctBy { it.id }
+
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            orderPlacedSuccess = true,
+                            orders = mergedOrders,
+                            actionMessage = "Order(s) placed (${orderIds.size.coerceAtLeast(1)} shipment${if (orderIds.size == 1) "" else "s"})."
+                        )
+                        loadData()
+                        onSuccess(createdOrders)
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            error = result.message
+                        )
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
                 }
-                is Resource.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        isActionLoading = false,
-                        error = result.message
-                    )
-                }
-                else -> {
-                    _uiState.value = _uiState.value.copy(isActionLoading = false)
-                }
+            } finally {
+                isCheckoutInFlight = false
             }
         }
+    }
+
+    fun checkout(onSuccess: () -> Unit) {
+        checkoutFromCart { onSuccess() }
     }
 
     fun verifyOrderOtp(orderId: String, otpCode: String) {

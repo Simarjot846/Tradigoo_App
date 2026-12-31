@@ -123,6 +123,11 @@ export async function POST() {
   const succeededCartItemIds: string[] = [];
   const failedItems: Array<{ productName: string; reason: string }> = [];
 
+  const hasRazorpayConfig = Boolean(
+    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+  );
+  const initialOrderStatus = hasRazorpayConfig ? 'payment_in_escrow' : 'payment_pending';
+
   for (const item of validItems) {
     const qty = Math.floor(Number(item.quantity));
     const unitPrice = Number(item.product.base_price);
@@ -138,7 +143,7 @@ export async function POST() {
         quantity: qty,
         unit_price: unitPrice,
         total_amount: pricing.totalAmount,
-        status: 'payment_in_escrow',
+        status: initialOrderStatus,
         otp,
         otp_verified: false,
       })

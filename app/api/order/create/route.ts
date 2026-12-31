@@ -9,7 +9,7 @@ const MAX_ORDER_QTY = 1_000_000;
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { seller_id, product_id, quantity } = body;
+    const { seller_id, product_id, quantity, payment_mode } = body;
 
     const session = await getAuthenticatedSession();
     if (!session) {
@@ -69,6 +69,14 @@ export async function POST(req: Request) {
     const pricing = calculateItemPricing(Number(product.base_price), qty, product.category);
     const resolvedSellerId = product.seller_id || seller_id;
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
+    // Never mark an order as paid/in_escrow when caller explicitly requests honest unpaid placement
+    const hasRazorpayConfig = Boolean(
+      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+    );
+    const initialStatus =
+      payment_mode === 'payment_pending' || !hasRazorpayConfig
+        ? 'payment_pending'
+        : 'payment_in_escrow';
 
     const { data: order, error } = await supabase
       .from('orders')
@@ -79,7 +87,7 @@ export async function POST(req: Request) {
         quantity: qty,
         unit_price: Number(product.base_price),
         total_amount: pricing.totalAmount,
-        status: 'payment_in_escrow',
+        status: initialStatus,
         otp: generatedOtp,
         otp_verified: false,
       })
