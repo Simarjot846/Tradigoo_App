@@ -31,8 +31,17 @@ class NotificationRepository(private val context: Context) {
                         unreadCount = body.unreadCount ?: 0
                     )
                 )
+            } else if (response.code() == 404) {
+                // Gracefully return empty feed if notifications endpoint is not deployed yet
+                Resource.Success(NotificationFeed(items = emptyList(), unreadCount = 0))
             } else {
-                Resource.Error(body?.error ?: "Could not load notifications")
+                Resource.Error(
+                    body?.error ?: RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Could not load notifications."
+                    )
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Network error loading notifications", e)

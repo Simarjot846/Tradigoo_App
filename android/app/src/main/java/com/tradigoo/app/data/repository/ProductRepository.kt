@@ -3,10 +3,11 @@ package com.tradigoo.app.data.repository
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
-import com.google.gson.Gson
 import com.tradigoo.app.data.api.ApiCreateProductRequest
 import com.tradigoo.app.data.api.ApiProduct
+import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.data.api.ApiUpdateProductRequest
+import com.tradigoo.app.data.api.ApiWholesalerSummary
 import com.tradigoo.app.data.api.RetrofitClient
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.domain.model.Product
@@ -17,11 +18,16 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
+data class WholesalerProfileResult(
+    val wholesaler: ApiWholesalerSummary?,
+    val trustScore: ApiTrustScoreResponse?,
+    val products: List<Product>
+)
+
 class ProductRepository(private val context: Context) {
 
     private val api = RetrofitClient.getApiService(context)
     private val sessionManager = SessionManager.getInstance(context)
-    private val gson = Gson()
 
     suspend fun getProducts(
         category: String? = null,
@@ -44,10 +50,16 @@ class ProductRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!.map(::mapApiProduct))
             } else {
-                Resource.Error(extractErrorMessage(response.errorBody()?.string()) ?: "Failed to load marketplace products")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to load marketplace products."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to load products from server", e)
+            Resource.Error(e.localizedMessage ?: "Network error loading products.", e)
         }
     }
 
@@ -55,12 +67,76 @@ class ProductRepository(private val context: Context) {
         try {
             val response = api.getProductById(id)
             if (response.isSuccessful && response.body() != null) {
-                Resource.Success(mapApiProduct(response.body()!!))
+                var mapped = mapApiProduct(response.body()!!)
+                // If detail endpoint returned seller_id without nested seller object,
+                // try enriching strictly from the real public wholesaler profile endpoint.
+                val sid = mapped.sellerId
+                if (!sid.isNullOrBlank() && mapped.sellerBusinessName.isNullOrBlank() && mapped.sellerName.isNullOrBlank()) {
+                    try {
+                        val wRes = api.getWholesalerById(sid)
+                        val w = wRes.body()?.wholesaler
+                        if (wRes.isSuccessful && w != null) {
+                            mapped = mapped.copy(
+                                sellerName = w.name,
+                                sellerBusinessName = w.businessName ?: w.name,
+                                sellerBusinessType = w.businessType,
+                                sellerLocation = w.location,
+                                sellerImageUrl = RetrofitClient.resolveUrl(w.profileImageUrl),
+                                sellerDescription = w.businessDescription,
+                                sellerYearsInBusiness = w.yearsInBusiness,
+                                sellerSuccessfulOrders = w.successfulOrders,
+                                sellerCreatedAt = w.createdAt,
+                                sellerGstVerified = w.gstVerified == true
+                            )
+                        }
+                    } catch (_: Exception) {
+                        // Non-blocking enrichment
+                    }
+                }
+                Resource.Success(mapped)
             } else {
-                Resource.Error(extractErrorMessage(response.errorBody()?.string()) ?: "Product not found")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Product not found."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to load product details", e)
+            Resource.Error(e.localizedMessage ?: "Failed to load product details.", e)
+        }
+    }
+
+    suspend fun getWholesalerProfile(sellerId: String): Resource<WholesalerProfileResult> = withContext(Dispatchers.IO) {
+        val cleanId = sellerId.trim()
+        if (cleanId.isBlank()) {
+            return@withContext Resource.Error("Invalid wholesaler ID.")
+        }
+        try {
+            val response = api.getWholesalerById(cleanId)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Resource.Success(
+                    WholesalerProfileResult(
+                        wholesaler = body.wholesaler?.copy(
+                            profileImageUrl = RetrofitClient.resolveUrl(body.wholesaler.profileImageUrl)
+                        ),
+                        trustScore = body.trustScore,
+                        products = body.products.map(::mapApiProduct)
+                    )
+                )
+            } else {
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Wholesaler profile is not available yet."
+                    )
+                )
+            }
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Unable to load wholesaler profile.", e)
         }
     }
 
@@ -89,10 +165,16 @@ class ProductRepository(private val context: Context) {
             if (response.isSuccessful && body?.url != null) {
                 Resource.Success(body.url)
             } else {
-                Resource.Error(body?.error ?: extractErrorMessage(response.errorBody()?.string()) ?: "Failed to upload product image")
+                Resource.Error(
+                    body?.error ?: RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to upload product image."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Error uploading product image", e)
+            Resource.Error(e.localizedMessage ?: "Error uploading product image.", e)
         }
     }
 
@@ -123,10 +205,16 @@ class ProductRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(mapApiProduct(response.body()!!))
             } else {
-                Resource.Error(extractErrorMessage(response.errorBody()?.string()) ?: "Failed to publish product")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to publish product."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Network error creating product", e)
+            Resource.Error(e.localizedMessage ?: "Network error creating product.", e)
         }
     }
 
@@ -154,10 +242,16 @@ class ProductRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(mapApiProduct(response.body()!!))
             } else {
-                Resource.Error(extractErrorMessage(response.errorBody()?.string()) ?: "Failed to update product")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to update product."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Error updating product", e)
+            Resource.Error(e.localizedMessage ?: "Error updating product.", e)
         }
     }
 
@@ -167,10 +261,16 @@ class ProductRepository(private val context: Context) {
             if (response.isSuccessful) {
                 Resource.Success(true)
             } else {
-                Resource.Error(extractErrorMessage(response.errorBody()?.string()) ?: "Failed to delete product")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to delete product."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Error deleting product", e)
+            Resource.Error(e.localizedMessage ?: "Error deleting product.", e)
         }
     }
 
@@ -181,8 +281,8 @@ class ProductRepository(private val context: Context) {
             category = item.category,
             basePrice = item.basePrice,
             unit = item.unit ?: "kg",
-            minOrderQuantity = item.minOrderQuantity ?: 1,
-            imageUrl = item.imageUrl,
+            minOrderQuantity = (item.minOrderQuantity ?: 1).coerceAtLeast(1),
+            imageUrl = RetrofitClient.resolveUrl(item.imageUrl),
             description = item.description ?: "",
             demandLevel = item.demandLevel ?: "Standard",
             demandScore = item.demandScore ?: 75,
@@ -193,10 +293,10 @@ class ProductRepository(private val context: Context) {
             expiryDate = item.expiryDate,
             sellerId = item.seller?.id ?: item.sellerId,
             sellerName = item.seller?.name,
-            sellerBusinessName = item.seller?.businessName,
+            sellerBusinessName = item.seller?.businessName ?: item.seller?.name,
             sellerBusinessType = item.seller?.businessType,
             sellerLocation = item.seller?.location,
-            sellerImageUrl = item.seller?.profileImageUrl,
+            sellerImageUrl = RetrofitClient.resolveUrl(item.seller?.profileImageUrl),
             sellerDescription = item.seller?.businessDescription,
             sellerYearsInBusiness = item.seller?.yearsInBusiness,
             sellerSuccessfulOrders = item.seller?.successfulOrders,
@@ -204,15 +304,5 @@ class ProductRepository(private val context: Context) {
             sellerTrustScore = item.seller?.trustScore,
             sellerGstVerified = item.seller?.gstVerified == true
         )
-    }
-
-    private fun extractErrorMessage(rawBody: String?): String? {
-        if (rawBody.isNullOrBlank()) return null
-        return try {
-            val map = gson.fromJson(rawBody, Map::class.java)
-            (map?.get("error") as? String) ?: (map?.get("message") as? String) ?: rawBody
-        } catch (_: Exception) {
-            rawBody
-        }
     }
 }

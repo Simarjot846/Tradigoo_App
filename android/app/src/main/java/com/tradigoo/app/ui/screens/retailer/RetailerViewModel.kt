@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tradigoo.app.data.api.ApiNotificationItem
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
+import com.tradigoo.app.data.api.ApiWholesalerSummary
 import com.tradigoo.app.data.local.SessionManager
 import com.tradigoo.app.data.repository.AdminRepository
 import com.tradigoo.app.data.repository.AuthRepository
@@ -14,10 +15,15 @@ import com.tradigoo.app.data.repository.NotificationRepository
 import com.tradigoo.app.data.repository.OrderRepository
 import com.tradigoo.app.data.repository.ProductRepository
 import com.tradigoo.app.domain.model.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 data class RetailerUiState(
     val isLoading: Boolean = false,
@@ -37,7 +43,13 @@ data class RetailerUiState(
     val error: String? = null,
     val actionMessage: String? = null,
     val orderPlacedSuccess: Boolean = false,
+    val isProductDetailLoading: Boolean = false,
+    val productDetailOverride: Product? = null,
+    val viewedWholesalerId: String? = null,
+    val viewedWholesalerSummary: ApiWholesalerSummary? = null,
+    val viewedWholesalerProducts: List<Product> = emptyList(),
     val viewedWholesalerTrustScore: ApiTrustScoreResponse? = null,
+    val isWholesalerLoading: Boolean = false,
     val isWholesalerTrustLoading: Boolean = false
 )
 
@@ -78,7 +90,7 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
         )
 
         viewModelScope.launch {
-            // 1. Refresh user profile from server
+            // 1. Refresh user profile from server (falls back gracefully to cached user if /api/profile is 404)
             val activeUser = when (val profRes = authRepository.refreshProfile()) {
                 is Resource.Success -> {
                     _uiState.value = _uiState.value.copy(user = profRes.data)
@@ -99,6 +111,12 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
                         isLoading = false
                     )
                     applyFilters()
+                    // Compatibility fallback for older backend deployments where GET /api/products
+                    // omits seller_id/seller while GET /api/products/{id} returns the real seller.
+                    // Becomes an instant no-op once the updated backend is deployed.
+                    if (prodResult.data.any { it.sellerId.isNullOrBlank() }) {
+                        enrichMissingSellers(prodResult.data)
+                    }
                 }
                 is Resource.Error -> {
                     _uiState.value = _uiState.value.copy(
@@ -112,7 +130,7 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
             }
 
             // 3. Load cart, orders & live trust score when authenticated
-            if (activeUser != null) {
+            if (activeUser != null && sessionManager.hasRefreshableSession()) {
                 cartRepository.refreshCart()
 
                 when (val ordResult = orderRepository.getOrders(activeUser.id, UserRole.RETAILER)) {
@@ -139,7 +157,176 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * Fetches authoritative single-product details from GET /api/products/{id}
+     * so seller_id and nested wholesaler fields are always resolved even when the
+     * catalog list payload is minimal.
+     */
+    fun loadProductDetail(product: Product) {
+        if (product.id.isBlank()) return
+        _uiState.value = _uiState.value.copy(
+            isProductDetailLoading = true,
+            productDetailOverride = product
+        )
+        viewModelScope.launch {
+            when (val res = productRepository.getProductById(product.id)) {
+                is Resource.Success -> {
+                    val fresh = res.data
+                    _uiState.value = _uiState.value.copy(
+                        productDetailOverride = fresh,
+                        isProductDetailLoading = false
+                    )
+                    fresh.sellerId?.takeIf { it.isNotBlank() }?.let { loadWholesalerTrustScore(it) }
+                }
+                else -> {
+                    _uiState.value = _uiState.value.copy(isProductDetailLoading = false)
+                    product.sellerId?.takeIf { it.isNotBlank() }?.let { loadWholesalerTrustScore(it) }
+                }
+            }
+        }
+    }
+
+    fun clearProductDetail() {
+        _uiState.value = _uiState.value.copy(
+            productDetailOverride = null,
+            isProductDetailLoading = false
+        )
+    }
+
+    /**
+     * Loads real wholesaler profile, authoritative Trust Score, and products belonging
+     * strictly to that wholesaler via GET /api/wholesalers/{id}, with clean fallbacks
+     * to /api/products?sellerId={id} + /api/trust-score/{id} if the live backend has not
+     * yet been redeployed with /api/wholesalers.
+     */
+    fun loadWholesalerProfile(sellerId: String) {
+        val cleanId = sellerId.trim()
+        if (cleanId.isBlank()) return
+        _uiState.value = _uiState.value.copy(
+            viewedWholesalerId = cleanId,
+            viewedWholesalerSummary = null,
+            viewedWholesalerProducts = _uiState.value.products.filter { it.sellerId == cleanId },
+            viewedWholesalerTrustScore = _uiState.value.viewedWholesalerTrustScore?.takeIf { it.userId == cleanId },
+            isWholesalerLoading = true,
+            isWholesalerTrustLoading = true
+        )
+
+        viewModelScope.launch {
+            when (val res = productRepository.getWholesalerProfile(cleanId)) {
+                is Resource.Success -> {
+                    val data = res.data
+                    _uiState.value = _uiState.value.copy(
+                        viewedWholesalerSummary = data.wholesaler,
+                        viewedWholesalerProducts = data.products,
+                        viewedWholesalerTrustScore = data.trustScore ?: _uiState.value.viewedWholesalerTrustScore,
+                        isWholesalerLoading = false,
+                        isWholesalerTrustLoading = data.trustScore == null
+                    )
+                    if (data.trustScore == null) {
+                        fetchWholesalerTrustOnly(cleanId)
+                    }
+                }
+                else -> {
+                    // Fallback strictly to real database endpoints (never mock profiles)
+                    val knownForSeller = _uiState.value.products.filter { it.sellerId == cleanId }
+                    val prodsRes = productRepository.getProducts(sellerId = cleanId)
+                    if (prodsRes is Resource.Success) {
+                        // Strict ownership guarantee: only display products verified to belong to this sellerId.
+                        // If the legacy list endpoint strips seller_id, retain already-verified products from detail enrichment.
+                        val strictSellerProds = prodsRes.data.filter { it.sellerId == cleanId }
+                        _uiState.value = _uiState.value.copy(
+                            viewedWholesalerProducts = strictSellerProds.ifEmpty { knownForSeller },
+                            isWholesalerLoading = false
+                        )
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            viewedWholesalerProducts = knownForSeller,
+                            isWholesalerLoading = false
+                        )
+                    }
+                    fetchWholesalerTrustOnly(cleanId)
+                }
+            }
+        }
+    }
+
+    private fun enrichMissingSellers(initialProducts: List<Product>) {
+        val missingIds = initialProducts
+            .filter { it.sellerId.isNullOrBlank() && it.id.isNotBlank() }
+            .map { it.id }
+            .distinct()
+        if (missingIds.isEmpty()) return
+
+        viewModelScope.launch {
+            val semaphore = Semaphore(5)
+            val resolvedMap = coroutineScope {
+                missingIds.map { productId ->
+                    async {
+                        semaphore.withPermit {
+                            val detail = productRepository.getProductById(productId)
+                            if (detail is Resource.Success && !detail.data.sellerId.isNullOrBlank()) {
+                                productId to detail.data
+                            } else {
+                                null
+                            }
+                        }
+                    }
+                }.awaitAll().filterNotNull().toMap()
+            }
+
+            if (resolvedMap.isNotEmpty()) {
+                val updated = _uiState.value.products.map { existing ->
+                    val enriched = resolvedMap[existing.id]
+                    if (enriched != null) {
+                        existing.copy(
+                            sellerId = enriched.sellerId,
+                            sellerName = enriched.sellerName ?: existing.sellerName,
+                            sellerBusinessName = enriched.sellerBusinessName ?: existing.sellerBusinessName,
+                            sellerBusinessType = enriched.sellerBusinessType ?: existing.sellerBusinessType,
+                            sellerLocation = enriched.sellerLocation ?: existing.sellerLocation,
+                            sellerImageUrl = enriched.sellerImageUrl ?: existing.sellerImageUrl,
+                            sellerDescription = enriched.sellerDescription ?: existing.sellerDescription,
+                            sellerYearsInBusiness = enriched.sellerYearsInBusiness ?: existing.sellerYearsInBusiness,
+                            sellerSuccessfulOrders = enriched.sellerSuccessfulOrders ?: existing.sellerSuccessfulOrders,
+                            sellerCreatedAt = enriched.sellerCreatedAt ?: existing.sellerCreatedAt,
+                            sellerTrustScore = enriched.sellerTrustScore ?: existing.sellerTrustScore,
+                            sellerGstVerified = enriched.sellerGstVerified || existing.sellerGstVerified,
+                            batchNumber = enriched.batchNumber ?: existing.batchNumber,
+                            expiryDate = enriched.expiryDate ?: existing.expiryDate
+                        )
+                    } else existing
+                }
+                _uiState.value = _uiState.value.copy(products = updated)
+                applyFilters()
+            }
+        }
+    }
+
+    private suspend fun fetchWholesalerTrustOnly(sellerId: String) {
+        when (val res = adminRepository.getTrustScore(sellerId)) {
+            is Resource.Success -> {
+                _uiState.value = _uiState.value.copy(
+                    viewedWholesalerTrustScore = res.data,
+                    isWholesalerTrustLoading = false
+                )
+            }
+            else -> {
+                _uiState.value = _uiState.value.copy(isWholesalerTrustLoading = false)
+            }
+        }
+    }
+
+    fun clearWholesalerProfile() {
+        _uiState.value = _uiState.value.copy(
+            viewedWholesalerId = null,
+            viewedWholesalerSummary = null,
+            viewedWholesalerProducts = emptyList(),
+            isWholesalerLoading = false
+        )
+    }
+
     fun loadNotifications() {
+        if (!sessionManager.hasRefreshableSession()) return
         viewModelScope.launch {
             when (val res = notificationRepository.getNotifications()) {
                 is Resource.Success -> {
@@ -227,16 +414,22 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
         _uiState.value = _uiState.value.copy(filteredProducts = filtered)
     }
 
-    fun addToCart(product: Product, quantity: Int = product.minOrderQuantity, onAdded: (() -> Unit)? = null) {
+    fun addToCart(
+        product: Product,
+        quantity: Int = product.minOrderQuantity,
+        mode: String = "add",
+        onAdded: (() -> Unit)? = null
+    ) {
         if (!inFlightCartProductIds.add(product.id)) return
+        val safeQty = quantity.coerceAtLeast(product.minOrderQuantity.coerceAtLeast(1))
         viewModelScope.launch {
             try {
                 _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
-                when (val res = cartRepository.addToCart(product, quantity)) {
+                when (val res = cartRepository.addToCart(product, safeQty, mode = mode)) {
                     is Resource.Success -> {
                         _uiState.value = _uiState.value.copy(
                             isActionLoading = false,
-                            actionMessage = "Added ${quantity.coerceAtLeast(product.minOrderQuantity)} ${product.unit} of ${product.name} to cart"
+                            actionMessage = "Added $safeQty ${product.unit} of ${product.name} to cart"
                         )
                         onAdded?.invoke()
                     }
@@ -275,7 +468,10 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
 
     fun checkout(onSuccess: () -> Unit) {
         val items = _uiState.value.cartItems
-        if (items.isEmpty()) return
+        if (items.isEmpty()) {
+            _uiState.value = _uiState.value.copy(error = "Your cart is empty.")
+            return
+        }
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isActionLoading = true, error = null)
@@ -426,17 +622,7 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
                 isWholesalerTrustLoading = true,
                 viewedWholesalerTrustScore = null
             )
-            when (val res = adminRepository.getTrustScore(sellerId)) {
-                is Resource.Success -> {
-                    _uiState.value = _uiState.value.copy(
-                        viewedWholesalerTrustScore = res.data,
-                        isWholesalerTrustLoading = false
-                    )
-                }
-                else -> {
-                    _uiState.value = _uiState.value.copy(isWholesalerTrustLoading = false)
-                }
-            }
+            fetchWholesalerTrustOnly(sellerId)
         }
     }
 

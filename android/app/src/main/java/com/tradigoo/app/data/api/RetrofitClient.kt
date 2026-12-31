@@ -42,6 +42,58 @@ object RetrofitClient {
     val apiService: TradigooApiService
         get() = getApiService(applicationContext)
 
+    /**
+     * Resolves relative asset URLs (e.g. "/products/atta.jpg") against the configured API base URL
+     * so Coil on Android can load every product and avatar image cleanly.
+     */
+    fun resolveUrl(rawUrl: String?): String? {
+        val trimmed = rawUrl?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true) ||
+            trimmed.startsWith("content://", ignoreCase = true) ||
+            trimmed.startsWith("file://", ignoreCase = true)
+        ) {
+            return trimmed
+        }
+        val base = if (currentBaseUrl.endsWith("/")) currentBaseUrl.dropLast(1) else currentBaseUrl
+        return if (trimmed.startsWith("/")) "$base$trimmed" else "$base/$trimmed"
+    }
+
+    /**
+     * Extracts a clean, human-readable error message from API error bodies.
+     * Prevents raw HTML error pages (e.g., Next.js 404/502 pages) from leaking into Snackbars.
+     */
+    fun extractApiError(statusCode: Int, rawBody: String?, fallback: String): String {
+        val cleanBody = rawBody?.trim().orEmpty()
+        val looksLikeHtml = cleanBody.startsWith("<!DOCTYPE", ignoreCase = true) ||
+            cleanBody.startsWith("<html", ignoreCase = true) ||
+            cleanBody.contains("</html>", ignoreCase = true)
+
+        if (!looksLikeHtml && cleanBody.isNotBlank()) {
+            try {
+                val map = gson.fromJson(cleanBody, Map::class.java)
+                val parsed = (map?.get("error") as? String)?.trim()
+                    ?: (map?.get("message") as? String)?.trim()
+                if (!parsed.isNullOrBlank()) {
+                    return parsed.replace("\"", "").take(200)
+                }
+            } catch (_: Exception) {
+                if (cleanBody.length <= 180 && !cleanBody.startsWith("<")) {
+                    return cleanBody.replace("\"", "")
+                }
+            }
+        }
+
+        return when (statusCode) {
+            401 -> "Your session has expired. Please sign in again."
+            403 -> "You don't have permission to perform this action."
+            404 -> fallback
+            409 -> "This request conflicts with an existing record. Please refresh and try again."
+            502, 503, 504 -> "Tradigoo server is temporarily unavailable. Please retry in a moment."
+            else -> fallback
+        }
+    }
+
     private fun isAuthBypassPath(encodedPath: String): Boolean {
         return encodedPath.contains("/api/auth/signin") ||
             encodedPath.contains("/api/auth/signup") ||
@@ -92,7 +144,10 @@ object RetrofitClient {
                 refreshHttpClient.newCall(request).execute().use { res ->
                     val rawBody = res.body?.string()
                     if (!res.isSuccessful || rawBody.isNullOrBlank()) {
-                        if (res.code == 401) {
+                        // Only clear a stored access token when it is genuinely expired (or absent).
+                        // This avoids wiping a still-valid JWT if a backend deployment temporarily
+                        // fails cookie-based refresh.
+                        if (res.code == 401 && sessionManager.isAccessTokenExpired()) {
                             sessionManager.clearAuthToken()
                         }
                         return null

@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       email: cleanEmail,
       password,
       options: {
-        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'https://tradigoo-production.up.railway.app'}/auth/callback`,
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL || 'https://tradigoo.vercel.app'}/auth/callback`,
         data: {
           name: userData?.name || '',
           role: userData?.role || 'retailer',

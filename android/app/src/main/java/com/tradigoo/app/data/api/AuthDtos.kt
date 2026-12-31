@@ -263,12 +263,14 @@ data class RaiseDisputeResponse(
 data class ApiCartItem(
     @SerializedName("id") val id: String,
     @SerializedName("quantity") val quantity: Int,
+    @SerializedName("product_id") val productId: String? = null,
     @SerializedName("product") val product: ApiProduct? = null
 )
 
 data class CartRequest(
     @SerializedName("product_id") val productId: String,
-    @SerializedName("quantity") val quantity: Int
+    @SerializedName("quantity") val quantity: Int,
+    @SerializedName("mode") val mode: String = "add"
 )
 
 data class UpdateCartRequest(
@@ -276,9 +278,42 @@ data class UpdateCartRequest(
     @SerializedName("quantity") val quantity: Int
 )
 
+data class CartMutationResponse(
+    @SerializedName("success") val success: Boolean? = null,
+    @SerializedName("deleted") val deleted: Boolean? = false,
+    @SerializedName("cartCount") val cartCount: Int? = null,
+    @SerializedName("error") val error: String? = null,
+    @SerializedName("message") val message: String? = null
+)
+
 data class CheckoutResponse(
     @SerializedName("success") val success: Boolean? = null,
     @SerializedName("orderIds") val orderIds: List<String>? = null,
+    @SerializedName("partial") val partial: Boolean? = false,
+    @SerializedName("error") val error: String? = null
+)
+
+// Public Wholesaler Directory & Storefront Profile DTOs
+data class ApiWholesalerSummary(
+    @SerializedName("id") val id: String,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("business_name") val businessName: String? = null,
+    @SerializedName("business_type") val businessType: String? = null,
+    @SerializedName("location") val location: String? = null,
+    @SerializedName("gst_verified") val gstVerified: Boolean? = false,
+    @SerializedName("years_in_business") val yearsInBusiness: Int? = null,
+    @SerializedName("profile_image_url") val profileImageUrl: String? = null,
+    @SerializedName("business_description") val businessDescription: String? = null,
+    @SerializedName("successful_orders") val successfulOrders: Int? = 0,
+    @SerializedName("active_listings") val activeListings: Int? = 0,
+    @SerializedName("categories") val categories: List<String> = emptyList(),
+    @SerializedName("created_at") val createdAt: String? = null
+)
+
+data class ApiWholesalerProfileResponse(
+    @SerializedName("wholesaler") val wholesaler: ApiWholesalerSummary? = null,
+    @SerializedName("trustScore") val trustScore: ApiTrustScoreResponse? = null,
+    @SerializedName("products") val products: List<ApiProduct> = emptyList(),
     @SerializedName("error") val error: String? = null
 )
 
@@ -416,12 +451,21 @@ data class ApiNotificationsResponse(
     @SerializedName("error") val error: String? = null
 )
 
+data class ApiRewardSummary(
+    @SerializedName("awarded") val awarded: Boolean? = false,
+    @SerializedName("alreadyRewarded") val alreadyRewarded: Boolean? = false,
+    @SerializedName("points") val points: Int? = 0,
+    @SerializedName("newTotalPoints") val newTotalPoints: Int? = null
+)
+
 data class ConfirmQualityResponse(
     @SerializedName("success") val success: Boolean? = null,
     @SerializedName("alreadyCompleted") val alreadyCompleted: Boolean? = false,
     @SerializedName("status") val status: String? = null,
+    @SerializedName("settlementStatus") val settlementStatus: String? = null,
     @SerializedName("message") val message: String? = null,
     @SerializedName("escrowReleaseStatus") val escrowReleaseStatus: String? = null,
+    @SerializedName("reward") val reward: ApiRewardSummary? = null,
     @SerializedName("rewardAwarded") val rewardAwarded: Boolean? = false,
     @SerializedName("rewardPoints") val rewardPoints: Int? = 0,
     @SerializedName("error") val error: String? = null

@@ -41,6 +41,7 @@ fun RetailerProductDetailScreen(
     product: Product,
     allProducts: List<Product>,
     wholesalerTrustScore: ApiTrustScoreResponse?,
+    isActionLoading: Boolean = false,
     onBack: () -> Unit,
     onAddToCart: (Product, Int) -> Unit,
     onBuyNow: (Product, Int) -> Unit,
@@ -535,6 +536,7 @@ fun RetailerProductDetailScreen(
                         leadingIcon = Icons.Outlined.AddShoppingCart,
                         borderColor = TradigooNavy,
                         contentColor = TradigooNavy,
+                        enabled = !isActionLoading,
                         height = 44.dp,
                         onClick = { onAddToCart(product, quantity) },
                         modifier = Modifier.weight(1f)
@@ -542,6 +544,8 @@ fun RetailerProductDetailScreen(
 
                     TradigooPrimaryButton(
                         text = "Buy Now",
+                        enabled = !isActionLoading,
+                        isLoading = isActionLoading,
                         height = 44.dp,
                         onClick = { onBuyNow(product, quantity) },
                         modifier = Modifier.weight(1f)

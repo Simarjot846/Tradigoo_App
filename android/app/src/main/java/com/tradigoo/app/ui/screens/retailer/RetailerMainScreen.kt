@@ -56,8 +56,14 @@ fun RetailerMainScreen(
     BackHandler(enabled = showNotifications || selectedWholesalerId != null || selectedProduct != null || selectedTab != RetailerTab.Home) {
         when {
             showNotifications -> showNotifications = false
-            selectedWholesalerId != null -> selectedWholesalerId = null
-            selectedProduct != null -> selectedProduct = null
+            selectedWholesalerId != null -> {
+                selectedWholesalerId = null
+                viewModel.clearWholesalerProfile()
+            }
+            selectedProduct != null -> {
+                selectedProduct = null
+                viewModel.clearProductDetail()
+            }
             selectedTab != RetailerTab.Home -> selectedTab = RetailerTab.Home
         }
     }
@@ -334,37 +340,50 @@ fun RetailerMainScreen(
             if (selectedWholesalerId != null) {
                 val sellerId = selectedWholesalerId!!
                 LaunchedEffect(sellerId) {
-                    viewModel.loadWholesalerTrustScore(sellerId)
+                    viewModel.loadWholesalerProfile(sellerId)
                 }
                 RetailerWholesalerProfileScreen(
                     sellerId = sellerId,
-                    allProducts = uiState.products,
+                    wholesalerSummary = uiState.viewedWholesalerSummary,
+                    allProducts = uiState.viewedWholesalerProducts.ifEmpty {
+                        uiState.products.filter { it.sellerId == sellerId }
+                    },
                     trustScore = uiState.viewedWholesalerTrustScore,
-                    isLoadingTrust = uiState.isWholesalerTrustLoading,
-                    onBack = { selectedWholesalerId = null },
+                    isLoadingTrust = uiState.isWholesalerTrustLoading || uiState.isWholesalerLoading,
+                    onBack = {
+                        selectedWholesalerId = null
+                        viewModel.clearWholesalerProfile()
+                    },
                     onSelectProduct = { prod ->
                         selectedWholesalerId = null
+                        viewModel.clearWholesalerProfile()
                         selectedProduct = prod
-                        prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                        viewModel.loadProductDetail(prod)
                     },
                     onQuickAddToCart = { prod ->
                         viewModel.addToCart(prod, prod.minOrderQuantity.coerceAtLeast(1))
                     }
                 )
             } else if (selectedProduct != null) {
-                val prod = selectedProduct!!
-                LaunchedEffect(prod.sellerId) {
-                    prod.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                val baseProd = selectedProduct!!
+                val displayProd = uiState.productDetailOverride?.takeIf { it.id == baseProd.id } ?: baseProd
+                LaunchedEffect(baseProd.id) {
+                    viewModel.loadProductDetail(baseProd)
                 }
                 RetailerProductDetailScreen(
-                    product = prod,
+                    product = displayProd,
                     allProducts = uiState.products,
                     wholesalerTrustScore = uiState.viewedWholesalerTrustScore,
-                    onBack = { selectedProduct = null },
+                    isActionLoading = uiState.isActionLoading,
+                    onBack = {
+                        selectedProduct = null
+                        viewModel.clearProductDetail()
+                    },
                     onAddToCart = { p, qty -> viewModel.addToCart(p, qty) },
                     onBuyNow = { p, qty ->
-                        viewModel.addToCart(p, qty) {
+                        viewModel.addToCart(p, qty, mode = "set") {
                             selectedProduct = null
+                            viewModel.clearProductDetail()
                             selectedTab = RetailerTab.Cart
                         }
                     },
@@ -373,7 +392,7 @@ fun RetailerMainScreen(
                     },
                     onSelectProduct = { nextProd ->
                         selectedProduct = nextProd
-                        nextProd.sellerId?.let { viewModel.loadWholesalerTrustScore(it) }
+                        viewModel.loadProductDetail(nextProd)
                     }
                 )
             } else when (selectedTab) {

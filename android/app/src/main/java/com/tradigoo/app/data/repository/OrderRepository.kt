@@ -94,12 +94,20 @@ class OrderRepository(private val context: Context) {
             val body = response.body()
             if (response.isSuccessful && (body?.success != false)) {
                 val baseMsg = body?.message ?: "Quality confirmed and order marked completed."
-                val rewardNote = if (body?.rewardAwarded == true) {
-                    " +${body.rewardPoints ?: 50} credibility pts awarded to supplier."
+                val awarded = body?.reward?.awarded == true || body?.rewardAwarded == true
+                val pts = body?.reward?.points?.takeIf { it > 0 } ?: body?.rewardPoints?.takeIf { it > 0 } ?: 50
+                val rewardNote = if (awarded) {
+                    " +$pts credibility pts awarded to supplier."
                 } else ""
                 Resource.Success(baseMsg + rewardNote)
             } else {
-                Resource.Error(body?.error ?: extractErrorMessage(response.errorBody()?.string()) ?: "Could not confirm order quality")
+                Resource.Error(
+                    body?.error ?: RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Could not confirm order quality."
+                    )
+                )
             }
         } catch (e: Exception) {
             Resource.Error(e.localizedMessage ?: "Network error confirming quality", e)
@@ -186,7 +194,7 @@ class OrderRepository(private val context: Context) {
             buyerLocation = item.buyer?.location,
             unit = item.product?.unit ?: "kg",
             category = item.product?.category ?: "General",
-            imageUrl = item.product?.imageUrl,
+            imageUrl = RetrofitClient.resolveUrl(item.product?.imageUrl),
             otp = item.otp,
             otpVerified = item.otpVerified ?: false,
             inspectionDeadline = item.inspectionDeadline,
@@ -196,11 +204,6 @@ class OrderRepository(private val context: Context) {
 
     private fun extractErrorMessage(rawBody: String?): String? {
         if (rawBody.isNullOrBlank()) return null
-        return try {
-            val map = gson.fromJson(rawBody, Map::class.java)
-            (map?.get("error") as? String) ?: (map?.get("message") as? String) ?: rawBody
-        } catch (_: Exception) {
-            rawBody
-        }
+        return RetrofitClient.extractApiError(400, rawBody, "").takeIf { it.isNotBlank() }
     }
 }

@@ -1,5 +1,6 @@
 package com.tradigoo.app
 
+import com.tradigoo.app.data.api.RetrofitClient
 import com.tradigoo.app.data.local.JwtUtils
 import com.tradigoo.app.domain.model.CartItem
 import com.tradigoo.app.domain.model.Order
@@ -110,5 +111,36 @@ class TradigooCoreUnitTest {
         assertTrue(JwtUtils.isExpiringSoon(sampleJwt, bufferSeconds = 90L, nowEpochSec = 1999999950L))
         assertTrue(JwtUtils.isExpiringSoon(sampleJwt, bufferSeconds = 90L, nowEpochSec = 2000000500L))
         assertEquals(null, JwtUtils.extractExpiryEpochSeconds("not-a-jwt"))
+    }
+
+    @Test
+    fun `retrofitClient resolveUrl prefixes relative product paths and preserves absolute URLs`() {
+        val base = RetrofitClient.DEFAULT_BASE_URL.trimEnd('/')
+        assertEquals(
+            "$base/products/moisturizing-lotion.jpg",
+            RetrofitClient.resolveUrl("/products/moisturizing-lotion.jpg")
+        )
+        assertEquals(
+            "https://skcbzqbtjdctpxtgglbv.supabase.co/storage/v1/object/public/a.jpg",
+            RetrofitClient.resolveUrl("https://skcbzqbtjdctpxtgglbv.supabase.co/storage/v1/object/public/a.jpg")
+        )
+        assertEquals(null, RetrofitClient.resolveUrl("   "))
+        assertEquals(null, RetrofitClient.resolveUrl(null))
+    }
+
+    @Test
+    fun `retrofitClient extractApiError parses JSON and hides raw HTML error pages`() {
+        assertEquals(
+            "Minimum order quantity is 10.",
+            RetrofitClient.extractApiError(400, """{"error":"Minimum order quantity is 10."}""", "Fallback")
+        )
+        assertEquals(
+            "Your session has expired. Please sign in again.",
+            RetrofitClient.extractApiError(401, """<!DOCTYPE html><html><body>Unauthorized</body></html>""", "Fallback")
+        )
+        assertEquals(
+            "Wholesaler profile is not available yet.",
+            RetrofitClient.extractApiError(404, """<!DOCTYPE html><html><head><title>404</title></head></html>""", "Wholesaler profile is not available yet.")
+        )
     }
 }

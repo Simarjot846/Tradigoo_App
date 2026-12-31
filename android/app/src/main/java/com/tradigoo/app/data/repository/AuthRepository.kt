@@ -244,6 +244,12 @@ class AuthRepository(private val context: Context) {
                 logout()
                 return@withContext Resource.Error("Session expired. Please sign in again.")
             }
+            if (response.code() == 404) {
+                // Gracefully keep cached user profile if the backend endpoint isn't deployed yet
+                val cached = sessionManager.getUser()
+                return@withContext if (cached != null) Resource.Success(cached)
+                else Resource.Error("Profile service unavailable.")
+            }
             val profile = response.body()?.user
             if (response.isSuccessful && profile != null) {
                 val mapped = mapProfileToUser(profile)
@@ -252,7 +258,7 @@ class AuthRepository(private val context: Context) {
                 Resource.Success(mapped)
             } else {
                 val errorMsg = response.body()?.error
-                    ?: extractErrorMessage(response.errorBody()?.string())
+                    ?: extractErrorMessage(response.code(), response.errorBody()?.string())
                     ?: "Failed to refresh profile."
                 Resource.Error(errorMsg)
             }
@@ -339,12 +345,11 @@ class AuthRepository(private val context: Context) {
 
     private fun extractErrorMessage(rawBody: String?): String? {
         if (rawBody.isNullOrBlank()) return null
-        return try {
-            val map = gson.fromJson(rawBody, Map::class.java)
-            (map?.get("error") as? String) ?: (map?.get("message") as? String) ?: rawBody
-        } catch (_: Exception) {
-            rawBody
-        }
+        return RetrofitClient.extractApiError(400, rawBody, "").takeIf { it.isNotBlank() }
+    }
+
+    private fun extractErrorMessage(statusCode: Int, rawBody: String?): String? {
+        return RetrofitClient.extractApiError(statusCode, rawBody, "Request failed. Please try again.")
     }
 
     private fun cleanErrorMessage(raw: String): String {

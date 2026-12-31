@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
+import com.tradigoo.app.data.api.ApiWholesalerSummary
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.ui.components.*
 import com.tradigoo.app.ui.theme.*
@@ -40,6 +41,7 @@ import kotlin.math.roundToInt
 @Composable
 fun RetailerWholesalerProfileScreen(
     sellerId: String,
+    wholesalerSummary: ApiWholesalerSummary? = null,
     allProducts: List<Product>,
     trustScore: ApiTrustScoreResponse?,
     isLoadingTrust: Boolean,
@@ -64,20 +66,31 @@ fun RetailerWholesalerProfileScreen(
     val productRows = remember(filteredProducts) { filteredProducts.chunked(2) }
 
     val sample = sellerProducts.firstOrNull()
-    val hasSellerName = !sample?.sellerBusinessName.isNullOrBlank() || !sample?.sellerName.isNullOrBlank()
-    val businessName = sample?.sellerBusinessName?.takeIf { it.isNotBlank() }
+    val summaryName = wholesalerSummary?.businessName?.takeIf { it.isNotBlank() }
+        ?: wholesalerSummary?.name?.takeIf { it.isNotBlank() }
+    val sampleName = sample?.sellerBusinessName?.takeIf { it.isNotBlank() }
         ?: sample?.sellerName?.takeIf { it.isNotBlank() }
-        ?: "Wholesaler Profile Unavailable"
-    val businessType = sample?.sellerBusinessType?.takeIf { it.isNotBlank() }
-    val businessDescription = sample?.sellerDescription?.takeIf { it.isNotBlank() }
-    val sellerImageUrl = sample?.sellerImageUrl?.takeIf { it.isNotBlank() }
-    val yearsInBusiness = sample?.sellerYearsInBusiness?.takeIf { it > 0 }
-    val memberSinceYear = sample?.sellerCreatedAt?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
-    val location = sample?.sellerLocation?.takeIf { it.isNotBlank() }
+    val hasSellerName = summaryName != null || sampleName != null
+    val businessName = summaryName ?: sampleName ?: "Wholesaler Profile Unavailable"
+    val businessType = wholesalerSummary?.businessType?.takeIf { it.isNotBlank() }
+        ?: sample?.sellerBusinessType?.takeIf { it.isNotBlank() }
+    val businessDescription = wholesalerSummary?.businessDescription?.takeIf { it.isNotBlank() }
+        ?: sample?.sellerDescription?.takeIf { it.isNotBlank() }
+    val sellerImageUrl = wholesalerSummary?.profileImageUrl?.takeIf { it.isNotBlank() }
+        ?: sample?.sellerImageUrl?.takeIf { it.isNotBlank() }
+    val yearsInBusiness = wholesalerSummary?.yearsInBusiness?.takeIf { it > 0 }
+        ?: sample?.sellerYearsInBusiness?.takeIf { it > 0 }
+    val memberSinceYear = (wholesalerSummary?.createdAt ?: sample?.sellerCreatedAt)
+        ?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
+    val location = wholesalerSummary?.location?.takeIf { it.isNotBlank() }
+        ?: sample?.sellerLocation?.takeIf { it.isNotBlank() }
     val liveTrust = trustScore?.takeIf { it.userId == sellerId }
-    val gstVerified = liveTrust?.gstVerified ?: (sample?.sellerGstVerified == true)
-    val categories = remember(sellerProducts) {
-        sellerProducts.map { it.category }.filter { it.isNotBlank() }.distinct()
+    val gstVerified = liveTrust?.gstVerified
+        ?: wholesalerSummary?.gstVerified
+        ?: (sample?.sellerGstVerified == true)
+    val categories = remember(sellerProducts, wholesalerSummary) {
+        val fromProds = sellerProducts.map { it.category }.filter { it.isNotBlank() }.distinct()
+        if (fromProds.isNotEmpty()) fromProds else wholesalerSummary?.categories.orEmpty()
     }
 
     Column(

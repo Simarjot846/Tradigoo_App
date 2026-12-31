@@ -61,7 +61,7 @@ class WholesalerViewModel(application: Application) : AndroidViewModel(applicati
         )
 
         viewModelScope.launch {
-            val activeUser = if (sessionManager.hasValidToken()) {
+            val activeUser = if (sessionManager.hasRefreshableSession()) {
                 when (val profileRes = authRepository.refreshProfile()) {
                     is Resource.Success -> profileRes.data
                     else -> cachedUser

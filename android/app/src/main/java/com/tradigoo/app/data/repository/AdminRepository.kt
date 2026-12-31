@@ -18,10 +18,16 @@ class AdminRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                Resource.Error("Could not retrieve platform metrics")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Could not retrieve platform metrics."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to load platform stats")
+            Resource.Error(e.localizedMessage ?: "Failed to load platform stats.")
         }
     }
 
@@ -31,10 +37,16 @@ class AdminRepository(private val context: Context) {
             if (response.isSuccessful && response.body() != null) {
                 Resource.Success(response.body()!!)
             } else {
-                Resource.Error("Failed to calculate trust score")
+                Resource.Error(
+                    RetrofitClient.extractApiError(
+                        response.code(),
+                        response.errorBody()?.string(),
+                        "Failed to load trust score."
+                    )
+                )
             }
         } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Error loading trust score")
+            Resource.Error(e.localizedMessage ?: "Error loading trust score.")
         }
     }
 }

@@ -78,6 +78,15 @@ class SessionManager(context: Context) {
         )
     }
 
+    fun isAccessTokenExpired(): Boolean {
+        val token = getAuthToken() ?: return true
+        return JwtUtils.isExpiringSoon(
+            jwt = token,
+            explicitExpiresAtSec = getTokenExpiresAt(),
+            bufferSeconds = 0L
+        )
+    }
+
     fun clearAuthToken() {
         prefs.edit()
             .remove(KEY_AUTH_TOKEN)

@@ -74,11 +74,6 @@ class SupportTicketRepository(private val context: Context) {
 
     private fun extractErrorMessage(rawBody: String?): String? {
         if (rawBody.isNullOrBlank()) return null
-        return try {
-            val map = gson.fromJson(rawBody, Map::class.java)
-            (map?.get("error") as? String) ?: (map?.get("message") as? String) ?: rawBody
-        } catch (_: Exception) {
-            rawBody
-        }
+        return RetrofitClient.extractApiError(400, rawBody, "").takeIf { it.isNotBlank() }
     }
 }

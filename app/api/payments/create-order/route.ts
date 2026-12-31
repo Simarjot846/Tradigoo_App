@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase-server';
 import { getAuthenticatedSession } from '@/lib/server-auth';
 import { createRazorpayOrder } from '@/lib/razorpay';
+import { calculateItemPricing } from '@/lib/tax';
 import { z } from 'zod';
 
 const createOrderSchema = z.object({
   productId: z.string().uuid(),
   quantity: z.number().int().positive(),
-  sellerId: z.string().uuid(),
+  sellerId: z.string().uuid().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -22,7 +23,6 @@ export async function POST(request: NextRequest) {
     const userId = session.userId;
     const supabase = createServiceClient();
 
-    // Validate request body
     const body = await request.json();
     const validation = createOrderSchema.safeParse(body);
 
@@ -33,58 +33,81 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { productId, quantity, sellerId } = validation.data;
+    const { productId, quantity } = validation.data;
 
-    // Fetch product details
-    const { data: product, error: productError } = await supabase
+    let prodRes = await supabase
       .from('products')
-      .select('*')
+      .select('id, name, category, base_price, min_order_quantity, stock_quantity, seller_id, is_active')
       .eq('id', productId)
       .eq('is_active', true)
-      .single();
+      .maybeSingle();
 
-    if (productError || !product) {
-      return NextResponse.json(
-        { error: 'Product not found' },
-        { status: 404 }
-      );
+    if (prodRes.error && String(prodRes.error.message || '').toLowerCase().includes('stock_quantity')) {
+      prodRes = (await supabase
+        .from('products')
+        .select('id, name, category, base_price, min_order_quantity, seller_id, is_active')
+        .eq('id', productId)
+        .eq('is_active', true)
+        .maybeSingle()) as any;
     }
 
-    // Validate minimum order quantity
-    if (quantity < product.min_order_quantity) {
+    const product = prodRes.data as any;
+    if (prodRes.error || !product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+    }
+
+    // Always bind seller_id strictly from the authoritative product record
+    const authoritativeSellerId = product.seller_id;
+    if (!authoritativeSellerId) {
+      return NextResponse.json({ error: 'Product seller could not be resolved.' }, { status: 400 });
+    }
+    if (authoritativeSellerId === userId) {
+      return NextResponse.json({ error: 'You cannot purchase your own listing.' }, { status: 400 });
+    }
+
+    const moq = Math.max(1, Number(product.min_order_quantity || 1));
+    if (quantity < moq) {
       return NextResponse.json(
-        { error: `Minimum order quantity is ${product.min_order_quantity}` },
+        { error: `Minimum order quantity is ${moq}` },
         { status: 400 }
       );
     }
 
-    // Calculate total amount
-    const totalAmount = product.base_price * quantity;
-    const amountInPaise = Math.round(totalAmount * 100); // Convert to paise
+    if (typeof product.stock_quantity === 'number' && Number.isFinite(product.stock_quantity) && quantity > product.stock_quantity) {
+      return NextResponse.json(
+        { error: `Only ${product.stock_quantity} unit(s) available in stock.` },
+        { status: 400 }
+      );
+    }
+
+    // Compute exact category-aware GST total matching client previews
+    const unitPrice = Number(product.base_price);
+    const pricing = calculateItemPricing(unitPrice, quantity, product.category);
+    const amountInPaise = Math.round(pricing.totalAmount * 100);
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
         buyer_id: userId,
-        seller_id: sellerId,
+        seller_id: authoritativeSellerId,
         product_id: productId,
         quantity,
-        unit_price: product.base_price,
-        total_amount: totalAmount,
+        unit_price: unitPrice,
+        total_amount: pricing.totalAmount,
         status: 'payment_pending',
+        otp,
+        otp_verified: false,
       })
       .select()
       .single();
 
     if (orderError || !order) {
       console.error('Order creation error:', orderError);
-      return NextResponse.json(
-        { error: 'Failed to create order' },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
     }
 
-    // Create Razorpay order
+    // Create Razorpay order with manual capture for escrow
     const razorpayOrder = await createRazorpayOrder({
       amount: amountInPaise,
       currency: 'INR',
@@ -92,35 +115,29 @@ export async function POST(request: NextRequest) {
       notes: {
         order_id: order.id,
         buyer_id: userId,
-        seller_id: sellerId,
+        seller_id: authoritativeSellerId,
         product_id: productId,
       },
     });
 
-    // Update order with Razorpay order ID
-    const { error: updateError } = await supabase
+    await supabase
       .from('orders')
       .update({ razorpay_order_id: razorpayOrder.id })
       .eq('id', order.id);
-
-    if (updateError) {
-      console.error('Order update error:', updateError);
-    }
 
     return NextResponse.json({
       success: true,
       orderId: order.id,
       razorpayOrderId: razorpayOrder.id,
-      amount: totalAmount,
+      subtotal: pricing.taxableAmount,
+      gstRate: pricing.gstRate,
+      gstAmount: pricing.gstAmount,
+      amount: pricing.totalAmount,
       currency: 'INR',
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
     });
-
   } catch (error) {
     console.error('Create order error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

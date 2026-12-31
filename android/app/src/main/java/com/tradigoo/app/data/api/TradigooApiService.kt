@@ -62,6 +62,18 @@ interface TradigooApiService {
         @Path("id") id: String
     ): Response<ApiProduct>
 
+    // Wholesaler Public Directory & Storefront Endpoints
+    @GET("api/wholesalers")
+    suspend fun getWholesalers(
+        @Query("limit") limit: Int = 20,
+        @Query("verifiedOnly") verifiedOnly: Boolean? = null
+    ): Response<List<ApiWholesalerSummary>>
+
+    @GET("api/wholesalers/{id}")
+    suspend fun getWholesalerById(
+        @Path("id") id: String
+    ): Response<ApiWholesalerProfileResponse>
+
     @POST("api/products")
     suspend fun createProduct(
         @Body request: ApiCreateProductRequest
@@ -91,17 +103,17 @@ interface TradigooApiService {
     @POST("api/cart")
     suspend fun addToCart(
         @Body request: CartRequest
-    ): Response<GenericResponse>
+    ): Response<CartMutationResponse>
 
     @PUT("api/cart")
     suspend fun updateCartItem(
         @Body request: UpdateCartRequest
-    ): Response<GenericResponse>
+    ): Response<CartMutationResponse>
 
     @DELETE("api/cart")
     suspend fun deleteCartItem(
         @Query("id") id: String
-    ): Response<GenericResponse>
+    ): Response<CartMutationResponse>
 
     @POST("api/checkout")
     suspend fun checkout(): Response<CheckoutResponse>
