@@ -71,6 +71,7 @@ Thumbs.db
 
 # Nested git repositories
 Tradigoo_Live/
+Tradigoo_App/
 
 # Build artifacts
 dist/
