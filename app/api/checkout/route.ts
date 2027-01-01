@@ -123,10 +123,9 @@ export async function POST() {
   const succeededCartItemIds: string[] = [];
   const failedItems: Array<{ productName: string; reason: string }> = [];
 
-  const hasRazorpayConfig = Boolean(
-    process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
-  );
-  const initialOrderStatus = hasRazorpayConfig ? 'payment_in_escrow' : 'payment_pending';
+  // Always persist new orders as payment_pending until Razorpay signature/webhook is verified.
+  // Never mark unpaid orders as payment_in_escrow inside /api/checkout.
+  const initialOrderStatus = 'payment_pending';
 
   for (const item of validItems) {
     const qty = Math.floor(Number(item.quantity));

@@ -294,6 +294,53 @@ data class CheckoutResponse(
     @SerializedName("error") val error: String? = null
 )
 
+// Razorpay Payment DTOs (public Key ID & order ID come from backend only — zero secrets on Android)
+data class PaymentCreateOrderRequest(
+    @SerializedName("mode") val mode: String = "direct",
+    @SerializedName("productId") val productId: String? = null,
+    @SerializedName("quantity") val quantity: Int? = null,
+    @SerializedName("sellerId") val sellerId: String? = null
+)
+
+data class PaymentCreateOrderResponse(
+    @SerializedName("success") val success: Boolean? = null,
+    @SerializedName("mode") val mode: String? = null,
+    @SerializedName("reused") val reused: Boolean? = false,
+    @SerializedName("orderId") val orderId: String? = null,
+    @SerializedName("orderIds") val orderIds: List<String>? = null,
+    @SerializedName("razorpayOrderId") val razorpayOrderId: String? = null,
+    @SerializedName("subtotal") val subtotal: Double? = null,
+    @SerializedName("gstAmount") val gstAmount: Double? = null,
+    @SerializedName("amount") val amount: Double? = null,
+    @SerializedName("amountInPaise") val amountInPaise: Long? = null,
+    @SerializedName("currency") val currency: String? = "INR",
+    @SerializedName("keyId") val keyId: String? = null,
+    @SerializedName("code") val code: String? = null,
+    @SerializedName("missingEnvVars") val missingEnvVars: List<String>? = null,
+    @SerializedName("error") val error: String? = null
+)
+
+data class PaymentVerifyRequest(
+    @SerializedName("orderId") val orderId: String? = null,
+    @SerializedName("orderIds") val orderIds: List<String>? = null,
+    @SerializedName("razorpayOrderId") val razorpayOrderId: String,
+    @SerializedName("razorpayPaymentId") val razorpayPaymentId: String,
+    @SerializedName("razorpaySignature") val razorpaySignature: String,
+    @SerializedName("clearCart") val clearCart: Boolean = false
+)
+
+data class PaymentVerifyResponse(
+    @SerializedName("success") val success: Boolean? = null,
+    @SerializedName("alreadyVerified") val alreadyVerified: Boolean? = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("orderId") val orderId: String? = null,
+    @SerializedName("orderIds") val orderIds: List<String>? = null,
+    @SerializedName("paymentId") val paymentId: String? = null,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("code") val code: String? = null,
+    @SerializedName("error") val error: String? = null
+)
+
 // Public Wholesaler Directory & Storefront Profile DTOs
 data class ApiWholesalerSummary(
     @SerializedName("id") val id: String,

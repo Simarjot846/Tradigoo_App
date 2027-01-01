@@ -1,5 +1,6 @@
 package com.tradigoo.app.ui.screens.retailer
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -8,11 +9,15 @@ import com.tradigoo.app.data.api.ApiNotificationItem
 import com.tradigoo.app.data.api.ApiTrustScoreResponse
 import com.tradigoo.app.data.api.ApiWholesalerSummary
 import com.tradigoo.app.data.local.SessionManager
+import com.tradigoo.app.data.payment.RazorpayCheckoutBridge
+import com.tradigoo.app.data.payment.RazorpayLaunchOptions
+import com.tradigoo.app.data.payment.RazorpaySdkEvent
 import com.tradigoo.app.data.repository.AdminRepository
 import com.tradigoo.app.data.repository.AuthRepository
 import com.tradigoo.app.data.repository.CartRepository
 import com.tradigoo.app.data.repository.NotificationRepository
 import com.tradigoo.app.data.repository.OrderRepository
+import com.tradigoo.app.data.repository.PaymentRepository
 import com.tradigoo.app.data.repository.ProductRepository
 import com.tradigoo.app.domain.model.*
 import kotlinx.coroutines.async
@@ -24,6 +29,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+
+data class PendingPaymentVerification(
+    val orderId: String,
+    val orderIds: List<String>,
+    val razorpayOrderId: String,
+    val razorpayPaymentId: String,
+    val razorpaySignature: String,
+    val clearCart: Boolean,
+    val errorMessage: String? = null
+)
 
 data class RetailerUiState(
     val isLoading: Boolean = false,
@@ -43,6 +58,9 @@ data class RetailerUiState(
     val error: String? = null,
     val actionMessage: String? = null,
     val orderPlacedSuccess: Boolean = false,
+    val isPaymentVerifying: Boolean = false,
+    val pendingPaymentVerification: PendingPaymentVerification? = null,
+    val paymentStatusMessage: String? = null,
     val isProductDetailLoading: Boolean = false,
     val productDetailOverride: Product? = null,
     val viewedWholesalerId: String? = null,
@@ -59,12 +77,26 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
     private val adminRepository = AdminRepository(application)
     private val productRepository = ProductRepository(application)
     private val orderRepository = OrderRepository(application)
+    private val paymentRepository = PaymentRepository(application)
     private val notificationRepository = NotificationRepository(application)
     private val cartRepository = CartRepository.getInstance(application)
     private val sessionManager = SessionManager.getInstance(application)
     private val inFlightCartProductIds = mutableSetOf<String>()
     private val inFlightQualityOrderIds = mutableSetOf<String>()
     private var isCheckoutInFlight = false
+    private var isVerifyInFlight = false
+
+    private data class ActiveRazorpayAttempt(
+        val orderId: String,
+        val orderIds: List<String>,
+        val razorpayOrderId: String,
+        val clearCart: Boolean,
+        val directProduct: Product? = null,
+        val directQuantity: Int = 0,
+        val cartSnapshot: List<CartItem> = emptyList()
+    )
+
+    private var activeRazorpayAttempt: ActiveRazorpayAttempt? = null
 
     private val _uiState = MutableStateFlow(RetailerUiState())
     val uiState: StateFlow<RetailerUiState> = _uiState.asStateFlow()
@@ -619,6 +651,362 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
 
     fun checkout(onSuccess: () -> Unit) {
         checkoutFromCart { onSuccess() }
+    }
+
+    fun startRazorpayDirectCheckout(
+        activity: Activity,
+        product: Product,
+        quantity: Int
+    ) {
+        if (isCheckoutInFlight || isVerifyInFlight) return
+        val sellerId = product.sellerId?.trim().orEmpty()
+        if (sellerId.isBlank()) {
+            _uiState.value = _uiState.value.copy(
+                error = "Supplier information is missing for this product. Please refresh and try again."
+            )
+            return
+        }
+        val activeUser = _uiState.value.user ?: sessionManager.getUser()
+        if (activeUser != null && sellerId == activeUser.id) {
+            _uiState.value = _uiState.value.copy(
+                error = "You cannot purchase your own product listing."
+            )
+            return
+        }
+        val moq = product.minOrderQuantity.coerceAtLeast(1)
+        if (quantity < moq) {
+            _uiState.value = _uiState.value.copy(
+                error = "Quantity must be at least MOQ ($moq ${product.unit})."
+            )
+            return
+        }
+
+        isCheckoutInFlight = true
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(
+                    isActionLoading = true,
+                    error = null,
+                    paymentStatusMessage = null
+                )
+                when (val res = paymentRepository.createDirectPaymentOrder(product.id, quantity, sellerId)) {
+                    is Resource.Success -> {
+                        val init = res.data
+                        activeRazorpayAttempt = ActiveRazorpayAttempt(
+                            orderId = init.orderId,
+                            orderIds = init.orderIds,
+                            razorpayOrderId = init.razorpayOrderId,
+                            clearCart = false,
+                            directProduct = product,
+                            directQuantity = quantity
+                        )
+                        val launchResult = RazorpayCheckoutBridge.openCheckout(
+                            activity = activity,
+                            options = RazorpayLaunchOptions(
+                                keyId = init.keyId,
+                                razorpayOrderId = init.razorpayOrderId,
+                                amountInPaise = init.amountInPaise,
+                                currency = init.currency,
+                                description = "${product.name} (${quantity} ${product.unit})",
+                                customerName = activeUser?.name,
+                                customerEmail = activeUser?.email,
+                                customerContact = activeUser?.phone
+                            )
+                        )
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                        if (launchResult.isFailure) {
+                            activeRazorpayAttempt = null
+                            _uiState.value = _uiState.value.copy(
+                                error = launchResult.exceptionOrNull()?.localizedMessage
+                                    ?: "Could not launch Razorpay Checkout."
+                            )
+                        }
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            paymentStatusMessage = res.message,
+                            error = res.message
+                        )
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
+                }
+            } finally {
+                isCheckoutInFlight = false
+            }
+        }
+    }
+
+    fun startRazorpayCartCheckout(activity: Activity) {
+        if (isCheckoutInFlight || isVerifyInFlight) return
+        val itemsSnapshot = _uiState.value.cartItems.toList()
+        if (itemsSnapshot.isEmpty()) {
+            _uiState.value = _uiState.value.copy(error = "Your cart is empty.")
+            return
+        }
+        val activeUser = _uiState.value.user ?: sessionManager.getUser()
+
+        isCheckoutInFlight = true
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(
+                    isActionLoading = true,
+                    error = null,
+                    paymentStatusMessage = null
+                )
+                when (val res = paymentRepository.createCartPaymentOrder()) {
+                    is Resource.Success -> {
+                        val init = res.data
+                        activeRazorpayAttempt = ActiveRazorpayAttempt(
+                            orderId = init.orderId,
+                            orderIds = init.orderIds,
+                            razorpayOrderId = init.razorpayOrderId,
+                            clearCart = true,
+                            cartSnapshot = itemsSnapshot
+                        )
+                        val launchResult = RazorpayCheckoutBridge.openCheckout(
+                            activity = activity,
+                            options = RazorpayLaunchOptions(
+                                keyId = init.keyId,
+                                razorpayOrderId = init.razorpayOrderId,
+                                amountInPaise = init.amountInPaise,
+                                currency = init.currency,
+                                description = "Tradigoo Cart (${itemsSnapshot.size} item${if (itemsSnapshot.size == 1) "" else "s"})",
+                                customerName = activeUser?.name,
+                                customerEmail = activeUser?.email,
+                                customerContact = activeUser?.phone
+                            )
+                        )
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                        if (launchResult.isFailure) {
+                            activeRazorpayAttempt = null
+                            _uiState.value = _uiState.value.copy(
+                                error = launchResult.exceptionOrNull()?.localizedMessage
+                                    ?: "Could not launch Razorpay Checkout."
+                            )
+                        }
+                    }
+                    is Resource.Error -> {
+                        _uiState.value = _uiState.value.copy(
+                            isActionLoading = false,
+                            paymentStatusMessage = res.message,
+                            error = res.message
+                        )
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    }
+                }
+            } finally {
+                isCheckoutInFlight = false
+            }
+        }
+    }
+
+    fun handleRazorpayEvent(
+        event: RazorpaySdkEvent,
+        onVerified: (List<Order>) -> Unit
+    ) {
+        when (event) {
+            is RazorpaySdkEvent.Success -> {
+                val attempt = activeRazorpayAttempt
+                val orderId = attempt?.orderId ?: ""
+                val orderIds = attempt?.orderIds ?: emptyList()
+                val clearCart = attempt?.clearCart ?: false
+                verifyAndFinalizePayment(
+                    orderId = orderId,
+                    orderIds = orderIds,
+                    razorpayOrderId = event.razorpayOrderId,
+                    razorpayPaymentId = event.razorpayPaymentId,
+                    razorpaySignature = event.razorpaySignature,
+                    clearCart = clearCart,
+                    onVerified = onVerified
+                )
+            }
+            is RazorpaySdkEvent.Cancelled -> {
+                activeRazorpayAttempt = null
+                _uiState.value = _uiState.value.copy(
+                    isActionLoading = false,
+                    isPaymentVerifying = false,
+                    paymentStatusMessage = event.message,
+                    error = event.message
+                )
+                loadData()
+            }
+            is RazorpaySdkEvent.Failed -> {
+                activeRazorpayAttempt = null
+                _uiState.value = _uiState.value.copy(
+                    isActionLoading = false,
+                    isPaymentVerifying = false,
+                    paymentStatusMessage = event.description,
+                    error = event.description
+                )
+                loadData()
+            }
+        }
+    }
+
+    fun retryPendingPaymentVerification(onVerified: (List<Order>) -> Unit) {
+        val pending = _uiState.value.pendingPaymentVerification ?: return
+        verifyAndFinalizePayment(
+            orderId = pending.orderId,
+            orderIds = pending.orderIds,
+            razorpayOrderId = pending.razorpayOrderId,
+            razorpayPaymentId = pending.razorpayPaymentId,
+            razorpaySignature = pending.razorpaySignature,
+            clearCart = pending.clearCart,
+            onVerified = onVerified
+        )
+    }
+
+    private fun verifyAndFinalizePayment(
+        orderId: String,
+        orderIds: List<String>,
+        razorpayOrderId: String,
+        razorpayPaymentId: String,
+        razorpaySignature: String,
+        clearCart: Boolean,
+        onVerified: (List<Order>) -> Unit
+    ) {
+        if (isVerifyInFlight) return
+        isVerifyInFlight = true
+        val attemptSnapshot = activeRazorpayAttempt
+
+        viewModelScope.launch {
+            try {
+                _uiState.value = _uiState.value.copy(
+                    isPaymentVerifying = true,
+                    isActionLoading = true,
+                    error = null,
+                    paymentStatusMessage = "Verifying payment with Tradigoo server..."
+                )
+
+                when (val verifyRes = paymentRepository.verifyPayment(
+                    orderId = orderId,
+                    orderIds = orderIds,
+                    razorpayOrderId = razorpayOrderId,
+                    razorpayPaymentId = razorpayPaymentId,
+                    razorpaySignature = razorpaySignature,
+                    clearCart = clearCart
+                )) {
+                    is Resource.Success -> {
+                        val verified = verifyRes.data
+                        val activeUser = _uiState.value.user ?: sessionManager.getUser()
+                        val freshOrders = if (activeUser != null) {
+                            when (val ordRes = orderRepository.getOrders(activeUser.id, UserRole.RETAILER)) {
+                                is Resource.Success -> ordRes.data
+                                else -> emptyList()
+                            }
+                        } else emptyList()
+
+                        val verifiedIdSet = verified.orderIds.toSet()
+                        val matchedOrders = freshOrders.filter { it.id in verifiedIdSet }
+                        val confirmedList = if (matchedOrders.isNotEmpty()) {
+                            matchedOrders
+                        } else {
+                            // Strictly derived from verified backend orderIds + snapshot (status confirmed by verify API)
+                            val directProd = attemptSnapshot?.directProduct
+                            if (directProd != null && verified.orderIds.size == 1) {
+                                val qty = attemptSnapshot.directQuantity.coerceAtLeast(directProd.minOrderQuantity)
+                                val pricing = TaxCalculator.calculateItemPricing(directProd.basePrice, qty, directProd.category)
+                                listOf(
+                                    Order(
+                                        id = verified.orderIds.first(),
+                                        buyerId = activeUser?.id.orEmpty(),
+                                        sellerId = directProd.sellerId.orEmpty(),
+                                        productId = directProd.id,
+                                        productName = directProd.name,
+                                        quantity = qty,
+                                        unitPrice = directProd.basePrice,
+                                        totalAmount = pricing.totalAmount,
+                                        status = verified.status,
+                                        createdAt = java.time.Instant.now().toString(),
+                                        sellerBusinessName = directProd.sellerBusinessName ?: directProd.sellerName ?: "Supplier",
+                                        sellerLocation = directProd.sellerLocation,
+                                        sellerGstVerified = directProd.sellerGstVerified,
+                                        unit = directProd.unit,
+                                        category = directProd.category,
+                                        imageUrl = directProd.imageUrl
+                                    )
+                                )
+                            } else {
+                                val cartSnap = attemptSnapshot?.cartSnapshot.orEmpty()
+                                verified.orderIds.mapIndexed { idx, oid ->
+                                    val item = cartSnap.getOrNull(idx)
+                                    val pricing = item?.let {
+                                        TaxCalculator.calculateItemPricing(it.basePrice, it.quantity, it.category)
+                                    }
+                                    Order(
+                                        id = oid,
+                                        buyerId = activeUser?.id.orEmpty(),
+                                        sellerId = item?.sellerId.orEmpty(),
+                                        productId = item?.productId.orEmpty(),
+                                        productName = item?.productName ?: "Wholesale Order",
+                                        quantity = item?.quantity ?: 1,
+                                        unitPrice = item?.basePrice ?: 0.0,
+                                        totalAmount = pricing?.totalAmount ?: item?.totalPrice ?: 0.0,
+                                        status = verified.status,
+                                        createdAt = java.time.Instant.now().toString(),
+                                        sellerBusinessName = item?.sellerBusinessName ?: "Supplier",
+                                        unit = item?.unit ?: "unit",
+                                        category = item?.category,
+                                        imageUrl = item?.imageUrl
+                                    )
+                                }
+                            }
+                        }
+
+                        activeRazorpayAttempt = null
+                        _uiState.value = _uiState.value.copy(
+                            isPaymentVerifying = false,
+                            isActionLoading = false,
+                            pendingPaymentVerification = null,
+                            paymentStatusMessage = null,
+                            orderPlacedSuccess = true,
+                            orders = if (freshOrders.isNotEmpty()) freshOrders else (confirmedList + _uiState.value.orders).distinctBy { it.id },
+                            actionMessage = verified.message
+                        )
+                        if (clearCart) {
+                            cartRepository.refreshCart()
+                        }
+                        loadData()
+                        onVerified(confirmedList)
+                    }
+                    is Resource.Error -> {
+                        // Preserve verification payload so user can safely retry without paying again!
+                        _uiState.value = _uiState.value.copy(
+                            isPaymentVerifying = false,
+                            isActionLoading = false,
+                            pendingPaymentVerification = PendingPaymentVerification(
+                                orderId = orderId,
+                                orderIds = orderIds,
+                                razorpayOrderId = razorpayOrderId,
+                                razorpayPaymentId = razorpayPaymentId,
+                                razorpaySignature = razorpaySignature,
+                                clearCart = clearCart,
+                                errorMessage = verifyRes.message
+                            ),
+                            paymentStatusMessage = verifyRes.message,
+                            error = verifyRes.message
+                        )
+                    }
+                    else -> {
+                        _uiState.value = _uiState.value.copy(
+                            isPaymentVerifying = false,
+                            isActionLoading = false
+                        )
+                    }
+                }
+            } finally {
+                isVerifyInFlight = false
+            }
+        }
+    }
+
+    fun clearPaymentStatusMessage() {
+        _uiState.value = _uiState.value.copy(paymentStatusMessage = null)
     }
 
     fun verifyOrderOtp(orderId: String, otpCode: String) {

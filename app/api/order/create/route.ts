@@ -69,14 +69,9 @@ export async function POST(req: Request) {
     const pricing = calculateItemPricing(Number(product.base_price), qty, product.category);
     const resolvedSellerId = product.seller_id || seller_id;
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    // Never mark an order as paid/in_escrow when caller explicitly requests honest unpaid placement
-    const hasRazorpayConfig = Boolean(
-      process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
-    );
-    const initialStatus =
-      payment_mode === 'payment_pending' || !hasRazorpayConfig
-        ? 'payment_pending'
-        : 'payment_in_escrow';
+    // Never mark an order as paid/in_escrow inside /api/order/create.
+    // Verified escrow transitions happen exclusively in /api/payments/verify or webhook.
+    const initialStatus = 'payment_pending';
 
     const { data: order, error } = await supabase
       .from('orders')

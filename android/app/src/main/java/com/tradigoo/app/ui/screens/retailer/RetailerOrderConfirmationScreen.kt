@@ -62,7 +62,7 @@ fun RetailerOrderConfirmationScreen(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = if (isPaymentPending) "Order Placed — Payment Pending" else "Order Confirmed",
+                    text = if (isPaymentPending) "Order Placed — Payment Pending" else "Payment Verified — Order Confirmed",
                     style = MaterialTheme.typography.headlineMedium,
                     color = TradigooTextPrimary,
                     textAlign = TextAlign.Center
@@ -70,9 +70,9 @@ fun RetailerOrderConfirmationScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = if (isPaymentPending) {
-                        "Your order is saved in Tradigoo. Payment has not been marked as paid because online checkout is not configured yet."
+                        "Your order is saved in Tradigoo as payment_pending. Payment has not been marked as paid."
                     } else {
-                        "Your wholesale order has been recorded and is protected under Tradigoo Escrow."
+                        "Payment verified by Tradigoo and secured in escrow until delivery OTP verification and 24-hour inspection."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = TradigooTextSecondary,

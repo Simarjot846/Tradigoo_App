@@ -45,3 +45,15 @@
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 -dontwarn kotlinx.coroutines.**
+
+# Razorpay Android Checkout SDK
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes JavascriptInterface
+-keep class com.razorpay.** { *; }
+-dontwarn com.razorpay.**
+-keepclassmembers class * implements com.razorpay.PaymentResultWithDataListener {
+    public void onPaymentSuccess(java.lang.String, com.razorpay.PaymentData);
+    public void onPaymentError(int, java.lang.String, com.razorpay.PaymentData);
+}

@@ -1,5 +1,8 @@
 package com.tradigoo.app.ui.screens.retailer
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -21,11 +24,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tradigoo.app.data.payment.RazorpayCheckoutBridge
 import com.tradigoo.app.domain.model.Order
 import com.tradigoo.app.domain.model.Product
 import com.tradigoo.app.domain.model.UserRole
@@ -44,6 +49,8 @@ fun RetailerMainScreen(
     viewModel: RetailerViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val hostActivity = remember(context) { context.findActivity() }
     var selectedTab by remember { mutableStateOf<RetailerTab>(RetailerTab.Home) }
     var selectedProduct by remember { mutableStateOf<Product?>(null) }
     var selectedWholesalerId by remember { mutableStateOf<String?>(null) }
@@ -106,6 +113,17 @@ fun RetailerMainScreen(
         if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearFeedback()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        RazorpayCheckoutBridge.events.collect { event ->
+            viewModel.handleRazorpayEvent(event) { verifiedOrders ->
+                checkoutTarget = null
+                selectedProduct = null
+                viewModel.clearProductDetail()
+                confirmedOrders = verifiedOrders
+            }
         }
     }
 
@@ -415,7 +433,33 @@ fun RetailerMainScreen(
                     target = currentTarget,
                     user = uiState.user,
                     isActionLoading = uiState.isActionLoading,
-                    onBack = { checkoutTarget = null },
+                    isPaymentVerifying = uiState.isPaymentVerifying,
+                    pendingVerification = uiState.pendingPaymentVerification,
+                    paymentStatusMessage = uiState.paymentStatusMessage,
+                    onBack = {
+                        viewModel.clearPaymentStatusMessage()
+                        checkoutTarget = null
+                    },
+                    onPayWithRazorpayDirect = { prod, qty ->
+                        val activity = hostActivity
+                        if (activity != null) {
+                            viewModel.startRazorpayDirectCheckout(activity, prod, qty)
+                        }
+                    },
+                    onPayWithRazorpayCart = {
+                        val activity = hostActivity
+                        if (activity != null) {
+                            viewModel.startRazorpayCartCheckout(activity)
+                        }
+                    },
+                    onRetryVerification = {
+                        viewModel.retryPendingPaymentVerification { verifiedOrders ->
+                            checkoutTarget = null
+                            selectedProduct = null
+                            viewModel.clearProductDetail()
+                            confirmedOrders = verifiedOrders
+                        }
+                    },
                     onPlaceDirectOrder = { prod, qty ->
                         viewModel.placeDirectOrder(prod, qty) { createdOrder ->
                             checkoutTarget = null
@@ -623,4 +667,10 @@ fun RetailerMainScreen(
             }
         )
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

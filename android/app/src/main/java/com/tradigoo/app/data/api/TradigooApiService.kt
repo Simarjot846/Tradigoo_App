@@ -118,6 +118,17 @@ interface TradigooApiService {
     @POST("api/checkout")
     suspend fun checkout(): Response<CheckoutResponse>
 
+    // Razorpay Payment Endpoints
+    @POST("api/payments/create-order")
+    suspend fun createPaymentOrder(
+        @Body request: PaymentCreateOrderRequest
+    ): Response<PaymentCreateOrderResponse>
+
+    @POST("api/payments/verify")
+    suspend fun verifyPayment(
+        @Body request: PaymentVerifyRequest
+    ): Response<PaymentVerifyResponse>
+
     // Order Endpoints
     @GET("api/orders")
     suspend fun getOrders(

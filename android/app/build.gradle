@@ -89,6 +89,9 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.7.0')
     implementation 'com.google.firebase:firebase-messaging-ktx'
 
+    // Razorpay Android Checkout SDK (no secrets stored in app — keyId comes from backend)
+    implementation 'com.razorpay:checkout:1.6.40'
+
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

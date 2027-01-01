@@ -19,11 +19,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import android.content.Intent
 import com.google.firebase.messaging.FirebaseMessaging
+import com.razorpay.PaymentData
+import com.razorpay.PaymentResultWithDataListener
 import com.tradigoo.app.data.api.RegisterTokenRequest
 import com.tradigoo.app.data.api.RetrofitClient
 import com.tradigoo.app.data.auth.GoogleAuthHelper
 import com.tradigoo.app.data.fcm.NotificationHelper
 import com.tradigoo.app.data.local.SessionManager
+import com.tradigoo.app.data.payment.RazorpayCheckoutBridge
 import com.tradigoo.app.domain.model.UserRole
 import com.tradigoo.app.ui.navigation.AppNavHost
 import com.tradigoo.app.ui.theme.TradigooBackground
@@ -31,7 +34,7 @@ import com.tradigoo.app.ui.theme.TradigooTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -141,6 +144,16 @@ class MainActivity : ComponentActivity() {
             Log.d(TAG, "Received deep link: $uri")
             GoogleAuthHelper.handleDeepLink(uri, this)
         }
+    }
+
+    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: PaymentData?) {
+        Log.d(TAG, "Razorpay SDK reported payment success callback")
+        RazorpayCheckoutBridge.onPaymentSuccess(razorpayPaymentId, paymentData)
+    }
+
+    override fun onPaymentError(code: Int, description: String?, paymentData: PaymentData?) {
+        Log.w(TAG, "Razorpay SDK reported payment error code=$code")
+        RazorpayCheckoutBridge.onPaymentError(code, description)
     }
 
     companion object {

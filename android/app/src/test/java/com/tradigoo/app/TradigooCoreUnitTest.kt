@@ -2,6 +2,7 @@ package com.tradigoo.app
 
 import com.tradigoo.app.data.api.RetrofitClient
 import com.tradigoo.app.data.local.JwtUtils
+import com.tradigoo.app.data.payment.RazorpayCheckoutBridge
 import com.tradigoo.app.domain.model.CartItem
 import com.tradigoo.app.domain.model.Order
 import com.tradigoo.app.domain.model.TaxCalculator
@@ -141,6 +142,22 @@ class TradigooCoreUnitTest {
         assertEquals(
             "Wholesaler profile is not available yet.",
             RetrofitClient.extractApiError(404, """<!DOCTYPE html><html><head><title>404</title></head></html>""", "Wholesaler profile is not available yet.")
+        )
+    }
+
+    @Test
+    fun `razorpayCheckoutBridge extractReadableError handles blank and plain text cleanly`() {
+        assertEquals(
+            "Payment failed or was interrupted. Your order remains payment pending.",
+            RazorpayCheckoutBridge.extractReadableError(null)
+        )
+        assertEquals(
+            "Payment failed or was interrupted. Your order remains payment pending.",
+            RazorpayCheckoutBridge.extractReadableError("   ")
+        )
+        assertEquals(
+            "Insufficient funds in account",
+            RazorpayCheckoutBridge.extractReadableError("Insufficient funds in account")
         )
     }
 }
