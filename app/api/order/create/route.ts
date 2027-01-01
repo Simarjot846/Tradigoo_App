@@ -67,6 +67,12 @@ export async function POST(req: Request) {
     }
 
     const pricing = calculateItemPricing(Number(product.base_price), qty, product.category);
+    if (!Number.isFinite(pricing.totalAmount) || pricing.totalAmount <= 0) {
+      return NextResponse.json(
+        { error: 'Calculated order total must be greater than ₹0.' },
+        { status: 400 }
+      );
+    }
     const resolvedSellerId = product.seller_id || seller_id;
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
     // Never mark an order as paid/in_escrow inside /api/order/create.

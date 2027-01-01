@@ -19,6 +19,23 @@ function ClientCallbackContent() {
 
     const processCallback = async () => {
       try {
+        const oauthError = searchParams.get('error_description') || searchParams.get('error');
+        if (oauthError) {
+          if (mounted) setErrorMessage(oauthError);
+          return;
+        }
+
+        const resolveNextPath = (): string => {
+          const qp = searchParams.get('next');
+          if (qp && qp.startsWith('/') && !qp.startsWith('//')) return qp;
+          try {
+            const stored = localStorage.getItem('tradigoo_pending_oauth_next');
+            localStorage.removeItem('tradigoo_pending_oauth_next');
+            if (stored && stored.startsWith('/') && !stored.startsWith('//')) return stored;
+          } catch {}
+          return '/dashboard';
+        };
+
         const result = await processOAuthCallback(searchParams);
 
         if (!mounted) return;
@@ -43,8 +60,7 @@ function ClientCallbackContent() {
             } catch {}
           }
 
-          const next = searchParams.get('next') || '/dashboard';
-          router.replace(next);
+          router.replace(resolveNextPath());
         } else {
           // Retry check after delay
           await new Promise(r => setTimeout(r, 800));
@@ -52,8 +68,7 @@ function ClientCallbackContent() {
           if (mounted) {
             if (retryResult.success) {
               await refreshUser();
-              const next = searchParams.get('next') || '/dashboard';
-              router.replace(next);
+              router.replace(resolveNextPath());
             } else {
               setErrorMessage('Authentication could not be completed. Please try signing in again.');
             }

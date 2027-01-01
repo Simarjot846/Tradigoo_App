@@ -42,7 +42,7 @@ import { authFetch } from '@/lib/auth-fetch';
 import { TRADIGOO_EASE } from '@/components/ui/motion-primitives';
 
 export function Navbar() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, signInWithGoogle } = useAuth();
   const { cartCount } = useCart();
   const router = useRouter();
   const pathname = usePathname();
@@ -481,8 +481,12 @@ export function Navbar() {
               </DropdownMenu>
             ) : (
               <div className="hidden md:flex items-center gap-1.5">
-                <Button variant="ghost" size="sm" onClick={() => router.push('/auth/login')}>
-                  Sign In
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => signInWithGoogle(undefined, pathname || '/dashboard').catch(() => router.push('/auth/login'))}
+                >
+                  Sign In with Google
                 </Button>
                 <Button size="sm" className="bg-[#1E3A8A] hover:bg-[#132245] text-white" onClick={() => router.push('/auth/signup')}>
                   Register
@@ -613,8 +617,14 @@ export function Navbar() {
                 </div>
               ) : (
                 <div className="py-4 border-b border-slate-200 dark:border-zinc-800 flex flex-col gap-2">
-                  <Button onClick={() => { setIsMobileMenuOpen(false); router.push('/auth/login'); }} className="bg-[#0F172A] hover:bg-[#132245] text-white">
-                    Sign In
+                  <Button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      signInWithGoogle(undefined, pathname || '/dashboard').catch(() => router.push('/auth/login'));
+                    }}
+                    className="bg-[#0F172A] hover:bg-[#132245] text-white"
+                  >
+                    Sign In with Google
                   </Button>
                   <Button variant="outline" onClick={() => { setIsMobileMenuOpen(false); router.push('/auth/signup'); }}>
                     Register Business

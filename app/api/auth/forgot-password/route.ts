@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       process.env.NEXT_PUBLIC_APP_URL || 'https://tradigoo.vercel.app';
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${appUrl}/auth/reset-password`,
+      redirectTo: `${appUrl}/auth/callback?next=/auth/update-password`,
     });
 
     if (error) {

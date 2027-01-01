@@ -29,6 +29,14 @@ function OrderConfirmContent() {
   const [product, setProduct] = useState<any>(null);
   const [seller, setSeller] = useState<any>(null);
   const [processing, setProcessing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'pending'>('razorpay');
+  const [pendingVerify, setPendingVerify] = useState<{
+    orderId: string;
+    orderIds: string[];
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -167,8 +175,90 @@ function OrderConfirmContent() {
     });
   };
 
+  const verifyAndRedirect = async (payload: {
+    orderId: string;
+    orderIds: string[];
+    razorpayOrderId: string;
+    razorpayPaymentId: string;
+    razorpaySignature: string;
+  }) => {
+    setProcessing(true);
+    try {
+      const verifyRes = await authFetch('/api/payments/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: payload.orderId,
+          orderIds: payload.orderIds,
+          razorpayOrderId: payload.razorpayOrderId,
+          razorpayPaymentId: payload.razorpayPaymentId,
+          razorpaySignature: payload.razorpaySignature,
+          clearCart: false,
+        }),
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok || !verifyData?.success) {
+        setPendingVerify(payload);
+        toast.error(verifyData?.error || 'Payment verification failed. You can retry verification safely.');
+        setProcessing(false);
+        return;
+      }
+
+      setPendingVerify(null);
+      sessionStorage.removeItem('pendingOrder');
+      sessionStorage.setItem('lastOrderId', payload.orderId);
+      await refreshUser().catch(() => {});
+      toast.success('Payment verified and secured in Tradigoo Escrow!');
+      router.push(`/order/${payload.orderId}`);
+    } catch (verifyErr: any) {
+      setPendingVerify(payload);
+      toast.error(verifyErr?.message || 'Network interrupted during verification. Tap Retry Verification.');
+      setProcessing(false);
+    }
+  };
+
+  const handlePlacePendingOrder = async () => {
+    if (processing) return;
+    if (maxStock !== undefined && orderData.quantity > maxStock) {
+      toast.error(`Only ${maxStock} unit(s) available in stock.`);
+      return;
+    }
+    setProcessing(true);
+    try {
+      const orderRes = await authFetch('/api/order/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seller_id: product.seller_id,
+          product_id: product.id,
+          quantity: orderData.quantity,
+          payment_mode: 'payment_pending',
+        }),
+      });
+      const orderResult = await orderRes.json().catch(() => ({}));
+      if (!orderRes.ok || !orderResult?.id) {
+        toast.error(orderResult?.error || 'Order creation failed. Please try again.');
+        setProcessing(false);
+        return;
+      }
+
+      sessionStorage.removeItem('pendingOrder');
+      sessionStorage.setItem('lastOrderId', orderResult.id);
+      await refreshUser().catch(() => {});
+      toast.success('Order placed as Payment Pending.');
+      router.push(`/order/${orderResult.id}`);
+    } catch (createErr: any) {
+      toast.error('Order creation error: ' + (createErr?.message || 'Unknown error'));
+      setProcessing(false);
+    }
+  };
+
   const handlePayment = async () => {
     if (processing) return;
+    if (paymentMethod === 'pending') {
+      await handlePlacePendingOrder();
+      return;
+    }
     if (maxStock !== undefined && orderData.quantity > maxStock) {
       toast.error(`Only ${maxStock} unit(s) available in stock.`);
       return;
@@ -176,54 +266,21 @@ function OrderConfirmContent() {
     setProcessing(true);
 
     try {
-      const response = await authFetch('/api/payment/razorpay', {
+      const response = await authFetch('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: orderData.total_amount }),
+        body: JSON.stringify({
+          mode: 'direct',
+          productId: product.id,
+          quantity: orderData.quantity,
+          sellerId: product.seller_id,
+        }),
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error('Payment initiation failed: ' + (data.error || response.statusText));
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.razorpayOrderId || !data?.keyId) {
+        toast.error(data?.error || 'Payment initiation failed. You can place a Payment Pending order instead.');
         setProcessing(false);
-        return;
-      }
-
-      const completeOrderCreation = async () => {
-        try {
-          const orderRes = await authFetch('/api/order/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              buyer_id: user.id,
-              seller_id: product.seller_id,
-              product_id: product.id,
-              quantity: orderData.quantity,
-            }),
-          });
-
-          const orderResult = await orderRes.json();
-
-          if (!orderRes.ok || !orderResult?.id) {
-            toast.error(orderResult.error || 'Order creation failed. Please try again.');
-            setProcessing(false);
-            return;
-          }
-
-          sessionStorage.removeItem('pendingOrder');
-          sessionStorage.setItem('lastOrderId', orderResult.id);
-          await refreshUser().catch(() => {});
-          toast.success('Order placed securely in Tradigoo Escrow!');
-          router.push(`/order/${orderResult.id}`);
-        } catch (createErr: any) {
-          toast.error('Order creation error: ' + (createErr?.message || 'Unknown error'));
-          setProcessing(false);
-        }
-      };
-
-      if (data.is_mock) {
-        toast.info('Securing order in Tradigoo Escrow...');
-        await completeOrderCreation();
         return;
       }
 
@@ -234,28 +291,45 @@ function OrderConfirmContent() {
         return;
       }
 
+      const orderIds: string[] = Array.isArray(data.orderIds) && data.orderIds.length > 0
+        ? data.orderIds
+        : [data.orderId];
+
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
-        amount: data.amount,
-        currency: data.currency,
+        key: data.keyId,
+        amount: data.amountInPaise ?? Math.round(Number(data.amount || orderData.total_amount) * 100),
+        currency: data.currency || 'INR',
         name: 'Tradigoo',
         description: `Order for ${orderData.product_name}`,
-        order_id: data.id,
-        handler: async function () {
-          await completeOrderCreation();
+        order_id: data.razorpayOrderId,
+        handler: async function (rzpResponse: any) {
+          await verifyAndRedirect({
+            orderId: data.orderId,
+            orderIds,
+            razorpayOrderId: rzpResponse.razorpay_order_id || data.razorpayOrderId,
+            razorpayPaymentId: rzpResponse.razorpay_payment_id,
+            razorpaySignature: rzpResponse.razorpay_signature,
+          });
         },
         prefill: {
           name: user?.name || user?.email,
           email: user?.email,
           contact: user?.phone || '',
         },
-        theme: { color: '#1E3A8A' },
+        theme: { color: '#0F1D32' },
         modal: {
-          ondismiss: () => setProcessing(false),
+          ondismiss: () => {
+            toast.info('Payment cancelled. Your order remains payment_pending.');
+            setProcessing(false);
+          },
         },
       };
 
       const paymentObject = new (window as any).Razorpay(options);
+      paymentObject.on('payment.failed', (failResp: any) => {
+        toast.error(failResp?.error?.description || 'Payment failed. Your order remains payment_pending.');
+        setProcessing(false);
+      });
       paymentObject.open();
     } catch (err: any) {
       toast.error('Payment processing error: ' + (err?.message || 'Unexpected error'));
@@ -412,30 +486,74 @@ function OrderConfirmContent() {
                 ))}
               </ul>
 
-              <div className="p-3 rounded-xl bg-[#0F172A]/[0.03] dark:bg-[#C9A227]/[0.06] border border-[#1E3A8A]/15 dark:border-[#C9A227]/25 mb-5">
-                <div className="flex items-center gap-1.5 text-[#1E3A8A] dark:text-[#E5C158] text-[11px] font-semibold uppercase tracking-wider mb-0.5">
+              <div className="space-y-2 mb-5">
+                <div className="text-[#1E3A8A] dark:text-[#E5C158] text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5" />
                   Payment Method
                 </div>
-                <div className="text-sm text-slate-900 dark:text-white font-semibold">
-                  Secure Escrow Transfer
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('razorpay')}
+                  disabled={processing}
+                  className={`w-full text-left p-3 rounded-xl border transition-colors ${
+                    paymentMethod === 'razorpay'
+                      ? 'bg-[#0F172A]/[0.05] dark:bg-[#C9A227]/15 border-[#1E3A8A] dark:border-[#C9A227]'
+                      : 'border-slate-200 dark:border-zinc-800'
+                  }`}
+                >
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Pay Online via Razorpay
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-zinc-400">
+                    UPI, Cards &amp; Netbanking · Held in Escrow
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod('pending')}
+                  disabled={processing}
+                  className={`w-full text-left p-3 rounded-xl border transition-colors ${
+                    paymentMethod === 'pending'
+                      ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-500'
+                      : 'border-slate-200 dark:border-zinc-800'
+                  }`}
+                >
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                    Place Order — Payment Pending
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-zinc-400">
+                    Saved without marking as paid until verified
+                  </div>
+                </button>
               </div>
+
+              {pendingVerify && (
+                <Button
+                  type="button"
+                  onClick={() => verifyAndRedirect(pendingVerify)}
+                  disabled={processing}
+                  className="w-full h-11 mb-3 rounded-xl font-bold bg-amber-600 hover:bg-amber-700 text-white"
+                >
+                  Retry Payment Verification
+                </Button>
+              )}
 
               <Button
                 type="button"
                 onClick={handlePayment}
-                disabled={processing || (maxStock !== undefined && maxStock === 0)}
+                disabled={processing || Boolean(pendingVerify) || (maxStock !== undefined && maxStock === 0)}
                 className="w-full h-12 rounded-xl text-base font-bold bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white shadow-sm"
               >
                 {processing ? (
                   <span className="flex items-center gap-2">
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Securing Order...
+                    Processing...
                   </span>
                 ) : (
                   <span className="flex items-center gap-2 tabular-nums">
-                    Confirm &amp; Pay ₹{Number(orderData.total_amount).toLocaleString('en-IN')}
+                    {paymentMethod === 'razorpay'
+                      ? `Pay ₹${Number(orderData.total_amount).toLocaleString('en-IN')} via Razorpay`
+                      : `Place Order (Payment Pending)`}
                   </span>
                 )}
               </Button>

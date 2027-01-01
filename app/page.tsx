@@ -95,9 +95,10 @@ const TRADE_FLOW_STEPS = [
 ];
 
 export default function LandingPage() {
-  const { user, loading, refreshUser } = useAuth();
+  const { user, loading, refreshUser, signInWithGoogle } = useAuth();
   const router = useRouter();
   const [previewProducts, setPreviewProducts] = useState<PreviewProduct[]>([]);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -182,12 +183,23 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
-            <Link
-              href="/auth/login"
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={googleLoading}
+              onClick={async () => {
+                setGoogleLoading(true);
+                try {
+                  await signInWithGoogle(undefined, '/dashboard');
+                } catch {
+                  setGoogleLoading(false);
+                  router.push('/auth/login');
+                }
+              }}
               className="text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-[#1E3A8A] dark:hover:text-[#E5C158] px-3 py-2 rounded-lg transition-colors"
             >
-              Sign In
-            </Link>
+              {googleLoading ? 'Opening Google...' : 'Sign In'}
+            </Button>
             <Button
               asChild
               className="bg-[#0F172A] hover:bg-[#1E3A8A] dark:bg-[#C9A227] dark:hover:bg-[#E5C158] text-white dark:text-[#0F172A] border border-[#C9A227]/40 rounded-xl px-4 sm:px-5 h-9 sm:h-10 text-sm font-semibold shadow-sm transition-colors"

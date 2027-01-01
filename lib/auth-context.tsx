@@ -13,7 +13,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<User | null>;
-  signInWithGoogle: (role?: UserRole) => Promise<void>;
+  signInWithGoogle: (role?: UserRole, redirectPath?: string) => Promise<void>;
   signUp: (email: string, password: string, userData: Partial<User>) => Promise<void>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -380,12 +380,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const signInWithGoogle = async (role?: UserRole) => {
+  const signInWithGoogle = async (role?: UserRole, redirectPath?: string) => {
     try {
-      if (typeof window !== 'undefined' && (role === 'retailer' || role === 'wholesaler')) {
-        try {
-          localStorage.setItem('tradigoo_pending_oauth_role', role);
-        } catch {}
+      if (typeof window !== 'undefined') {
+        if (role === 'retailer' || role === 'wholesaler') {
+          try {
+            localStorage.setItem('tradigoo_pending_oauth_role', role);
+          } catch {}
+        }
+        if (
+          typeof redirectPath === 'string' &&
+          redirectPath.startsWith('/') &&
+          !redirectPath.startsWith('//') &&
+          !redirectPath.startsWith('/auth')
+        ) {
+          try {
+            localStorage.setItem('tradigoo_pending_oauth_next', redirectPath);
+          } catch {}
+        }
       }
 
       const { Capacitor } = await import('@capacitor/core');
@@ -480,6 +492,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!response.ok) {
           throw new Error(respData.error || error.message || 'Failed to sign up');
         }
+        if (respData.session?.access_token && respData.session?.refresh_token) {
+          await supabase.auth.setSession({
+            access_token: respData.session.access_token,
+            refresh_token: respData.session.refresh_token,
+          }).catch(() => {});
+        }
         if (respData.user) {
           const instantProfile = buildFallbackProfile(respData.user);
           setUser(instantProfile);
@@ -566,7 +584,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resetPassword = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/auth/callback`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
     });
     if (error) throw error;
   };

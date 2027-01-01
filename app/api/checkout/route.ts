@@ -131,6 +131,13 @@ export async function POST() {
     const qty = Math.floor(Number(item.quantity));
     const unitPrice = Number(item.product.base_price);
     const pricing = calculateItemPricing(unitPrice, qty, item.product.category);
+    if (!Number.isFinite(pricing.totalAmount) || pricing.totalAmount <= 0) {
+      failedItems.push({
+        productName: item.product.name,
+        reason: 'Calculated total must be greater than ₹0',
+      });
+      continue;
+    }
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
     const { data: order, error: orderError } = await admin

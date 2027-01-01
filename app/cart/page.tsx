@@ -35,6 +35,7 @@ function CartContent() {
   const [cartItems, setCartItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [paymentMode, setPaymentMode] = useState<'razorpay' | 'pending'>('razorpay');
 
   const fetchCart = useCallback(async () => {
     try {
@@ -144,28 +145,121 @@ function CartContent() {
     return Array.from(map.entries());
   }, [cartItems]);
 
+  const loadRazorpaySdk = () => {
+    return new Promise<boolean>((resolve) => {
+      if (typeof window !== 'undefined' && (window as any).Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
   const handleCheckout = async () => {
     if (checkoutLoading || hasUnavailableItems) return;
     setCheckoutLoading(true);
     try {
-      const res = await authFetch('/api/checkout', { method: 'POST' });
-      const data = await res.json();
+      if (paymentMode === 'pending') {
+        const res = await authFetch('/api/checkout', { method: 'POST' });
+        const data = await res.json();
 
-      if (res.ok && data.success) {
-        if (data.partial) {
-          toast.warning(
-            'Some orders were placed, while others stayed in your cart due to an error. Please review My Orders.'
-          );
-          await fetchCart();
+        if (res.ok && data.success) {
+          if (data.partial) {
+            toast.warning(
+              'Some orders were placed, while others stayed in your cart due to an error. Please review My Orders.'
+            );
+            await fetchCart();
+          } else {
+            setCartItems([]);
+            toast.success('Order(s) placed as Payment Pending.');
+            router.push('/my-orders');
+          }
+          await Promise.all([refreshCart(), refreshUser().catch(() => {})]);
         } else {
-          setCartItems([]);
-          toast.success('Order placed securely in Tradigoo Escrow.');
-          router.push('/my-orders');
+          toast.error(data.error || 'Checkout failed. Your cart items are preserved.');
         }
-        await Promise.all([refreshCart(), refreshUser().catch(() => {})]);
-      } else {
-        toast.error(data.error || 'Checkout failed. Your cart items are preserved.');
+        return;
       }
+
+      // Razorpay unified cart checkout (single payment for entire cart)
+      const createRes = await authFetch('/api/payments/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'cart' }),
+      });
+      const data = await createRes.json().catch(() => ({}));
+      if (!createRes.ok || !data?.razorpayOrderId || !data?.keyId) {
+        toast.error(data?.error || 'Could not initialize Razorpay checkout. You can choose Payment Pending instead.');
+        return;
+      }
+
+      const loaded = await loadRazorpaySdk();
+      if (!loaded) {
+        toast.error('Payment gateway unavailable. Please check your connection.');
+        return;
+      }
+
+      const orderIds: string[] = Array.isArray(data.orderIds) && data.orderIds.length > 0
+        ? data.orderIds
+        : [data.orderId];
+
+      const rzp = new (window as any).Razorpay({
+        key: data.keyId,
+        amount: data.amountInPaise,
+        currency: data.currency || 'INR',
+        name: 'Tradigoo',
+        description: `Wholesale Cart (${cartItems.length} item${cartItems.length === 1 ? '' : 's'})`,
+        order_id: data.razorpayOrderId,
+        handler: async (rzpResponse: any) => {
+          setCheckoutLoading(true);
+          try {
+            const verifyRes = await authFetch('/api/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderId: data.orderId,
+                orderIds,
+                razorpayOrderId: rzpResponse.razorpay_order_id || data.razorpayOrderId,
+                razorpayPaymentId: rzpResponse.razorpay_payment_id,
+                razorpaySignature: rzpResponse.razorpay_signature,
+                clearCart: true,
+              }),
+            });
+            const verifyData = await verifyRes.json().catch(() => ({}));
+            if (verifyRes.ok && verifyData?.success) {
+              setCartItems([]);
+              await Promise.all([refreshCart(), refreshUser().catch(() => {})]);
+              toast.success('Payment verified and secured in Tradigoo Escrow!');
+              router.push('/my-orders');
+            } else {
+              toast.error(verifyData?.error || 'Payment verification failed. Your cart items are preserved.');
+            }
+          } finally {
+            setCheckoutLoading(false);
+          }
+        },
+        prefill: {
+          name: user?.name || user?.email,
+          email: user?.email,
+          contact: user?.phone || '',
+        },
+        theme: { color: '#0F1D32' },
+        modal: {
+          ondismiss: () => {
+            toast.info('Payment cancelled. Your cart items are preserved.');
+            setCheckoutLoading(false);
+          },
+        },
+      });
+      rzp.on('payment.failed', (failResp: any) => {
+        toast.error(failResp?.error?.description || 'Payment failed. Your cart items are preserved.');
+        setCheckoutLoading(false);
+      });
+      rzp.open();
     } catch {
       toast.error('Something went wrong during checkout. Your cart items are preserved.');
     } finally {
@@ -408,13 +502,46 @@ function CartContent() {
                   </p>
                 )}
 
+                <div className="mt-4 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMode('razorpay')}
+                    disabled={checkoutLoading}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-colors ${
+                      paymentMode === 'razorpay'
+                        ? 'bg-[#0F172A]/[0.05] dark:bg-[#C9A227]/15 border-[#1E3A8A] dark:border-[#C9A227]'
+                        : 'border-slate-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    <div className="font-semibold text-slate-900 dark:text-white">Pay Online via Razorpay</div>
+                    <div className="text-slate-500 dark:text-zinc-400">Single escrow payment for all items</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMode('pending')}
+                    disabled={checkoutLoading}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl border text-xs transition-colors ${
+                      paymentMode === 'pending'
+                        ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-500'
+                        : 'border-slate-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    <div className="font-semibold text-slate-900 dark:text-white">Place Order — Payment Pending</div>
+                    <div className="text-slate-500 dark:text-zinc-400">Saved without marking as paid</div>
+                  </button>
+                </div>
+
                 <Button
                   type="button"
                   onClick={handleCheckout}
                   disabled={checkoutLoading || cartItems.length === 0 || hasUnavailableItems}
-                  className="w-full mt-5 h-11 rounded-xl bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold"
+                  className="w-full mt-4 h-11 rounded-xl bg-[#0F172A] hover:bg-[#132245] dark:bg-[#C9A227] dark:text-[#0F172A] dark:hover:bg-[#E5C158] text-white font-semibold"
                 >
-                  {checkoutLoading ? 'Processing...' : 'Place Escrow Order'}
+                  {checkoutLoading
+                    ? 'Processing...'
+                    : paymentMode === 'razorpay'
+                    ? 'Pay via Razorpay'
+                    : 'Place Order (Payment Pending)'}
                   {!checkoutLoading && <ArrowRight className="w-4 h-4 ml-2 text-[#E5C158] dark:text-[#0F172A]" />}
                 </Button>
 
