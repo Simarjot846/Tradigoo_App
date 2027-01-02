@@ -8,7 +8,7 @@ import {
   getPublicRazorpayKeyId,
   isRazorpayConfigured,
 } from '@/lib/razorpay';
-import { calculateCartTotals, calculateItemPricing } from '@/lib/tax';
+import { calculateItemPricing } from '@/lib/tax';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -150,16 +150,35 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      const totals = calculateCartTotals(
-        cartItems.map((it) => ({
-          quantity: Math.floor(Number(it.quantity)),
-          product: {
-            base_price: Number(it.product.base_price),
-            category: it.product.category,
-          },
-        }))
+      // Compute per-item pricing ONCE so stored orders.total_amount and Razorpay amountInPaise
+      // match EXACTLY to the paisa (avoiding ±1 paisa rounding drift across multi-slab carts).
+      const preparedItems = cartItems.map((item) => {
+        const prod = item.product;
+        const qty = Math.floor(Number(item.quantity));
+        const unitPrice = Number(prod.base_price);
+        const pricing = calculateItemPricing(unitPrice, qty, prod.category);
+        return { prod, qty, unitPrice, pricing };
+      });
+
+      const invalidPriceItem = preparedItems.find(
+        (it) => !Number.isFinite(it.pricing.totalAmount) || it.pricing.totalAmount <= 0
       );
-      const amountInPaise = Math.round(totals.grandTotal * 100);
+      if (invalidPriceItem) {
+        return NextResponse.json(
+          { error: `Invalid calculated total for "${invalidPriceItem.prod.name}".` },
+          { status: 400 }
+        );
+      }
+
+      const totals = {
+        subtotal: Math.round(preparedItems.reduce((s, it) => s + it.pricing.taxableAmount, 0) * 100) / 100,
+        gstTotal: Math.round(preparedItems.reduce((s, it) => s + it.pricing.gstAmount, 0) * 100) / 100,
+        grandTotal: Math.round(preparedItems.reduce((s, it) => s + it.pricing.totalAmount, 0) * 100) / 100,
+      };
+      const amountInPaise = preparedItems.reduce(
+        (s, it) => s + Math.round(it.pricing.totalAmount * 100),
+        0
+      );
       if (amountInPaise < 100) {
         return NextResponse.json(
           { error: 'Minimum payable amount for online payment is ₹1.00.' },
@@ -231,11 +250,7 @@ export async function POST(request: NextRequest) {
 
       // Create internal pending orders (one row per cart item so each seller owns their order)
       const createdOrders: Array<{ id: string; seller_id: string }> = [];
-      for (const item of cartItems) {
-        const prod = item.product;
-        const qty = Math.floor(Number(item.quantity));
-        const unitPrice = Number(prod.base_price);
-        const pricing = calculateItemPricing(unitPrice, qty, prod.category);
+      for (const { prod, qty, unitPrice, pricing } of preparedItems) {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
         const { data: order, error: orderErr } = await supabase
@@ -264,7 +279,12 @@ export async function POST(request: NextRequest) {
               .eq('buyer_id', userId)
               .eq('status', 'payment_pending');
           }
-          return NextResponse.json({ error: 'Failed to create pending orders.' }, { status: 500 });
+          const code = (orderErr as any)?.code || '';
+          const msg =
+            code === '23514' || code === '23503' || code === '23502'
+              ? `Order validation failed (${orderErr?.message || code}).`
+              : 'Failed to create pending orders.';
+          return NextResponse.json({ error: msg }, { status: code === '23514' || code === '23502' ? 400 : 500 });
         }
         createdOrders.push(order);
       }
@@ -450,7 +470,15 @@ export async function POST(request: NextRequest) {
 
     if (orderError || !order) {
       console.error('[payments/create-order] direct insert error:', orderError);
-      return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
+      const code = (orderError as any)?.code || '';
+      const msg =
+        code === '23514' || code === '23503' || code === '23502'
+          ? `Order validation failed (${orderError?.message || code}).`
+          : 'Failed to create order';
+      return NextResponse.json(
+        { error: msg },
+        { status: code === '23514' || code === '23502' ? 400 : 500 }
+      );
     }
 
     let razorpayOrder: any;
@@ -506,8 +534,12 @@ export async function POST(request: NextRequest) {
       currency: 'INR',
       keyId,
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('[payments/create-order] error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    const safeMsg =
+      typeof error?.message === 'string' && error.message.trim()
+        ? error.message.replace(/secret|key_secret|service_role/gi, '[redacted]').slice(0, 180)
+        : 'Internal server error';
+    return NextResponse.json({ error: safeMsg }, { status: 500 });
   }
 }

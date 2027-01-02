@@ -57,8 +57,8 @@ fun SplashScreen(
         delay(1100)
 
         if (sessionManager.isLoggedIn()) {
-            val verifiedRole = when (val profileResult = authRepository.refreshProfile()) {
-                is Resource.Success -> profileResult.data.role
+            val verifiedRole = when (val restoreResult = authRepository.restoreSessionOnLaunch()) {
+                is Resource.Success -> restoreResult.data.role
                 is Resource.Error -> {
                     if (!sessionManager.isLoggedIn()) {
                         onNavigateToWelcome()
@@ -76,7 +76,6 @@ fun SplashScreen(
                 else -> onNavigateToRetailer()
             }
         } else {
-            sessionManager.clearSession()
             onNavigateToWelcome()
         }
     }

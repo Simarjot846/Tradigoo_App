@@ -24,6 +24,9 @@ object RetrofitClient {
     private var currentBaseUrl = DEFAULT_BASE_URL
     private var applicationContext: Context? = null
     private val refreshLock = Any()
+    @Volatile
+    private var lastRefreshFailureMs: Long = 0L
+    private const val REFRESH_COOLDOWN_MS = 10_000L
     private val gson = Gson()
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
@@ -117,17 +120,111 @@ object RetrofitClient {
         }
     }
 
+    /**
+     * Returns true ONLY when the auth server definitively reports a permanently revoked,
+     * missing, or invalid refresh token — never on transient 5xx, timeouts, or stale
+     * cookie-only 401 ("No active session") responses.
+     */
+    internal fun isPermanentRefreshRevocation(statusCode: Int, rawBody: String?): Boolean {
+        if (statusCode != 400 && statusCode != 401) return false
+        val body = rawBody?.lowercase().orEmpty()
+        if (body.isBlank()) return false
+        return body.contains("invalid_grant") ||
+            body.contains("refresh_token_not_found") ||
+            body.contains("refresh_token_already_used") ||
+            body.contains("invalid refresh token") ||
+            body.contains("user_banned") ||
+            body.contains("user_not_found")
+    }
+
+    private fun saveRefreshedTokens(
+        sessionManager: SessionManager,
+        accessToken: String,
+        newRefreshToken: String?,
+        fallbackRefreshToken: String,
+        expiresAt: Long?,
+        expiresIn: Long?
+    ): String {
+        val resolvedExpiresAt = expiresAt
+            ?: expiresIn?.takeIf { it > 0L }?.let { (System.currentTimeMillis() / 1000L) + it }
+        sessionManager.saveSessionTokens(
+            accessToken = accessToken,
+            refreshToken = newRefreshToken?.takeIf { it.isNotBlank() } ?: fallbackRefreshToken,
+            expiresAtSec = resolvedExpiresAt
+        )
+        lastRefreshFailureMs = 0L
+        return accessToken
+    }
+
+    private fun tryDirectSupabaseRefresh(
+        sessionManager: SessionManager,
+        refreshToken: String
+    ): String? {
+        val supabaseBase = BuildConfig.SUPABASE_URL.trimEnd('/')
+        val anonKey = BuildConfig.SUPABASE_ANON_KEY.trim()
+        if (supabaseBase.isBlank() || anonKey.isBlank()) return null
+
+        val supabaseRefreshUrl = "$supabaseBase/auth/v1/token?grant_type=refresh_token"
+        val payloadJson = gson.toJson(RefreshTokenRequest(refreshToken = refreshToken))
+        val request = Request.Builder()
+            .url(supabaseRefreshUrl)
+            .post(payloadJson.toRequestBody(jsonMediaType))
+            .header("Accept", "application/json")
+            .header("Content-Type", "application/json")
+            .header("apikey", anonKey)
+            .build()
+
+        return try {
+            refreshHttpClient.newCall(request).execute().use { res ->
+                val rawBody = res.body?.string()
+                if (res.isSuccessful && !rawBody.isNullOrBlank()) {
+                    val parsed = gson.fromJson(rawBody, ApiAuthSession::class.java)
+                    val newAccess = parsed?.accessToken?.takeIf { it.isNotBlank() } ?: return null
+                    saveRefreshedTokens(
+                        sessionManager = sessionManager,
+                        accessToken = newAccess,
+                        newRefreshToken = parsed.refreshToken,
+                        fallbackRefreshToken = refreshToken,
+                        expiresAt = parsed.expiresAt,
+                        expiresIn = parsed.expiresIn
+                    )
+                } else {
+                    if (isPermanentRefreshRevocation(res.code, rawBody)) {
+                        sessionManager.clearAuthToken()
+                        sessionManager.markSessionRevoked()
+                    } else {
+                        lastRefreshFailureMs = System.currentTimeMillis()
+                    }
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            // Network interruption / timeout: keep stored tokens intact.
+            lastRefreshFailureMs = System.currentTimeMillis()
+            null
+        }
+    }
+
     fun refreshAccessTokenSync(
         sessionManager: SessionManager,
         failedToken: String? = null
     ): String? {
         synchronized(refreshLock) {
+            if (sessionManager.isSessionRevoked()) return null
+
             val latestToken = sessionManager.getAuthToken()
             if (!latestToken.isNullOrBlank() &&
                 latestToken != failedToken &&
                 !sessionManager.isAccessTokenExpiringSoon(60L)
             ) {
                 return latestToken
+            }
+
+            if (failedToken == null &&
+                lastRefreshFailureMs > 0L &&
+                (System.currentTimeMillis() - lastRefreshFailureMs) < REFRESH_COOLDOWN_MS
+            ) {
+                return null
             }
 
             val refreshToken = sessionManager.getRefreshToken() ?: return null
@@ -140,38 +237,39 @@ object RetrofitClient {
                 .header("Content-Type", "application/json")
                 .build()
 
-            return try {
+            try {
                 refreshHttpClient.newCall(request).execute().use { res ->
                     val rawBody = res.body?.string()
-                    if (!res.isSuccessful || rawBody.isNullOrBlank()) {
-                        // Only clear a stored access token when it is genuinely expired (or absent).
-                        // This avoids wiping a still-valid JWT if a backend deployment temporarily
-                        // fails cookie-based refresh.
-                        if (res.code == 401 && sessionManager.isAccessTokenExpired()) {
-                            sessionManager.clearAuthToken()
+                    if (res.isSuccessful && !rawBody.isNullOrBlank()) {
+                        val parsed = gson.fromJson(rawBody, RefreshTokenResponse::class.java)
+                        val newAccessToken = parsed?.session?.accessToken?.takeIf { it.isNotBlank() }
+                            ?: parsed?.token?.takeIf { it.isNotBlank() }
+                        if (!newAccessToken.isNullOrBlank()) {
+                            return saveRefreshedTokens(
+                                sessionManager = sessionManager,
+                                accessToken = newAccessToken,
+                                newRefreshToken = parsed.session?.refreshToken ?: parsed.refreshToken,
+                                fallbackRefreshToken = refreshToken,
+                                expiresAt = parsed.session?.expiresAt ?: parsed.expiresAt,
+                                expiresIn = parsed.session?.expiresIn
+                            )
                         }
-                        return null
                     }
 
-                    val parsed = gson.fromJson(rawBody, RefreshTokenResponse::class.java)
-                    val newAccessToken = parsed?.session?.accessToken?.takeIf { it.isNotBlank() }
-                        ?: parsed?.token?.takeIf { it.isNotBlank() }
-                        ?: return null
-                    val newRefreshToken = parsed.session?.refreshToken?.takeIf { it.isNotBlank() }
-                        ?: parsed.refreshToken?.takeIf { it.isNotBlank() }
-                        ?: refreshToken
-                    val newExpiresAt = parsed.session?.expiresAt ?: parsed.expiresAt
-
-                    sessionManager.saveSessionTokens(
-                        accessToken = newAccessToken,
-                        refreshToken = newRefreshToken,
-                        expiresAtSec = newExpiresAt
-                    )
-                    newAccessToken
+                    // Only mark revoked if the server explicitly confirms token revocation.
+                    if (isPermanentRefreshRevocation(res.code, rawBody)) {
+                        sessionManager.clearAuthToken()
+                        sessionManager.markSessionRevoked()
+                        return null
+                    }
                 }
             } catch (_: Exception) {
-                null
+                // Fall through to direct Supabase Auth refresh (handles Vercel blips/stale route).
             }
+
+            // Direct Supabase Auth fallback keeps sessions alive even when Vercel's
+            // /api/auth/refresh ignores JSON body refresh_token (stale deployment) or returns 5xx.
+            return tryDirectSupabaseRefresh(sessionManager, refreshToken)
         }
     }
 

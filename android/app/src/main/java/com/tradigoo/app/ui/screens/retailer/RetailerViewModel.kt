@@ -447,6 +447,13 @@ class RetailerViewModel(application: Application) : AndroidViewModel(application
         _uiState.value = _uiState.value.copy(filteredProducts = filtered)
     }
 
+    fun refreshCart() {
+        if (!sessionManager.hasRefreshableSession()) return
+        viewModelScope.launch {
+            cartRepository.refreshCart()
+        }
+    }
+
     fun addToCart(
         product: Product,
         quantity: Int = product.minOrderQuantity,

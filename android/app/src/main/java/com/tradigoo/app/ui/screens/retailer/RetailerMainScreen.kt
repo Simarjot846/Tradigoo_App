@@ -116,6 +116,12 @@ fun RetailerMainScreen(
         }
     }
 
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == RetailerTab.Cart) {
+            viewModel.refreshCart()
+        }
+    }
+
     LaunchedEffect(Unit) {
         RazorpayCheckoutBridge.events.collect { event ->
             viewModel.handleRazorpayEvent(event) { verifiedOrders ->

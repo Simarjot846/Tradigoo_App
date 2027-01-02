@@ -160,4 +160,29 @@ class TradigooCoreUnitTest {
             RazorpayCheckoutBridge.extractReadableError("Insufficient funds in account")
         )
     }
+
+    @Test
+    fun `retrofitClient isPermanentRefreshRevocation distinguishes revocation from stale 401 and 5xx`() {
+        assertTrue(
+            RetrofitClient.isPermanentRefreshRevocation(
+                400,
+                """{"error":"invalid_grant","error_description":"Invalid Refresh Token: Refresh Token Not Found"}"""
+            )
+        )
+        assertTrue(
+            RetrofitClient.isPermanentRefreshRevocation(
+                400,
+                """{"error":"refresh_token_already_used"}"""
+            )
+        )
+        assertFalse(
+            RetrofitClient.isPermanentRefreshRevocation(
+                401,
+                """{"error":"No active session"}"""
+            )
+        )
+        assertFalse(RetrofitClient.isPermanentRefreshRevocation(500, """{"error":"Internal server error"}"""))
+        assertFalse(RetrofitClient.isPermanentRefreshRevocation(503, ""))
+        assertFalse(RetrofitClient.isPermanentRefreshRevocation(400, null))
+    }
 }

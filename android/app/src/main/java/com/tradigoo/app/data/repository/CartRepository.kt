@@ -51,11 +51,17 @@ class CartRepository(private val context: Context) {
                 Resource.Success(mapped)
             } else {
                 Resource.Error(
-                    RetrofitClient.extractApiError(
-                        response.code(),
-                        response.errorBody()?.string(),
-                        "Unable to sync cart right now."
-                    )
+                    if (response.code() == 401 && sessionManager.isSessionRevoked()) {
+                        "Your session expired. Please sign in again."
+                    } else if (response.code() == 401) {
+                        "Authentication check failed temporarily. Please retry."
+                    } else {
+                        RetrofitClient.extractApiError(
+                            response.code(),
+                            response.errorBody()?.string(),
+                            "Unable to sync cart right now."
+                        )
+                    }
                 )
             }
         } catch (e: Exception) {
@@ -93,14 +99,19 @@ class CartRepository(private val context: Context) {
                 }
             } else {
                 Resource.Error(
-                    body?.error ?: RetrofitClient.extractApiError(
-                        response.code(),
-                        response.errorBody()?.string(),
-                        when (response.code()) {
-                            404 -> "This product is no longer available."
-                            else -> "Could not add item to cart."
+                    body?.error ?: when (response.code()) {
+                        401 -> if (sessionManager.isSessionRevoked()) {
+                            "Your session expired. Please sign in again."
+                        } else {
+                            "Could not verify your session right now. Please retry adding to cart."
                         }
-                    )
+                        404 -> "This product is no longer available."
+                        else -> RetrofitClient.extractApiError(
+                            response.code(),
+                            response.errorBody()?.string(),
+                            "Could not add item to cart."
+                        )
+                    }
                 )
             }
         } catch (e: Exception) {

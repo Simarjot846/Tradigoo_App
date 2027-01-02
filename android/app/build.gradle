@@ -16,6 +16,10 @@ android {
         }
         def apiBaseUrl = project.hasProperty('TRADIGOO_API_BASE_URL') ? project.property('TRADIGOO_API_BASE_URL') : 'https://tradigoo.vercel.app/'
         buildConfigField "String", "API_BASE_URL", "\"${apiBaseUrl}\""
+        def supabaseUrl = project.hasProperty('TRADIGOO_SUPABASE_URL') ? project.property('TRADIGOO_SUPABASE_URL') : 'https://skcbzqbtjdctpxtgglbv.supabase.co'
+        def supabaseAnonKey = project.hasProperty('TRADIGOO_SUPABASE_ANON_KEY') ? project.property('TRADIGOO_SUPABASE_ANON_KEY') : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNrY2J6cWJ0amRjdHB4dGdnbGJ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgwNzMzNjEsImV4cCI6MjA4MzY0OTM2MX0.qP9uYxXRD8pYYG1pLK49HHZ3BD9wEPny2v4gQAClC7Q'
+        buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
+        buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""
     }
     buildTypes {
         release {

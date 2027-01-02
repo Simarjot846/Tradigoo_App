@@ -2,38 +2,55 @@ package com.tradigoo.app.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.tradigoo.app.domain.model.User
 import com.tradigoo.app.domain.model.UserRole
 
 class SessionManager(context: Context) {
 
-    private val prefs: SharedPreferences = try {
-        val masterKeyAlias = androidx.security.crypto.MasterKeys.getOrCreate(
-            androidx.security.crypto.MasterKeys.AES256_GCM_SPEC
-        )
-        androidx.security.crypto.EncryptedSharedPreferences.create(
-            PREFS_NAME,
-            masterKeyAlias,
-            context,
-            androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-        )
-    } catch (_: Exception) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    }
+    private val appContext = context.applicationContext
+
+    private val prefs: SharedPreferences = createEncryptedPrefs(appContext)
 
     private val gson = Gson()
+
+    private fun createEncryptedPrefs(ctx: Context): SharedPreferences {
+        fun build(): SharedPreferences {
+            val masterKey = MasterKey.Builder(ctx)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            return EncryptedSharedPreferences.create(
+                ctx,
+                PREFS_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        }
+
+        return try {
+            build()
+        } catch (_: Exception) {
+            // If Android KeyStore keyset was corrupted (e.g. OS upgrade/restore),
+            // delete only the corrupted encrypted prefs file and recreate encrypted storage.
+            // Never fall back to unencrypted SharedPreferences.
+            ctx.deleteSharedPreferences(PREFS_NAME)
+            build()
+        }
+    }
 
     fun saveAuthToken(token: String) {
         if (token.isNotBlank()) {
             val inferredExp = JwtUtils.extractExpiryEpochSeconds(token)
             prefs.edit().apply {
                 putString(KEY_AUTH_TOKEN, token)
+                putBoolean(KEY_SESSION_REVOKED, false)
                 if (inferredExp != null) {
                     putLong(KEY_TOKEN_EXPIRES_AT, inferredExp)
                 }
-            }.apply()
+            }.commit()
         }
     }
 
@@ -45,6 +62,7 @@ class SessionManager(context: Context) {
         prefs.edit().apply {
             if (accessToken.isNotBlank()) {
                 putString(KEY_AUTH_TOKEN, accessToken)
+                putBoolean(KEY_SESSION_REVOKED, false)
             }
             if (!refreshToken.isNullOrBlank()) {
                 putString(KEY_REFRESH_TOKEN, refreshToken)
@@ -53,7 +71,7 @@ class SessionManager(context: Context) {
             if (effectiveExp != null && effectiveExp > 0L) {
                 putLong(KEY_TOKEN_EXPIRES_AT, effectiveExp)
             }
-        }.apply()
+        }.commit()
     }
 
     fun getAuthToken(): String? {
@@ -87,12 +105,24 @@ class SessionManager(context: Context) {
         )
     }
 
+    fun markSessionRevoked() {
+        prefs.edit().putBoolean(KEY_SESSION_REVOKED, true).commit()
+    }
+
+    fun clearSessionRevoked() {
+        prefs.edit().putBoolean(KEY_SESSION_REVOKED, false).commit()
+    }
+
+    fun isSessionRevoked(): Boolean {
+        return prefs.getBoolean(KEY_SESSION_REVOKED, false)
+    }
+
     fun clearAuthToken() {
         prefs.edit()
             .remove(KEY_AUTH_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
             .remove(KEY_TOKEN_EXPIRES_AT)
-            .apply()
+            .commit()
     }
 
     fun hasValidToken(): Boolean {
@@ -108,7 +138,7 @@ class SessionManager(context: Context) {
         prefs.edit()
             .putString(KEY_USER, userJson)
             .putString(KEY_USER_ROLE, user.role.value)
-            .apply()
+            .commit()
     }
 
     fun getUser(): User? {
@@ -135,7 +165,7 @@ class SessionManager(context: Context) {
     }
 
     fun isLoggedIn(): Boolean {
-        return getUser() != null && hasRefreshableSession()
+        return getUser() != null && hasRefreshableSession() && !isSessionRevoked()
     }
 
     fun saveFcmToken(token: String) {
@@ -157,10 +187,11 @@ class SessionManager(context: Context) {
 
     fun clearSession() {
         val fcmToken = getFcmToken()
-        prefs.edit().clear().apply()
-        if (!fcmToken.isNullOrBlank()) {
-            prefs.edit().putString(KEY_FCM_TOKEN, fcmToken).apply()
-        }
+        prefs.edit().clear().apply {
+            if (!fcmToken.isNullOrBlank()) {
+                putString(KEY_FCM_TOKEN, fcmToken)
+            }
+        }.commit()
     }
 
     companion object {
@@ -168,6 +199,7 @@ class SessionManager(context: Context) {
         private const val KEY_AUTH_TOKEN = "key_auth_token"
         private const val KEY_REFRESH_TOKEN = "key_refresh_token"
         private const val KEY_TOKEN_EXPIRES_AT = "key_token_expires_at"
+        private const val KEY_SESSION_REVOKED = "key_session_revoked"
         private const val KEY_USER = "key_user"
         private const val KEY_USER_ROLE = "key_user_role"
         private const val KEY_SELECTED_ROLE = "key_selected_role"

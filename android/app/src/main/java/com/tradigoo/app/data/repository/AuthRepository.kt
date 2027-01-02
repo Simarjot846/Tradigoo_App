@@ -52,6 +52,7 @@ class AuthRepository(private val context: Context) {
                 )
                 sessionManager.saveUser(user)
                 sessionManager.saveSelectedRole(role)
+                sessionManager.clearSessionRevoked()
                 sessionManager.saveSessionTokens(
                     accessToken = token,
                     refreshToken = body.session?.refreshToken,
@@ -122,6 +123,7 @@ class AuthRepository(private val context: Context) {
                 )
                 sessionManager.saveUser(user)
                 sessionManager.saveSelectedRole(role)
+                sessionManager.clearSessionRevoked()
                 sessionManager.saveSessionTokens(
                     accessToken = token,
                     refreshToken = body.session?.refreshToken,
@@ -199,6 +201,7 @@ class AuthRepository(private val context: Context) {
                     gstVerified = (meta["gst_verified"] as? Boolean) ?: false
                 )
                 sessionManager.saveUser(user)
+                sessionManager.clearSessionRevoked()
                 sessionManager.saveSessionTokens(
                     accessToken = token,
                     refreshToken = resolvedRefreshToken,
@@ -234,6 +237,39 @@ class AuthRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Restores persisted authentication on app launch without forcing logout on
+     * transient network interruptions, 5xx errors, or stale backend 401/404 responses.
+     */
+    suspend fun restoreSessionOnLaunch(): Resource<User> = withContext(Dispatchers.IO) {
+        val cachedUser = sessionManager.getUser()
+        if (cachedUser == null || !sessionManager.hasRefreshableSession() || sessionManager.isSessionRevoked()) {
+            return@withContext Resource.Error("Not logged in")
+        }
+
+        if (sessionManager.isAccessTokenExpiringSoon(120L) &&
+            !sessionManager.getRefreshToken().isNullOrBlank()
+        ) {
+            RetrofitClient.refreshAccessTokenSync(sessionManager)
+        }
+
+        if (sessionManager.isSessionRevoked()) {
+            logout()
+            return@withContext Resource.Error("Session expired or revoked. Please sign in again.")
+        }
+
+        return@withContext when (val refreshed = refreshProfile()) {
+            is Resource.Success -> Resource.Success(refreshed.data)
+            else -> {
+                if (sessionManager.isSessionRevoked()) {
+                    Resource.Error("Session expired or revoked. Please sign in again.")
+                } else {
+                    Resource.Success(cachedUser)
+                }
+            }
+        }
+    }
+
     suspend fun refreshProfile(): Resource<User> = withContext(Dispatchers.IO) {
         try {
             if (!sessionManager.hasRefreshableSession()) {
@@ -241,8 +277,16 @@ class AuthRepository(private val context: Context) {
             }
             val response = api.getProfile()
             if (response.code() == 401) {
-                logout()
-                return@withContext Resource.Error("Session expired. Please sign in again.")
+                if (sessionManager.isSessionRevoked()) {
+                    logout()
+                    return@withContext Resource.Error("Session expired or revoked. Please sign in again.")
+                }
+                val cached = sessionManager.getUser()
+                return@withContext if (cached != null) {
+                    Resource.Success(cached)
+                } else {
+                    Resource.Error("Session could not be verified right now. Please retry.")
+                }
             }
             if (response.code() == 404) {
                 // Gracefully keep cached user profile if the backend endpoint isn't deployed yet
@@ -290,8 +334,11 @@ class AuthRepository(private val context: Context) {
             )
             val response = api.updateProfile(req)
             if (response.code() == 401) {
-                logout()
-                return@withContext Resource.Error("Session expired. Please sign in again.")
+                if (sessionManager.isSessionRevoked()) {
+                    logout()
+                    return@withContext Resource.Error("Session expired or revoked. Please sign in again.")
+                }
+                return@withContext Resource.Error("Could not authorize profile update right now. Please retry.")
             }
             val profile = response.body()?.user
             if (response.isSuccessful && profile != null) {
